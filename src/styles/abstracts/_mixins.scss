@@ -1,0 +1,31 @@
+// ============================================
+// BREAKPOINTS - Global Config
+// ============================================
+$breakpoints: (mobile: 991px, // mobile + tablet (≤ 991px)
+    desktop: 992px // large screens (≥ 992px)
+);
+
+// ============================================
+// RESPONSIVE MIXIN
+// ============================================
+@mixin responsive($breakpoint) {
+    @if $breakpoint==mobile {
+
+        // Mobile AND Tablet share the same layout
+        @media (max-width: 991px) {
+            @content;
+        }
+    }
+
+    @else if $breakpoint==desktop {
+
+        // Desktop / Large screens only
+        @media (min-width: 992px) {
+            @content;
+        }
+    }
+
+    @else {
+        @warn "Unknown breakpoint: #{$breakpoint}. Use 'mobile' or 'desktop'.";
+    }
+}
