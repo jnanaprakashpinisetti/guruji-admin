@@ -1,13 +1,13 @@
 @use "../abstracts/variables"as *;
 
-.soms-table-wrap {
+.admin-table-wrap {
     width: 100%;
     overflow: auto;
     border: 1px solid $border;
     border-radius: 8px
 }
 
-.soms-table {
+.admin-table {
     width: 100%;
     border-collapse: collapse;
     color: $text;
@@ -15,7 +15,7 @@
     font-size: 13px
 }
 
-.soms-table th {
+.admin-table th {
     background: $surface-alt;
     color: $text;
     font-size: 12px;
@@ -24,32 +24,32 @@
     text-align: left
 }
 
-.soms-table th,
-.soms-table td {
+.admin-table th,
+.admin-table td {
     padding: 11px 13px;
     border-bottom: 1px solid $border;
     vertical-align: middle
 }
 
-.soms-table tbody tr:hover {
+.admin-table tbody tr:hover {
     background: rgba(255, 255, 255, .025)
 }
 
-.soms-table tbody tr:last-child td {
+.admin-table tbody tr:last-child td {
     border-bottom: 0
 }
 
-.soms-table__empty {
+.admin-table__empty {
     text-align: center;
     color: $text-muted;
     padding: 28px !important
 }
 
-.soms-table__clickable {
+.admin-table__clickable {
     cursor: pointer
 }
 
-.soms-pagination {
+.admin-pagination {
     display: flex;
     flex-wrap: wrap;
     align-items: center;

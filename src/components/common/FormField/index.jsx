@@ -9,12 +9,12 @@ export default function FormField({
   className = "",
 }) {
   return (
-    <div className={["soms-field", className].filter(Boolean).join(" ")}>
+    <div className={["admin-field", className].filter(Boolean).join(" ")}>
       {label && (
-        <label className="soms-label" htmlFor={id}>
+        <label className="admin-label" htmlFor={id}>
           {label}
           {required && (
-            <span className="soms-required" aria-hidden="true">
+            <span className="admin-required" aria-hidden="true">
               *
             </span>
           )}
@@ -22,11 +22,11 @@ export default function FormField({
       )}
       {children}
       {error ? (
-        <span className="soms-error" role="alert">
+        <span className="admin-error" role="alert">
           {error}
         </span>
       ) : hint ? (
-        <span className="soms-help">{hint}</span>
+        <span className="admin-help">{hint}</span>
       ) : null}
     </div>
   );

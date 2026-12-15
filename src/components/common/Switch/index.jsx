@@ -8,7 +8,7 @@ export default function Switch({
   name,
 }) {
   return (
-    <div className="form-check form-switch soms-switch">
+    <div className="form-check form-switch admin-switch">
       <input
         className="form-check-input"
         type="checkbox"

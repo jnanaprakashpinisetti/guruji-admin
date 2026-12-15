@@ -11,7 +11,7 @@ export default function DatePicker({
   return (
     <input
       type="date"
-      className={`soms-control ${className}`}
+      className={`admin-control ${className}`}
       value={value || ""}
       min={min}
       max={max}

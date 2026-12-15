@@ -15,13 +15,13 @@ export default function Header() {
     }
   };
   return (
-    <header className="soms-header">
-      <div className="soms-header__brand-mobile">Guruji Admin</div>
+    <header className="admin-header">
+      <div className="admin-header__brand-mobile">Guruji Admin</div>
       <div className="ms-auto d-flex align-items-center gap-3">
         <Dropdown
           align="end"
           trigger={
-            <span className="soms-user-menu">
+            <span className="admin-user-menu">
               <Avatar name={name} size={34} />
               <span>{name}</span>
               <i className="bi bi-chevron-down" />

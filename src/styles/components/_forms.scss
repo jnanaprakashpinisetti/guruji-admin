@@ -1,26 +1,26 @@
 @use "../abstracts/variables"as *;
 @use "sass:color";
 
-.soms-field {
+.admin-field {
     display: flex;
     flex-direction: column;
     gap: 6px;
     min-width: 0
 }
 
-.soms-label {
+.admin-label {
     color: $text;
     font-size: 13px;
     font-weight: 500
 }
 
-.soms-required {
+.admin-required {
     color: $danger;
     margin-left: 3px
 }
 
-.soms-control,
-.soms-select {
+.admin-control,
+.admin-select {
     width: 100%;
     min-height: 38px;
     padding: 8px 11px;
@@ -50,29 +50,29 @@
     }
 }
 
-.soms-control--sm,
-.soms-select--sm {
+.admin-control--sm,
+.admin-select--sm {
     min-height: 32px;
     padding: 5px 9px
 }
 
-.soms-control--lg,
-.soms-select--lg {
+.admin-control--lg,
+.admin-select--lg {
     min-height: 44px;
     padding: 10px 13px
 }
 
-.soms-help {
+.admin-help {
     color: $text-muted;
     font-size: 12px
 }
 
-.soms-error {
+.admin-error {
     color: color.adjust($danger, $lightness: 12%);
     font-size: 12px
 }
 
-.soms-check {
+.admin-check {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -80,19 +80,19 @@
     cursor: pointer
 }
 
-.soms-check input {
+.admin-check input {
     accent-color: $primary;
     width: 16px;
     height: 16px
 }
 
-.soms-radio-group {
+.admin-radio-group {
     display: flex;
     flex-wrap: wrap;
     gap: 12px 18px
 }
 
-.soms-file-drop {
+.admin-file-drop {
     border: 1px dashed $modal-border;
     border-radius: 8px;
     padding: 18px;
@@ -101,43 +101,43 @@
     color: $text-muted
 }
 
-.soms-switch .form-check-input {
+.admin-switch .form-check-input {
     background-color: $surface-alt;
     border-color: $modal-border
 }
 
-.soms-switch .form-check-input:checked {
+.admin-switch .form-check-input:checked {
     background-color: $primary;
     border-color: $primary
 }
 
-.soms-form-section {
+.admin-form-section {
     padding: 16px 0;
     border-bottom: 1px solid $border
 }
 
-.soms-form-section:last-child {
+.admin-form-section:last-child {
     border-bottom: 0
 }
 
-.soms-search {
+.admin-search {
     position: relative;
     min-width: 220px
 }
 
-.soms-search>i {
+.admin-search>i {
     position: absolute;
     left: 11px;
     top: 11px;
     color: $text-muted
 }
 
-.soms-search input {
+.admin-search input {
     padding-left: 34px;
     padding-right: 34px
 }
 
-.soms-search button {
+.admin-search button {
     position: absolute;
     right: 8px;
     top: 5px;
@@ -146,7 +146,7 @@
     color: $text
 }
 
-.soms-filter-bar {
+.admin-filter-bar {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;

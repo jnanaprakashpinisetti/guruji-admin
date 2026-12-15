@@ -15,10 +15,10 @@ const Button = React.forwardRef(function Button(
   ref
 ) {
   const classes = [
-    "soms-btn",
-    `soms-btn--${variant}`,
-    size && `soms-btn--${size}`,
-    block && "soms-btn--block",
+    "admin-btn",
+    `admin-btn--${variant}`,
+    size && `admin-btn--${size}`,
+    block && "admin-btn--block",
     className,
   ]
     .filter(Boolean)
@@ -32,7 +32,7 @@ const Button = React.forwardRef(function Button(
       aria-busy={loading || undefined}
       {...props}
     >
-      {loading ? <span className="soms-spinner" aria-hidden="true" /> : icon}
+      {loading ? <span className="admin-spinner" aria-hidden="true" /> : icon}
       {children}
     </button>
   );

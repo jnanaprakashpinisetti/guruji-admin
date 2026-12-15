@@ -9,19 +9,19 @@ const links = [
 ];
 export default function Sidebar() {
   return (
-    <aside className="soms-sidebar">
-      <div className="soms-sidebar__brand">
-        <span className="soms-sidebar__logo">G</span>
+    <aside className="admin-sidebar">
+      <div className="admin-sidebar__brand">
+        <span className="admin-sidebar__logo">G</span>
         <span>Guruji Admin</span>
       </div>
-      <nav className="soms-sidebar__nav" aria-label="Main navigation">
-        <div className="soms-sidebar__label">WORKSPACE</div>
+      <nav className="admin-sidebar__nav" aria-label="Main navigation">
+        <div className="admin-sidebar__label">WORKSPACE</div>
         {links.map((link) => (
           <NavLink
             key={link.to}
             to={link.to}
             className={({ isActive }) =>
-              `soms-sidebar__link ${isActive ? "is-active" : ""}`
+              `admin-sidebar__link ${isActive ? "is-active" : ""}`
             }
           >
             <i className={`bi ${link.icon}`} />
@@ -29,7 +29,7 @@ export default function Sidebar() {
           </NavLink>
         ))}
       </nav>
-      <div className="soms-sidebar__footer">Administration Portal</div>
+      <div className="admin-sidebar__footer">Administration Portal</div>
     </aside>
   );
 }

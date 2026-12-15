@@ -1,12 +1,12 @@
 @use "../abstracts/variables"as *;
 
-.soms-page {
+.admin-page {
     width: 100%;
     min-width: 0;
     padding: 20px
 }
 
-.soms-page__header {
+.admin-page__header {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
@@ -14,26 +14,26 @@
     margin-bottom: 18px
 }
 
-.soms-page__title {
+.admin-page__title {
     margin: 0;
     font-size: 24px;
     font-weight: 600
 }
 
-.soms-page__subtitle {
+.admin-page__subtitle {
     margin: 5px 0 0;
     color: $text-muted;
     font-size: 13px
 }
 
-.soms-toolbar {
+.admin-toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 10px
 }
 
-.soms-section-header {
+.admin-section-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -41,7 +41,7 @@
     margin-bottom: 12px
 }
 
-.soms-avatar {
+.admin-avatar {
     display: inline-grid;
     place-items: center;
     flex: 0 0 auto;
@@ -52,19 +52,19 @@
     font-weight: 600
 }
 
-.soms-avatar img {
+.admin-avatar img {
     width: 100%;
     height: 100%;
     object-fit: cover
 }
 
-.soms-app-shell {
+.admin-app-shell {
     display: flex;
     min-height: 100vh;
     background: $bg
 }
 
-.soms-sidebar {
+.admin-sidebar {
     position: sticky;
     top: 0;
     display: flex;
@@ -77,7 +77,7 @@
     border-right: 1px solid $border
 }
 
-.soms-sidebar__brand {
+.admin-sidebar__brand {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -86,7 +86,7 @@
     font-size: 16px
 }
 
-.soms-sidebar__logo {
+.admin-sidebar__logo {
     display: grid;
     place-items: center;
     width: 34px;
@@ -96,7 +96,7 @@
     color: $white
 }
 
-.soms-sidebar__label {
+.admin-sidebar__label {
     padding: 12px 10px 8px;
     color: $text-muted;
     font-size: 10px;
@@ -104,11 +104,11 @@
     letter-spacing: .08em
 }
 
-.soms-sidebar__nav {
+.admin-sidebar__nav {
     flex: 1
 }
 
-.soms-sidebar__link {
+.admin-sidebar__link {
     display: flex;
     align-items: center;
     gap: 11px;
@@ -120,27 +120,27 @@
     margin: 2px 0
 }
 
-.soms-sidebar__link:hover,
-.soms-sidebar__link.is-active {
+.admin-sidebar__link:hover,
+.admin-sidebar__link.is-active {
     background: $primary-soft;
     color: $white
 }
 
-.soms-sidebar__footer {
+.admin-sidebar__footer {
     padding: 12px 8px 0;
     border-top: 1px solid $border;
     color: $text-muted;
     font-size: 11px
 }
 
-.soms-app-main {
+.admin-app-main {
     display: flex;
     flex-direction: column;
     flex: 1;
     min-width: 0
 }
 
-.soms-header {
+.admin-header {
     position: sticky;
     top: 0;
     z-index: 20;
@@ -152,13 +152,13 @@
     border-bottom: 1px solid $border
 }
 
-.soms-header__brand-mobile {
+.admin-header__brand-mobile {
     display: none;
     color: $text;
     font-weight: 700
 }
 
-.soms-user-menu {
+.admin-user-menu {
     display: flex;
     align-items: center;
     gap: 9px;
@@ -167,19 +167,19 @@
     cursor: pointer
 }
 
-.soms-app-content {
+.admin-app-content {
     flex: 1;
     min-width: 0
 }
 
-.soms-footer {
+.admin-footer {
     padding: 14px 20px;
     border-top: 1px solid $border;
     color: $text-muted;
     font-size: 12px
 }
 
-.soms-auth-layout {
+.admin-auth-layout {
     display: grid;
     place-items: center;
     min-height: 100vh;
@@ -187,7 +187,7 @@
     background: radial-gradient(circle at top right, rgba($primary, .15), transparent 38%), $bg
 }
 
-.soms-auth-panel {
+.admin-auth-panel {
     width: min(100%, 440px);
     padding: 28px;
     background: $surface;
@@ -197,61 +197,61 @@
 }
 
 @media(max-width:991px) {
-    .soms-page {
+    .admin-page {
         padding: 14px
     }
 
-    .soms-page__header {
+    .admin-page__header {
         flex-direction: column
     }
 
-    .soms-page__title {
+    .admin-page__title {
         font-size: 20px
     }
 
-    .soms-sidebar {
+    .admin-sidebar {
         flex-basis: 68px;
         width: 68px;
         padding: 14px 8px
     }
 
-    .soms-sidebar__brand {
+    .admin-sidebar__brand {
         justify-content: center;
         padding: 4px 0 20px
     }
 
-    .soms-sidebar__brand>span:last-child,
-    .soms-sidebar__label,
-    .soms-sidebar__link span,
-    .soms-sidebar__footer {
+    .admin-sidebar__brand>span:last-child,
+    .admin-sidebar__label,
+    .admin-sidebar__link span,
+    .admin-sidebar__footer {
         display: none
     }
 
-    .soms-sidebar__link {
+    .admin-sidebar__link {
         justify-content: center;
         padding: 12px
     }
 
-    .soms-sidebar__link i {
+    .admin-sidebar__link i {
         font-size: 18px
     }
 
-    .soms-header {
+    .admin-header {
         padding: 10px 14px
     }
 
-    .soms-user-menu>span:not(.soms-avatar) {
+    .admin-user-menu>span:not(.admin-avatar) {
         display: none
     }
 }
 
 @media(max-width:575px) {
-    .soms-sidebar {
+    .admin-sidebar {
         flex-basis: 56px;
         width: 56px
     }
 
-    .soms-auth-panel {
+    .admin-auth-panel {
         padding: 20px
     }
 }

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 export default function Breadcrumbs({ items = [] }) {
   return (
     <nav aria-label="Breadcrumb">
-      <ol className="soms-breadcrumb">
+      <ol className="admin-breadcrumb">
         {items.map((item, index) => (
           <li
             key={item.to || item.label}

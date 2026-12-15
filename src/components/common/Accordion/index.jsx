@@ -14,13 +14,13 @@ export default function Accordion({
         : [key]
     );
   return (
-    <div className="soms-accordion">
+    <div className="admin-accordion">
       {items.map((item) => (
-        <section className="soms-accordion__item" key={item.key}>
+        <section className="admin-accordion__item" key={item.key}>
           <h3 className="m-0">
             <button
               type="button"
-              className="soms-accordion__trigger"
+              className="admin-accordion__trigger"
               aria-expanded={open.includes(item.key)}
               onClick={() => toggle(item.key)}
             >
@@ -33,7 +33,7 @@ export default function Accordion({
             </button>
           </h3>
           {open.includes(item.key) && (
-            <div className="soms-accordion__body">{item.content}</div>
+            <div className="admin-accordion__body">{item.content}</div>
           )}
         </section>
       ))}

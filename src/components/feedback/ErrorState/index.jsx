@@ -6,7 +6,7 @@ export default function ErrorState({
   onRetry,
 }) {
   return (
-    <div className="soms-error-state">
+    <div className="admin-error-state">
       <i className="bi bi-exclamation-triangle" />
       <h3>{title}</h3>
       <p>{message}</p>

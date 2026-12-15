@@ -27,24 +27,24 @@ export default function Modal({
   if (!open) return null;
   return (
     <div
-      className="soms-modal-backdrop"
+      className="admin-modal-backdrop"
       onMouseDown={(e) => {
         if (closeOnBackdrop && e.target === e.currentTarget) onClose?.();
       }}
     >
       <section
-        className={`soms-modal soms-modal--${size}`}
+        className={`admin-modal admin-modal--${size}`}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="soms-modal-title"
+        aria-labelledby="admin-modal-title"
       >
-        <header className="soms-modal__header">
-          <h2 id="soms-modal-title" className="h5 mb-0">
+        <header className="admin-modal__header">
+          <h2 id="admin-modal-title" className="h5 mb-0">
             {title}
           </h2>
           {showClose && (
             <button
-              className="soms-modal__close"
+              className="admin-modal__close"
               type="button"
               aria-label="Close dialog"
               onClick={onClose}
@@ -53,8 +53,8 @@ export default function Modal({
             </button>
           )}
         </header>
-        <div className="soms-modal__body">{children}</div>
-        {footer && <footer className="soms-modal__footer">{footer}</footer>}
+        <div className="admin-modal__body">{children}</div>
+        {footer && <footer className="admin-modal__footer">{footer}</footer>}
       </section>
     </div>
   );

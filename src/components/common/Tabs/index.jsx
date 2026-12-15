@@ -8,14 +8,14 @@ export default function Tabs({
   const active = tabs.find((tab) => tab.key === activeKey);
   return (
     <div className={className}>
-      <div className="soms-tabs" role="tablist">
+      <div className="admin-tabs" role="tablist">
         {tabs.map((tab) => (
           <button
             key={tab.key}
             type="button"
             role="tab"
             aria-selected={activeKey === tab.key}
-            className={`soms-tab ${activeKey === tab.key ? "is-active" : ""}`}
+            className={`admin-tab ${activeKey === tab.key ? "is-active" : ""}`}
             onClick={() => onChange?.(tab.key)}
           >
             {tab.label}

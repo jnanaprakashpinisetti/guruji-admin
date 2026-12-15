@@ -4,11 +4,11 @@ import Header from "../Header";
 import Sidebar from "../Sidebar";
 export default function MainLayout({ children }) {
   return (
-    <div className="soms-app-shell">
+    <div className="admin-app-shell">
       <Sidebar />
-      <div className="soms-app-main">
+      <div className="admin-app-main">
         <Header />
-        <div className="soms-app-content">{children || <Outlet />}</div>
+        <div className="admin-app-content">{children || <Outlet />}</div>
       </div>
     </div>
   );

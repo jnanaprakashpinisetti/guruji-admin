@@ -9,7 +9,7 @@ export default function Toast({
   if (!open) return null;
   return (
     <div
-      className={`soms-toast soms-toast--${variant}`}
+      className={`admin-toast admin-toast--${variant}`}
       role="status"
       aria-live="polite"
     >

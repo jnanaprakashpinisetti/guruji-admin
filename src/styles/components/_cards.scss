@@ -1,7 +1,7 @@
 @use "../abstracts/variables"as *;
 @use "sass:color";
 
-.soms-card {
+.admin-card {
     background: $surface;
     border: 1px solid $border;
     border-radius: 8px;
@@ -9,7 +9,7 @@
     box-shadow: $shadow-sm
 }
 
-.soms-card__header {
+.admin-card__header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -18,16 +18,16 @@
     border-bottom: 1px solid $border
 }
 
-.soms-card__body {
+.admin-card__body {
     padding: 16px
 }
 
-.soms-card__footer {
+.admin-card__footer {
     padding: 12px 16px;
     border-top: 1px solid $border
 }
 
-.soms-stat-card {
+.admin-stat-card {
     background: $surface;
     border: 1px solid $border;
     border-radius: 8px;
@@ -36,14 +36,14 @@
     box-shadow: $shadow-sm
 }
 
-.soms-stat-card__top {
+.admin-stat-card__top {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 10px
 }
 
-.soms-stat-card__icon {
+.admin-stat-card__icon {
     display: grid;
     place-items: center;
     width: 38px;
@@ -53,14 +53,14 @@
     color: color.adjust($primary, $lightness: 18%)
 }
 
-.soms-stat-card__value {
+.admin-stat-card__value {
     margin-top: 12px;
     font-size: 26px;
     font-weight: 700;
     line-height: 1.2
 }
 
-.soms-stat-card__label {
+.admin-stat-card__label {
     color: $text-muted;
     font-size: 13px
 }

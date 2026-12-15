@@ -26,22 +26,22 @@ export default function Drawer({
   if (!open) return null;
   return (
     <div
-      className="soms-drawer-backdrop"
+      className="admin-drawer-backdrop"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose?.();
       }}
     >
       <aside
-        className={`soms-drawer soms-drawer--${side}`}
+        className={`admin-drawer admin-drawer--${side}`}
         style={{ width: `min(${width}px,100vw)` }}
         role="dialog"
         aria-modal="true"
         aria-label={title}
       >
-        <header className="soms-drawer__header">
+        <header className="admin-drawer__header">
           <h2 className="h5 mb-0">{title}</h2>
           <button
-            className="soms-modal__close"
+            className="admin-modal__close"
             type="button"
             aria-label="Close"
             onClick={onClose}
@@ -49,8 +49,8 @@ export default function Drawer({
             ×
           </button>
         </header>
-        <div className="soms-drawer__body">{children}</div>
-        {footer && <footer className="soms-drawer__footer">{footer}</footer>}
+        <div className="admin-drawer__body">{children}</div>
+        {footer && <footer className="admin-drawer__footer">{footer}</footer>}
       </aside>
     </div>
   );

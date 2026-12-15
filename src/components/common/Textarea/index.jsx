@@ -7,7 +7,7 @@ const Textarea = React.forwardRef(function Textarea(
     <textarea
       ref={ref}
       rows={rows}
-      className={["soms-control", className].filter(Boolean).join(" ")}
+      className={["admin-control", className].filter(Boolean).join(" ")}
       aria-invalid={invalid || props["aria-invalid"] || undefined}
       {...props}
     />

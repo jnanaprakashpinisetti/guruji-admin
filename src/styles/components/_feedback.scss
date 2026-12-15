@@ -1,7 +1,7 @@
 @use "../abstracts/variables"as *;
 @use "sass:color";
 
-.soms-alert {
+.admin-alert {
     display: flex;
     gap: 10px;
     padding: 11px 14px;
@@ -11,49 +11,49 @@
     color: $text
 }
 
-.soms-alert--success {
+.admin-alert--success {
     border-color: rgba($success, .55);
     background: rgba($success, .12)
 }
 
-.soms-alert--danger {
+.admin-alert--danger {
     border-color: rgba($danger, .55);
     background: rgba($danger, .12)
 }
 
-.soms-alert--warning {
+.admin-alert--warning {
     border-color: rgba($accent, .55);
     background: rgba($accent, .1)
 }
 
-.soms-alert--info {
+.admin-alert--info {
     border-color: rgba($info, .55);
     background: rgba($info, .12)
 }
 
-.soms-alert__close {
+.admin-alert__close {
     border: 0;
     background: transparent;
     color: inherit;
     font-size: 20px
 }
 
-.soms-spinner {
+.admin-spinner {
     width: 22px;
     height: 22px;
     border: 3px solid rgba(255, 255, 255, .18);
     border-top-color: $primary;
     border-radius: 50%;
-    animation: soms-spin .75s linear infinite
+    animation: admin-spin .75s linear infinite
 }
 
-@keyframes soms-spin {
+@keyframes admin-spin {
     to {
         transform: rotate(360deg)
     }
 }
 
-.soms-loader {
+.admin-loader {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -62,11 +62,11 @@
     color: $text-muted
 }
 
-.soms-loader--full {
+.admin-loader--full {
     min-height: 70vh
 }
 
-.soms-toast {
+.admin-toast {
     min-width: 260px;
     max-width: 420px;
     padding: 12px 15px;
@@ -77,21 +77,21 @@
     box-shadow: $shadow-md
 }
 
-.soms-toast button {
+.admin-toast button {
     border: 0;
     background: transparent;
     color: inherit;
     font-size: 18px
 }
 
-.soms-skeleton {
+.admin-skeleton {
     background: linear-gradient(90deg, $surface-alt 25%, color.adjust($surface-alt, $lightness: 6%) 37%, $surface-alt 63%);
     background-size: 400% 100%;
-    animation: soms-shimmer 1.4s ease infinite;
+    animation: admin-shimmer 1.4s ease infinite;
     border-radius: 5px
 }
 
-@keyframes soms-shimmer {
+@keyframes admin-shimmer {
     0% {
         background-position: 100% 0
     }
@@ -101,58 +101,58 @@
     }
 }
 
-.soms-progress {
+.admin-progress {
     height: 8px;
     background: $surface-alt;
     border-radius: 20px;
     overflow: hidden
 }
 
-.soms-progress__bar {
+.admin-progress__bar {
     height: 100%;
     background: $primary;
     border-radius: inherit
 }
 
-.soms-progress__bar--success {
+.admin-progress__bar--success {
     background: $success
 }
 
-.soms-progress__bar--warning {
+.admin-progress__bar--warning {
     background: $accent
 }
 
-.soms-progress__bar--danger {
+.admin-progress__bar--danger {
     background: $danger
 }
 
-.soms-empty-state {
+.admin-empty-state {
     text-align: center;
     padding: 20px 8px;
     color: $text-muted
 }
 
-.soms-empty-state>i {
+.admin-empty-state>i {
     font-size: 28px;
     display: block;
     margin-bottom: 8px
 }
 
-.soms-error-state {
+.admin-error-state {
     text-align: center;
     padding: 48px 12px
 }
 
-.soms-error-state>i {
+.admin-error-state>i {
     font-size: 32px;
     color: $accent
 }
 
-.soms-error-state h3 {
+.admin-error-state h3 {
     font-size: 18px;
     margin: 12px 0 6px
 }
 
-.soms-error-state p {
+.admin-error-state p {
     color: $text-muted
 }

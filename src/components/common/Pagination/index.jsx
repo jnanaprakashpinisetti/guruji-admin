@@ -15,8 +15,8 @@ export default function Pagination({
   const start = total ? (current - 1) * pageSize + 1 : 0,
     end = Math.min(current * pageSize, total);
   return (
-    <div className="soms-pagination">
-      <small className="soms-help">
+    <div className="admin-pagination">
+      <small className="admin-help">
         Showing {start}–{end} of {total}
       </small>
       <div className="d-flex gap-1 align-items-center">

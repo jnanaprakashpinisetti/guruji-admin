@@ -9,7 +9,7 @@ export default function SearchBar({
   ...props
 }) {
   return (
-    <div className={`soms-search ${className}`}>
+    <div className={`admin-search ${className}`}>
       <i className="bi bi-search" aria-hidden="true" />
       <Input
         value={value}

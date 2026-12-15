@@ -13,8 +13,8 @@ export default function DataTable({
 }) {
   if (loading) return <Loader label="Loading records..." />;
   return (
-    <div className="soms-table-wrap">
-      <table className={`soms-table ${className}`}>
+    <div className="admin-table-wrap">
+      <table className={`admin-table ${className}`}>
         <thead>
           <tr>
             {columns.map((col) => (
@@ -34,7 +34,7 @@ export default function DataTable({
               <tr
                 key={row[rowKey] ?? index}
                 onClick={() => onRowClick?.(row)}
-                className={onRowClick ? "soms-table__clickable" : ""}
+                className={onRowClick ? "admin-table__clickable" : ""}
               >
                 {columns.map((col) => (
                   <td key={col.key}>
@@ -49,7 +49,7 @@ export default function DataTable({
             <tr>
               <td
                 colSpan={Math.max(columns.length, 1)}
-                className="soms-table__empty"
+                className="admin-table__empty"
               >
                 <EmptyState title={emptyTitle} description={emptyDescription} />
               </td>

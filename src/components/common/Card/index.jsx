@@ -8,19 +8,19 @@ export default function Card({
   bodyClassName = "",
 }) {
   return (
-    <section className={["soms-card", className].filter(Boolean).join(" ")}>
+    <section className={["admin-card", className].filter(Boolean).join(" ")}>
       {(title || actions) && (
-        <header className="soms-card__header">
+        <header className="admin-card__header">
           {title && <h3 className="card-title mb-0">{title}</h3>}
           {actions}
         </header>
       )}
       <div
-        className={["soms-card__body", bodyClassName].filter(Boolean).join(" ")}
+        className={["admin-card__body", bodyClassName].filter(Boolean).join(" ")}
       >
         {children}
       </div>
-      {footer && <footer className="soms-card__footer">{footer}</footer>}
+      {footer && <footer className="admin-card__footer">{footer}</footer>}
     </section>
   );
 }
