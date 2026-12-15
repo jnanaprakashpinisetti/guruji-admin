@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { AuthLayout } from "../../../components";
-import { Button, FormField, Input, Alert } from "../../../components";
+import { AuthLayout } from "../../../components/componentRegistry.js";
+import { Button, FormField, Input, Alert } from "../../../components/componentRegistry.js";
 import { loginWithEmail } from "../../../firebase/firebaseAuth";
 export default function Login() {
   const [email, setEmail] = useState(""),

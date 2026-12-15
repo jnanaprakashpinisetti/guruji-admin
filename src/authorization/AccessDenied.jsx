@@ -1,1 +1,1 @@
-export { default } from "./AccessDenied/index";
+export { default } from "./AccessDenied/AccessDenied";

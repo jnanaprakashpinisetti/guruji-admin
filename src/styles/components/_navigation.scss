@@ -122,3 +122,40 @@
     color: color.adjust($primary, $lightness: 15%);
     text-decoration: none
 }
+
+
+.admin-sidebar {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.admin-sidebar__nav { min-height: 0; overflow-y: auto; }
+.admin-sidebar__group { margin: 2px 0; }
+.admin-sidebar__group-trigger {
+  width: 100%; display: flex; align-items: center; gap: 10px;
+  padding: 10px; border: 0; border-radius: 6px;
+  background: transparent; color: $text-muted; text-align: left;
+  font: inherit; font-size: 13px; cursor: pointer;
+}
+.admin-sidebar__group-trigger:hover,
+.admin-sidebar__group.is-expanded > .admin-sidebar__group-trigger {
+  background: $surface-alt; color: $text;
+}
+.admin-sidebar__group-trigger > i:first-child { width: 18px; text-align: center; }
+.admin-sidebar__group-trigger > span { flex: 1; }
+.admin-sidebar__chevron { font-size: 10px; }
+.admin-sidebar__submenu { padding: 2px 0 5px 15px; }
+.admin-sidebar__link { gap: 10px; }
+.admin-sidebar__link > i { width: 16px; text-align: center; }
+.admin-sidebar__link.is-active { background: $primary-soft; color: $white; }
+.admin-development-state {
+  display: grid; justify-items: center; text-align: center;
+  gap: 10px; padding: 64px 20px; margin: 18px 0;
+  background: $surface; border: 1px solid $border; border-radius: 12px;
+}
+.admin-development-state__icon {
+  display: grid; place-items: center; width: 58px; height: 58px;
+  border-radius: 50%; background: $primary-soft; color: $primary;
+  font-size: 25px;
+}
+.admin-development-state h2 { margin: 6px 0 0; font-size: 20px; color: $text; }
+.admin-development-state p { margin: 0; color: $text-muted; font-size: 14px; }
