@@ -1,0 +1,1 @@
+# API service boundary\nPlace external HTTP clients and API-specific request/response adapters here. Do not put UI components or direct Firebase references in this folder.\n

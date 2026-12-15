@@ -1,9 +1,11 @@
-import React from 'react'
+import React from "react";
+import { ThemeProvider } from "./ThemeProvider";
+import { AuthProvider } from "./AuthProvider";
 
-export default function AppProviders() {
+export function AppProviders({ children }) {
   return (
-    <div>
-      
-    </div>
-  )
+    <ThemeProvider>
+      <AuthProvider>{children}</AuthProvider>
+    </ThemeProvider>
+  );
 }

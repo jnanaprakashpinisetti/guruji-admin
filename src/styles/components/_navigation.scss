@@ -1,0 +1,124 @@
+@use "../abstracts/variables"as *;
+@use "sass:color";
+
+.soms-tabs {
+    display: flex;
+    gap: 4px;
+    overflow: auto;
+    border-bottom: 1px solid $border
+}
+
+.soms-tab {
+    flex: 0 0 auto;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    padding: 10px 14px;
+    background: transparent;
+    color: $text-muted
+}
+
+.soms-tab.is-active {
+    color: $text;
+    border-bottom-color: $primary
+}
+
+.soms-accordion {
+    border: 1px solid $border;
+    border-radius: 8px;
+    overflow: hidden
+}
+
+.soms-accordion__item+.soms-accordion__item {
+    border-top: 1px solid $border
+}
+
+.soms-accordion__trigger {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 16px;
+    border: 0;
+    background: $surface;
+    color: $text;
+    text-align: left
+}
+
+.soms-accordion__body {
+    padding: 16px;
+    background: $surface-alt
+}
+
+.soms-dropdown {
+    position: relative;
+    display: inline-block
+}
+
+.soms-dropdown__trigger {
+    border: 0;
+    background: transparent;
+    color: inherit
+}
+
+.soms-dropdown__menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 30;
+    min-width: 190px;
+    padding: 5px;
+    background: $surface-alt;
+    border: 1px solid $border;
+    border-radius: 7px;
+    box-shadow: $shadow-md
+}
+
+.soms-dropdown__menu.is-end {
+    left: auto;
+    right: 0
+}
+
+.soms-dropdown__menu button {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: $text;
+    text-align: left
+}
+
+.soms-dropdown__menu button:hover {
+    background: $surface
+}
+
+.soms-dropdown__menu button.is-danger {
+    color: #FF8D98
+}
+
+.soms-dropdown__menu hr {
+    border-color: $border
+}
+
+.soms-breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    list-style: none;
+    padding: 0;
+    margin: 0 0 8px;
+    color: $text-muted;
+    font-size: 12px
+}
+
+.soms-breadcrumb li {
+    display: flex;
+    gap: 8px
+}
+
+.soms-breadcrumb a {
+    color: color.adjust($primary, $lightness: 15%);
+    text-decoration: none
+}

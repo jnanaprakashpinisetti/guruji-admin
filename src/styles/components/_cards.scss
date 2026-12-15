@@ -1,0 +1,66 @@
+@use "../abstracts/variables"as *;
+@use "sass:color";
+
+.soms-card {
+    background: $surface;
+    border: 1px solid $border;
+    border-radius: 8px;
+    color: $text;
+    box-shadow: $shadow-sm
+}
+
+.soms-card__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid $border
+}
+
+.soms-card__body {
+    padding: 16px
+}
+
+.soms-card__footer {
+    padding: 12px 16px;
+    border-top: 1px solid $border
+}
+
+.soms-stat-card {
+    background: $surface;
+    border: 1px solid $border;
+    border-radius: 8px;
+    padding: 16px;
+    min-height: 118px;
+    box-shadow: $shadow-sm
+}
+
+.soms-stat-card__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px
+}
+
+.soms-stat-card__icon {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    background: $primary-soft;
+    color: color.adjust($primary, $lightness: 18%)
+}
+
+.soms-stat-card__value {
+    margin-top: 12px;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.2
+}
+
+.soms-stat-card__label {
+    color: $text-muted;
+    font-size: 13px
+}

@@ -1,0 +1,57 @@
+import React, { useEffect, useRef } from "react";
+export default function Drawer({
+  open,
+  onClose,
+  title,
+  children,
+  side = "end",
+  width = 480,
+  footer,
+}) {
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    if (!open) return;
+    const key = (e) => {
+      if (e.key === "Escape") closeRef.current?.();
+    };
+    const old = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", key);
+    return () => {
+      document.body.style.overflow = old;
+      window.removeEventListener("keydown", key);
+    };
+  }, [open]);
+  if (!open) return null;
+  return (
+    <div
+      className="soms-drawer-backdrop"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose?.();
+      }}
+    >
+      <aside
+        className={`soms-drawer soms-drawer--${side}`}
+        style={{ width: `min(${width}px,100vw)` }}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+      >
+        <header className="soms-drawer__header">
+          <h2 className="h5 mb-0">{title}</h2>
+          <button
+            className="soms-modal__close"
+            type="button"
+            aria-label="Close"
+            onClick={onClose}
+          >
+            ×
+          </button>
+        </header>
+        <div className="soms-drawer__body">{children}</div>
+        {footer && <footer className="soms-drawer__footer">{footer}</footer>}
+      </aside>
+    </div>
+  );
+}

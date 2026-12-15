@@ -1,0 +1,1 @@
+# Firebase service boundary\nKeep domain-specific Firebase queries here (for example users, donations, finance). Low-level shared Realtime Database helpers live in src/firebase.\n
