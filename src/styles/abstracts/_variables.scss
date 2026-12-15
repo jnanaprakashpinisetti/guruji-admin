@@ -1,0 +1,43 @@
+// ==========================================
+// 60% Gray | 30% Blue | 10% Yellow
+// ==========================================
+
+
+// 1. MAIN COLORS
+$gray: #252526;
+$blue: #266ED8;
+$yellow: #FCB92C;
+
+
+// 2. GRAY FAMILY - 60%
+$bg: #1E1E1E;
+$surface: #252526;
+$surface-alt: #2D2D30;
+$border: #414141;
+
+$text: #E5E5E5;
+$text-muted: #A6A6A6;
+
+
+// 3. BLUE FAMILY - 30%
+$primary: $blue;
+$primary-hover: #3B7DE0;
+$primary-soft: #193858;
+
+
+// 4. YELLOW FAMILY - 10%
+$accent: $yellow;
+$accent-hover: #FFD166;
+
+
+// 5. STATUS COLORS
+$success: #138161;
+$danger: #DA2839;
+$info: #127D8E;
+
+
+// 6. MODAL COLORS
+$modal-bg: #252B35;
+$modal-sidebar: #202630;
+$modal-input: #1E242D;
+$modal-border: #526575;
