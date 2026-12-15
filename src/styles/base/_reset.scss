@@ -1,22 +1,37 @@
+@use "../abstracts/variables"as *;
+
 *,
 *::before,
 *::after {
-  box-sizing: border-box;
+    box-sizing: border-box
 }
 
 html,
-body {
-  margin: 0;
-  padding: 0;
+body,
+#root {
+    min-height: 100%;
+    margin: 0;
+    padding: 0
 }
 
 body {
-  min-height: 100vh;
+    min-height: 100vh;
+    background: $bg;
+    color: $text
 }
 
 button,
 input,
 textarea,
 select {
-  font: inherit;
+    font: inherit
+}
+
+img {
+    max-width: 100%
+}
+
+:focus-visible {
+    outline: 2px solid $primary;
+    outline-offset: 2px
 }

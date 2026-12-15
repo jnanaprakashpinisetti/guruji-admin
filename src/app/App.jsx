@@ -1,11 +1,14 @@
-import React from 'react'
-import './App.scss'
+import React from "react";
+import { BrowserRouter } from "react-router-dom";
+import { AppProviders } from "./providers/AppProviders";
+import AppRoutes from "./AppRoutes";
 
 export default function App() {
   return (
-    <div className='container'>
-      <h1>Jai Shree Ram</h1>
-      
-    </div>
-  )
+    <BrowserRouter>
+      <AppProviders>
+        <AppRoutes />
+      </AppProviders>
+    </BrowserRouter>
+  );
 }

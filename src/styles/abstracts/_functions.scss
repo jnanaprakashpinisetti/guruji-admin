@@ -1,54 +1,29 @@
 @use "sass:math";
 @use "sass:meta";
+$base-font-size:16px !default;
+$spacing-unit:4px !default;
 
-// ============================================
-// GLOBAL CONFIG
-// ============================================
-$base-font-size: 16px !default;
-$spacing-unit: 4px !default;
-
-// ============================================
-// rem($pixels)
-// Accepts unitless (16) or px (16px) → returns rem
-// Usage: rem(16) → 1rem | rem(16px) → 1rem
-// ============================================
 @function rem($pixels) {
-  @if meta.type-of($pixels) != "number" {
-    @warn "rem() expects a number, got: #{meta.type-of($pixels)}";
-    @return null;
-  }
+    @if meta.type-of($pixels) !="number" {
+        @warn "rem() expects a number.";
+        @return null;
+    }
 
-  // Strip unit if present (16px → 16); keep as-is if unitless
-  $value: $pixels;
-  @if math.unit($pixels) != "" {
-    $value: math.div($pixels, $pixels * 0 + 1);
-  }
+    $value:$pixels;
 
-  // Strip unit from base font-size too
-  $base: math.div($base-font-size, $base-font-size * 0 + 1);
+    @if math.unit($pixels) !="" {
+        $value: math.div($pixels, $pixels*0+1);
+    }
 
-  @return math.div($value, $base) * 1rem;
+    $base:math.div($base-font-size, $base-font-size*0+1);
+    @return math.div($value, $base)*1rem;
 }
 
-// ============================================
-// spacing($value)
-// Multiplies by the 4px grid
-// Usage: spacing(2) → 8px | spacing(0.5) → 2px
-// ============================================
 @function spacing($value) {
-  @if meta.type-of($value) != "number" {
-    @warn "spacing() expects a number, got: #{meta.type-of($value)}";
-    @return null;
-  }
-  @return $value * $spacing-unit;
-}
+    @if meta.type-of($value) !="number" {
+        @warn "spacing() expects a number.";
+        @return null;
+    }
 
-/*
-.test {
-  a: rem(16);    // 1rem
-  b: rem(16px);  // 1rem
-  c: rem(24);    // 1.5rem
-  d: spacing(2); // 8px
-  e: spacing(0.5); // 2px
+    @return $value*$spacing-unit;
 }
-*/

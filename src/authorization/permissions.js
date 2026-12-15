@@ -1,0 +1,15 @@
+export const PERMISSIONS = Object.freeze({
+  DASHBOARD_VIEW: "dashboard.view",
+  USERS_VIEW: "users.view",
+  USERS_CREATE: "users.create",
+  USERS_UPDATE: "users.update",
+  USERS_DELETE: "users.delete",
+  ROLES_MANAGE: "roles.manage",
+  SETTINGS_MANAGE: "settings.manage",
+  REPORTS_VIEW: "reports.view",
+  REPORTS_EXPORT: "reports.export",
+  FINANCE_VIEW: "finance.view",
+  FINANCE_CREATE: "finance.create",
+  FINANCE_APPROVE: "finance.approve",
+  AUDIT_VIEW: "audit.view",
+});

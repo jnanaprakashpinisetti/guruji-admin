@@ -1,0 +1,90 @@
+@use "../abstracts/variables"as *;
+@use "../abstracts/mixins"as *;
+@use "sass:color";
+
+.soms-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.35;
+    cursor: pointer;
+    transition: background .18s, border-color .18s;
+
+    &:disabled {
+        cursor: not-allowed;
+        opacity: .55
+    }
+
+    &:focus-visible {
+        @include focus-ring;
+    }
+
+    &--primary {
+        background: $primary;
+        color: $white;
+
+        &:hover:not(:disabled) {
+            background: $primary-hover
+        }
+    }
+
+    &--secondary {
+        background: $surface-alt;
+        color: $text;
+        border-color: $border;
+
+        &:hover:not(:disabled) {
+            filter: brightness(1.12)
+        }
+    }
+
+    &--outline {
+        background: transparent;
+        border-color: $primary;
+        color: color.adjust($primary, $lightness: 15%);
+
+        &:hover:not(:disabled) {
+            background: $primary-soft
+        }
+    }
+
+    &--ghost {
+        background: transparent;
+        color: $text-muted;
+
+        &:hover:not(:disabled) {
+            background: $surface-alt;
+            color: $text
+        }
+    }
+
+    &--danger {
+        background: $danger;
+        color: $white
+    }
+
+    &--warning {
+        background: $accent;
+        color: #242424
+    }
+
+    &--sm {
+        padding: 5px 10px;
+        font-size: 12px
+    }
+
+    &--lg {
+        padding: 11px 18px;
+        font-size: 15px
+    }
+
+    &--block {
+        width: 100%
+    }
+}

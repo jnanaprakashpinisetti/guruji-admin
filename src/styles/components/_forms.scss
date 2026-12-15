@@ -1,0 +1,154 @@
+@use "../abstracts/variables"as *;
+@use "sass:color";
+
+.soms-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0
+}
+
+.soms-label {
+    color: $text;
+    font-size: 13px;
+    font-weight: 500
+}
+
+.soms-required {
+    color: $danger;
+    margin-left: 3px
+}
+
+.soms-control,
+.soms-select {
+    width: 100%;
+    min-height: 38px;
+    padding: 8px 11px;
+    color: $text;
+    background: $modal-input;
+    border: 1px solid $modal-border;
+    border-radius: 6px;
+    font: inherit;
+
+    &::placeholder {
+        color: color.adjust($text-muted, $lightness: -12%)
+    }
+
+    &:focus {
+        outline: 0;
+        border-color: $primary;
+        box-shadow: 0 0 0 .18rem rgba($primary, .2)
+    }
+
+    &:disabled {
+        opacity: .6;
+        cursor: not-allowed
+    }
+
+    &[aria-invalid=true] {
+        border-color: $danger
+    }
+}
+
+.soms-control--sm,
+.soms-select--sm {
+    min-height: 32px;
+    padding: 5px 9px
+}
+
+.soms-control--lg,
+.soms-select--lg {
+    min-height: 44px;
+    padding: 10px 13px
+}
+
+.soms-help {
+    color: $text-muted;
+    font-size: 12px
+}
+
+.soms-error {
+    color: color.adjust($danger, $lightness: 12%);
+    font-size: 12px
+}
+
+.soms-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: $text;
+    cursor: pointer
+}
+
+.soms-check input {
+    accent-color: $primary;
+    width: 16px;
+    height: 16px
+}
+
+.soms-radio-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 18px
+}
+
+.soms-file-drop {
+    border: 1px dashed $modal-border;
+    border-radius: 8px;
+    padding: 18px;
+    background: $modal-input;
+    text-align: center;
+    color: $text-muted
+}
+
+.soms-switch .form-check-input {
+    background-color: $surface-alt;
+    border-color: $modal-border
+}
+
+.soms-switch .form-check-input:checked {
+    background-color: $primary;
+    border-color: $primary
+}
+
+.soms-form-section {
+    padding: 16px 0;
+    border-bottom: 1px solid $border
+}
+
+.soms-form-section:last-child {
+    border-bottom: 0
+}
+
+.soms-search {
+    position: relative;
+    min-width: 220px
+}
+
+.soms-search>i {
+    position: absolute;
+    left: 11px;
+    top: 11px;
+    color: $text-muted
+}
+
+.soms-search input {
+    padding-left: 34px;
+    padding-right: 34px
+}
+
+.soms-search button {
+    position: absolute;
+    right: 8px;
+    top: 5px;
+    border: 0;
+    background: transparent;
+    color: $text
+}
+
+.soms-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px
+}
