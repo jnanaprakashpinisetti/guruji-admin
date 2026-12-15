@@ -20,7 +20,7 @@ $spacing-unit: 4px !default;
 
   // Strip unit if present (16px → 16); keep as-is if unitless
   $value: $pixels;
-  @if meta.unit($pixels) != "" {
+  @if math.unit($pixels) != "" {
     $value: math.div($pixels, $pixels * 0 + 1);
   }
 
@@ -44,13 +44,11 @@ $spacing-unit: 4px !default;
 }
 
 /*
-
 .test {
-    a: rem(16);    // 1rem
-    b: rem(16px);  // 1rem
-    c: rem(24);    // 1.5rem
-    d: spacing(2); // 8px
-    e: spacing(0.5); // 2px
-  }
-
-  */
+  a: rem(16);    // 1rem
+  b: rem(16px);  // 1rem
+  c: rem(24);    // 1.5rem
+  d: spacing(2); // 8px
+  e: spacing(0.5); // 2px
+}
+*/
