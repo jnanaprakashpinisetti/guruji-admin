@@ -7,9 +7,9 @@ export default function RadioGroup({
   disabled = false,
 }) {
   return (
-    <div className="soms-radio-group" role="radiogroup">
+    <div className="admin-radio-group" role="radiogroup">
       {options.map((opt) => (
-        <label className="soms-check" key={opt.value}>
+        <label className="admin-check" key={opt.value}>
           <input
             type="radio"
             name={name}

@@ -6,7 +6,7 @@ const Input = React.forwardRef(function Input(
   return (
     <input
       ref={ref}
-      className={["soms-control", size && `soms-control--${size}`, className]
+      className={["admin-control", size && `admin-control--${size}`, className]
         .filter(Boolean)
         .join(" ")}
       aria-invalid={invalid || props["aria-invalid"] || undefined}

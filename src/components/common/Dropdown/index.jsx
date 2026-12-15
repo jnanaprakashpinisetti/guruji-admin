@@ -17,10 +17,10 @@ export default function Dropdown({ trigger, items = [], align = "end" }) {
     };
   }, []);
   return (
-    <div className="soms-dropdown" ref={ref}>
+    <div className="admin-dropdown" ref={ref}>
       <button
         type="button"
-        className="soms-dropdown__trigger"
+        className="admin-dropdown__trigger"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
@@ -28,7 +28,7 @@ export default function Dropdown({ trigger, items = [], align = "end" }) {
       </button>
       {open && (
         <div
-          className={`soms-dropdown__menu ${align === "end" ? "is-end" : ""}`}
+          className={`admin-dropdown__menu ${align === "end" ? "is-end" : ""}`}
           role="menu"
         >
           {items.map((item, index) =>

@@ -10,7 +10,7 @@ export default function Avatar({ src, name = "", size = 36, className = "" }) {
       .toUpperCase() || "?";
   return (
     <span
-      className={`soms-avatar ${className}`}
+      className={`admin-avatar ${className}`}
       style={{ width: size, height: size, fontSize: Math.max(11, size * 0.34) }}
     >
       {src ? (

@@ -8,7 +8,7 @@ export default function Alert({
 }) {
   return (
     <div
-      className={`soms-alert soms-alert--${variant} ${className}`}
+      className={`admin-alert admin-alert--${variant} ${className}`}
       role={variant === "danger" ? "alert" : "status"}
     >
       <div className="flex-grow-1">
@@ -18,7 +18,7 @@ export default function Alert({
       {onClose && (
         <button
           type="button"
-          className="soms-alert__close"
+          className="admin-alert__close"
           aria-label="Dismiss"
           onClick={onClose}
         >

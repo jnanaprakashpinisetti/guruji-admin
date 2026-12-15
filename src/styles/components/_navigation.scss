@@ -1,14 +1,14 @@
 @use "../abstracts/variables"as *;
 @use "sass:color";
 
-.soms-tabs {
+.admin-tabs {
     display: flex;
     gap: 4px;
     overflow: auto;
     border-bottom: 1px solid $border
 }
 
-.soms-tab {
+.admin-tab {
     flex: 0 0 auto;
     border: 0;
     border-bottom: 2px solid transparent;
@@ -17,22 +17,22 @@
     color: $text-muted
 }
 
-.soms-tab.is-active {
+.admin-tab.is-active {
     color: $text;
     border-bottom-color: $primary
 }
 
-.soms-accordion {
+.admin-accordion {
     border: 1px solid $border;
     border-radius: 8px;
     overflow: hidden
 }
 
-.soms-accordion__item+.soms-accordion__item {
+.admin-accordion__item+.admin-accordion__item {
     border-top: 1px solid $border
 }
 
-.soms-accordion__trigger {
+.admin-accordion__trigger {
     width: 100%;
     display: flex;
     justify-content: space-between;
@@ -44,23 +44,23 @@
     text-align: left
 }
 
-.soms-accordion__body {
+.admin-accordion__body {
     padding: 16px;
     background: $surface-alt
 }
 
-.soms-dropdown {
+.admin-dropdown {
     position: relative;
     display: inline-block
 }
 
-.soms-dropdown__trigger {
+.admin-dropdown__trigger {
     border: 0;
     background: transparent;
     color: inherit
 }
 
-.soms-dropdown__menu {
+.admin-dropdown__menu {
     position: absolute;
     top: calc(100% + 6px);
     left: 0;
@@ -73,12 +73,12 @@
     box-shadow: $shadow-md
 }
 
-.soms-dropdown__menu.is-end {
+.admin-dropdown__menu.is-end {
     left: auto;
     right: 0
 }
 
-.soms-dropdown__menu button {
+.admin-dropdown__menu button {
     display: flex;
     align-items: center;
     width: 100%;
@@ -90,19 +90,19 @@
     text-align: left
 }
 
-.soms-dropdown__menu button:hover {
+.admin-dropdown__menu button:hover {
     background: $surface
 }
 
-.soms-dropdown__menu button.is-danger {
+.admin-dropdown__menu button.is-danger {
     color: #FF8D98
 }
 
-.soms-dropdown__menu hr {
+.admin-dropdown__menu hr {
     border-color: $border
 }
 
-.soms-breadcrumb {
+.admin-breadcrumb {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
@@ -113,12 +113,12 @@
     font-size: 12px
 }
 
-.soms-breadcrumb li {
+.admin-breadcrumb li {
     display: flex;
     gap: 8px
 }
 
-.soms-breadcrumb a {
+.admin-breadcrumb a {
     color: color.adjust($primary, $lightness: 15%);
     text-decoration: none
 }

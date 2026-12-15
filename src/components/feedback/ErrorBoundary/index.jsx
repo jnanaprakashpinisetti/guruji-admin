@@ -13,8 +13,8 @@ export default class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError)
       return (
-        <div className="soms-page">
-          <div className="soms-alert soms-alert--danger">
+        <div className="admin-page">
+          <div className="admin-alert admin-alert--danger">
             <strong>Application error</strong>
             <p className="mb-0">
               An unexpected error occurred. Refresh the page or contact support.

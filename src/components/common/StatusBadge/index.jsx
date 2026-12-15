@@ -20,7 +20,7 @@ export default function StatusBadge({ status, variant, children }) {
   const tone =
     variant || STATUS_TONE[String(status || "").toLowerCase()] || "neutral";
   return (
-    <span className={`soms-badge soms-badge--${tone}`}>
+    <span className={`admin-badge admin-badge--${tone}`}>
       {children || status || "—"}
     </span>
   );

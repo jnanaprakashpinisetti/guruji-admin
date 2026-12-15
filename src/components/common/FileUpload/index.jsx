@@ -24,10 +24,10 @@ export default function FileUpload({
   };
   return (
     <div className={className}>
-      <div className="soms-file-drop">
+      <div className="admin-file-drop">
         <i className="bi bi-cloud-arrow-up fs-3" />
         <div className="mt-1">{label}</div>
-        <small className="soms-help d-block mb-2">
+        <small className="admin-help d-block mb-2">
           Maximum {maxSizeMB} MB per file
         </small>
         <input
@@ -41,7 +41,7 @@ export default function FileUpload({
         />
         <button
           type="button"
-          className="soms-btn soms-btn--outline soms-btn--sm"
+          className="admin-btn admin-btn--outline admin-btn--sm"
           disabled={disabled}
           onClick={() => inputRef.current?.click()}
         >
@@ -49,7 +49,7 @@ export default function FileUpload({
         </button>
       </div>
       {error && (
-        <div className="soms-error mt-1" role="alert">
+        <div className="admin-error mt-1" role="alert">
           {error}
         </div>
       )}

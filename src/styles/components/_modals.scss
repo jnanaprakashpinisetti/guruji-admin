@@ -1,6 +1,6 @@
 @use "../abstracts/variables"as *;
 
-.soms-modal-backdrop {
+.admin-modal-backdrop {
     position: fixed;
     inset: 0;
     z-index: 1050;
@@ -10,7 +10,7 @@
     background: rgba(0, 0, 0, .68)
 }
 
-.soms-modal {
+.admin-modal {
     width: min(100%, 620px);
     max-height: calc(100vh - 36px);
     display: flex;
@@ -23,20 +23,20 @@
     overflow: hidden
 }
 
-.soms-modal--sm {
+.admin-modal--sm {
     max-width: 420px
 }
 
-.soms-modal--lg {
+.admin-modal--lg {
     max-width: 860px
 }
 
-.soms-modal--xl {
+.admin-modal--xl {
     max-width: 1100px
 }
 
-.soms-modal__header,
-.soms-modal__footer {
+.admin-modal__header,
+.admin-modal__footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -45,18 +45,18 @@
     border-bottom: 1px solid $modal-border
 }
 
-.soms-modal__footer {
+.admin-modal__footer {
     justify-content: flex-end;
     border-bottom: 0;
     border-top: 1px solid $modal-border
 }
 
-.soms-modal__body {
+.admin-modal__body {
     padding: 18px;
     overflow: auto
 }
 
-.soms-modal__close {
+.admin-modal__close {
     border: 0;
     background: transparent;
     color: $text-muted;
@@ -64,14 +64,14 @@
     cursor: pointer
 }
 
-.soms-drawer-backdrop {
+.admin-drawer-backdrop {
     position: fixed;
     inset: 0;
     z-index: 1045;
     background: rgba(0, 0, 0, .62)
 }
 
-.soms-drawer {
+.admin-drawer {
     position: absolute;
     top: 0;
     bottom: 0;
@@ -83,16 +83,16 @@
     box-shadow: $shadow-md
 }
 
-.soms-drawer--end {
+.admin-drawer--end {
     right: 0
 }
 
-.soms-drawer--start {
+.admin-drawer--start {
     left: 0
 }
 
-.soms-drawer__header,
-.soms-drawer__footer {
+.admin-drawer__header,
+.admin-drawer__footer {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -100,13 +100,13 @@
     border-bottom: 1px solid $modal-border
 }
 
-.soms-drawer__footer {
+.admin-drawer__footer {
     border-top: 1px solid $modal-border;
     border-bottom: 0;
     justify-content: flex-end
 }
 
-.soms-drawer__body {
+.admin-drawer__body {
     padding: 18px;
     overflow: auto
 }

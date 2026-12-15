@@ -19,14 +19,14 @@ export default function ProgressBar({
         </div>
       )}
       <div
-        className="soms-progress"
+        className="admin-progress"
         role="progressbar"
         aria-valuenow={Math.round(pct)}
         aria-valuemin="0"
         aria-valuemax="100"
       >
         <div
-          className={`soms-progress__bar soms-progress__bar--${variant}`}
+          className={`admin-progress__bar admin-progress__bar--${variant}`}
           style={{ width: `${pct}%` }}
         />
       </div>

@@ -10,7 +10,7 @@ export default function Skeleton({
       {Array.from({ length: count }, (_, index) => (
         <div
           key={index}
-          className={`soms-skeleton ${className}`}
+          className={`admin-skeleton ${className}`}
           style={{ width, height, marginBottom: count > 1 ? 9 : 0 }}
         />
       ))}

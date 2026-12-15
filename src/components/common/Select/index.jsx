@@ -6,7 +6,7 @@ const Select = React.forwardRef(function Select(
   return (
     <select
       ref={ref}
-      className={["soms-select", size && `soms-select--${size}`, className]
+      className={["admin-select", size && `admin-select--${size}`, className]
         .filter(Boolean)
         .join(" ")}
       {...props}
