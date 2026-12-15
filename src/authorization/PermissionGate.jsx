@@ -1,1 +1,1 @@
-export { default } from "./PermissionGate/index";
+export { default } from "./PermissionGate/PermissionGate";

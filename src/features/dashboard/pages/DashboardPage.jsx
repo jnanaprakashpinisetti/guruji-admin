@@ -5,7 +5,7 @@ import {
   StatCard,
   Card,
   StatusBadge,
-} from "../../../components";
+} from "../../../components/componentRegistry.js";
 import { formatCurrency } from "../../../utils/formatters";
 export default function DashboardPage() {
   const stats = [

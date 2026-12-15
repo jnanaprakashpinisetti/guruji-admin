@@ -6,7 +6,7 @@ import {
   FormField,
   Input,
   Alert,
-} from "../../../components";
+} from "../../../components/componentRegistry.js";
 import { requestPasswordReset } from "../../../firebase/firebaseAuth";
 export default function ForgotPassword() {
   const [email, setEmail] = useState(""),

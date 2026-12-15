@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { AuthLayout } from "../../../components";
+import { AuthLayout } from "../../../components/componentRegistry.js";
 export default function ResetPassword() {
   return (
     <AuthLayout>

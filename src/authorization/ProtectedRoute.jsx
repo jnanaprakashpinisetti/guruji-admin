@@ -1,1 +1,1 @@
-export { default } from "./ProtectedRoute/index";
+export { default } from "./ProtectedRoute/ProtectedRoute";
