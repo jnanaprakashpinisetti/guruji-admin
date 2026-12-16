@@ -43,6 +43,12 @@
             filter: brightness(1.12)
         }
     }
+    &--action {
+        background: $yellow;
+        &:hover:not(:disabled) {
+            filter: brightness(1.12)
+        }
+    }
 
     &--outline {
         background: transparent;
