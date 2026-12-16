@@ -9,7 +9,7 @@
 }
 
 .admin-label {
-    color: $text;
+    color: #18aee7;
     font-size: 13px;
     font-weight: 500
 }
@@ -24,7 +24,7 @@
     width: 100%;
     min-height: 38px;
     padding: 8px 11px;
-    color: $text;
+    color: #78aabd;
     background: $modal-input;
     border: 1px solid $modal-border;
     border-radius: 6px;
@@ -36,8 +36,8 @@
 
     &:focus {
         outline: 0;
-        border-color: $primary;
-        box-shadow: 0 0 0 .18rem rgba($primary, .2)
+        border-color: #18aee7;
+        box-shadow: 0 0 0 .18rem rgba(24, 174, 231, .2)
     }
 
     &:disabled {
@@ -151,4 +151,29 @@
     flex-wrap: wrap;
     align-items: flex-end;
     gap: 10px
+}
+
+
+/* Screenshot-aligned form section hierarchy: dark surface, cyan headings,
+   muted blue input text and consistent responsive spacing. */
+.admin-form-title {
+    color: #18aee7;
+    font-size: clamp(1.25rem, 2vw, 1.8rem);
+    font-weight: 650;
+    text-align: center;
+    margin: 0 0 1.25rem;
+}
+.admin-form-section__title {
+    color: #18aee7;
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 0 0 1rem;
+}
+.admin-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 1.25rem;
+}
+@media (max-width: 767px) {
+    .admin-form-grid { grid-template-columns: minmax(0, 1fr); }
 }

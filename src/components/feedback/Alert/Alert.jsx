@@ -8,7 +8,7 @@ export default function Alert({
 }) {
   return (
     <div
-      className={`admin-alert admin-alert--${variant} ${className}`}
+      className={`admin-alert admin-alert--${variant} ${className} mb-3`}
       role={variant === "danger" ? "alert" : "status"}
     >
       <div className="flex-grow-1">

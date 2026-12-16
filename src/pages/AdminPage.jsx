@@ -34,10 +34,9 @@ const ROLE_LEVEL = {
   [ROLES.VOLUNTEER]: 20,
   [ROLES.GUEST]: 10,
 };
-const ROLE_OPTIONS = Object.entries(ROLE_LABELS).map(([value, label]) => ({
-  value,
-  label,
-}));
+const ROLE_OPTIONS = Object.entries(ROLE_LABELS)
+  .filter(([value]) => value !== ROLES.SUPER_ADMIN)
+  .map(([value, label]) => ({ value, label }));
 const blankForm = {
   displayName: "",
   email: "",
@@ -46,14 +45,13 @@ const blankForm = {
   role: ROLES.EMPLOYEE,
   status: "active",
   superiorId: "",
-  accessStartsAt: "",
   accessExpiresAt: "",
 };
-const toLocalInput = (timestamp) =>
+const toLocalDateInput = (timestamp) =>
   timestamp
     ? new Date(timestamp - new Date(timestamp).getTimezoneOffset() * 60000)
         .toISOString()
-        .slice(0, 16)
+        .slice(0, 10)
     : "";
 
 export default function AdminPage() {
@@ -128,8 +126,7 @@ export default function AdminPage() {
       role: row.role || row.roles?.[0] || ROLES.EMPLOYEE,
       status: row.status || "active",
       superiorId: users.find((u) => u.uid === row.superiorUid)?.staffId || "",
-      accessStartsAt: toLocalInput(row.accessStartsAt),
-      accessExpiresAt: toLocalInput(row.accessExpiresAt),
+      accessExpiresAt: toLocalDateInput(row.accessExpiresAt),
     });
     setModalOpen(true);
   };
@@ -140,37 +137,39 @@ export default function AdminPage() {
     setNotice("");
     try {
       if (
-        form.accessStartsAt &&
-        form.accessExpiresAt &&
-        new Date(form.accessExpiresAt) <= new Date(form.accessStartsAt)
-      )
-        throw new Error("Access expiry must be later than the start date.");
-      if (
         [ROLES.VOLUNTEER, ROLES.GUEST].includes(form.role) &&
         !form.accessExpiresAt
       )
         throw new Error(
           "Volunteer and Guest accounts must have an access expiry date."
         );
-      const superior = form.superiorId.trim()
+      if (form.accessExpiresAt) {
+        const selectedDay = new Date(`${form.accessExpiresAt}T00:00:00`);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        if (!Number.isFinite(selectedDay.getTime()) || selectedDay < today) {
+          throw new Error("Access expiry cannot be a previous date.");
+        }
+      }
+      if (form.role !== ROLES.SUPER_ADMIN && !form.superiorId.trim()) {
+        throw new Error("Enter the reporting superior's User ID.");
+      }
+      const superior = form.role === ROLES.SUPER_ADMIN ? null : (form.superiorId.trim()
         ? users.find(
             (u) =>
               String(u.staffId || "").toLowerCase() ===
                 form.superiorId.trim().toLowerCase() && u.status === "active"
           )
-        : null;
-      if (form.superiorId.trim() && !superior)
+        : null);
+      if (form.role !== ROLES.SUPER_ADMIN && form.superiorId.trim() && !superior)
         throw new Error("No active user found with that Superior ID.");
       const changes = {
         displayName: form.displayName.trim(),
         role: form.role,
         status: form.status,
         superiorUid: superior?.uid || null,
-        accessStartsAt: form.accessStartsAt
-          ? new Date(form.accessStartsAt).getTime()
-          : null,
         accessExpiresAt: form.accessExpiresAt
-          ? new Date(form.accessExpiresAt).getTime()
+          ? new Date(`${form.accessExpiresAt}T23:59:59.999`).getTime()
           : null,
       };
       if (editing) {
@@ -322,6 +321,25 @@ export default function AdminPage() {
         </Alert>
       ) : (
         <>
+          <div className="row g-3 mb-4">
+            {[
+              ["Total Users", users.length, "bi-people"],
+              ["Active", users.filter((u) => (u.status || "active") === "active" && !(u.accessExpiresAt && Date.now() >= u.accessExpiresAt)).length, "bi-person-check"],
+              ["Inactive", users.filter((u) => (u.status || "active") !== "active").length, "bi-person-x"],
+              ["Expired", users.filter((u) => u.accessExpiresAt && Date.now() >= u.accessExpiresAt).length, "bi-hourglass-bottom"],
+              ["Super Admin", users.filter((u) => u.role === ROLES.SUPER_ADMIN).length, "bi-shield-lock"],
+            ].map(([label, count, icon]) => (
+              <div className="col-6 col-md-4 col-xl" key={label}>
+                <div className="admin-card p-3 h-100">
+                  <div className="d-flex align-items-center justify-content-between">
+                    <span className="small text-muted">{label}</span>
+                    <i className={`bi ${icon} text-info`} aria-hidden="true" />
+                  </div>
+                  <div className="h3 mb-0 mt-2">{count}</div>
+                </div>
+              </div>
+            ))}
+          </div>
           <div className="d-flex gap-2 mb-3 flex-wrap">
             <Button
               variant={tab === "users" ? "primary" : "secondary"}
@@ -519,9 +537,11 @@ export default function AdminPage() {
           <div className="col-md-6">
             <FormField
               label="Superior ID / Reporting to"
-              hint="Enter the supervisor's unique ID, e.g. M-01."
+              required={form.role !== ROLES.SUPER_ADMIN}
+              hint={form.role === ROLES.SUPER_ADMIN ? "Super Admin is the top-level role and has no superior." : "Enter an active supervisor's unique ID."}
             >
               <Input
+                disabled={form.role === ROLES.SUPER_ADMIN}
                 value={form.superiorId}
                 onChange={(e) =>
                   setForm({ ...form, superiorId: e.target.value.toUpperCase() })
@@ -530,18 +550,7 @@ export default function AdminPage() {
               />
             </FormField>
           </div>
-          <div className="col-md-6">
-            <FormField label="Access starts (optional)">
-              <Input
-                type="datetime-local"
-                value={form.accessStartsAt}
-                onChange={(e) =>
-                  setForm({ ...form, accessStartsAt: e.target.value })
-                }
-              />
-            </FormField>
-          </div>
-          <div className="col-md-6">
+<div className="col-md-6">
             <FormField
               label="Access expires"
               hint={
@@ -551,7 +560,8 @@ export default function AdminPage() {
               }
             >
               <Input
-                type="datetime-local"
+                type="date"
+                min={new Date().toLocaleDateString("en-CA")}
                 value={form.accessExpiresAt}
                 onChange={(e) =>
                   setForm({ ...form, accessExpiresAt: e.target.value })

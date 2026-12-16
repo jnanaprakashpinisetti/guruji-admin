@@ -13,16 +13,23 @@ const VOLUNTEER_ROLES = [...MANAGEMENT_ROLES, ROLES.VOLUNTEER];
 
 export const NAVIGATION = [
   {
+    id: "overview", label: "Overview", icon: "bi-grid-1x2",
+    roles: Object.values(ROLES),
+    children: [
+      { id: "dashboard", label: "Dashboard", path: "/dashboard", icon: "bi-grid-1x2", roles: Object.values(ROLES) },
+    ],
+  },
+  {
     id: "management", label: "Management", icon: "bi-speedometer2",
     roles: MANAGEMENT_ROLES,
     children: [
       { id: "admin", label: "Admin", path: "/admin", icon: "bi-shield-lock", roles: ADMIN_ROLES },
-      { id: "dashboard", label: "Dashboard", path: "/dashboard", icon: "bi-grid-1x2", roles: Object.values(ROLES) },
       { id: "donations", label: "Donations", path: "/donations", icon: "bi-heart", roles: MANAGEMENT_ROLES },
       { id: "donor-history", label: "Donor History", path: "/donor-history", icon: "bi-clock-history", roles: MANAGEMENT_ROLES },
       { id: "approvals", label: "Approvals", path: "/approvals", icon: "bi-check2-square", roles: MANAGEMENT_ROLES },
       { id: "reports", label: "Reports", path: "/reports", icon: "bi-bar-chart-line", roles: MANAGEMENT_ROLES },
       { id: "login-tracker", label: "Login Tracker", path: "/login-tracker", icon: "bi-shield-check", roles: ADMIN_ROLES },
+      { id: "qr-tools", label: "QR Scan", path: "/tools/qr", icon: "bi-qr-code-scan", roles: MANAGEMENT_ROLES },
     ],
   },
   {
