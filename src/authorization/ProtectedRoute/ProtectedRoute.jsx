@@ -7,5 +7,6 @@ export default function ProtectedRoute({ children }) {
   const location = useLocation();
   if (loading) return <Loader fullPage />;
   if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
+  if (user.status === "inactive") return <Navigate to="/login" replace state={{ reason: "inactive" }} />;
   return children || <Outlet />;
 }

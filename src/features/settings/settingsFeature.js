@@ -1,1 +1,0 @@
-// Feature entry point for the settings module. Add module-specific pages, components, hooks and services here.\n

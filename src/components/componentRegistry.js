@@ -41,3 +41,9 @@ export { default as MainLayout } from "./layout/MainLayout/MainLayout.jsx";
 export { default as PageContainer } from "./layout/PageContainer/PageContainer.jsx";
 export { default as Sidebar } from "./layout/Sidebar/Sidebar.jsx";
 export { default as Toolbar } from "./layout/Toolbar/Toolbar.jsx";
+
+export { default as ShareButton } from "./common/ShareButton/ShareButton.jsx";
+
+export { default as QrCodeGenerator } from "./common/QrCodeGenerator/QrCodeGenerator.jsx";
+export { default as QrCodeScanner } from "./common/QrCodeScanner/QrCodeScanner.jsx";
+export { default as FormBuilder } from "./common/FormBuilder/FormBuilder.jsx";
