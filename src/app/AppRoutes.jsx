@@ -5,49 +5,50 @@ import { Loader } from "../components/componentRegistry";
 import ProtectedRoute from "../authorization/ProtectedRoute/ProtectedRoute";
 import { PublicRoutes } from "../routes/PublicRoutes";
 import { PrivateRoutes } from "../routes/PrivateRoutes";
-import Login from "../features/auth/pages/Login";
-import ForgotPassword from "../features/auth/pages/ForgotPassword";
-import ResetPassword from "../features/auth/pages/ResetPassword";
-import DashboardPage from "../features/dashboard/pages/DashboardPage";
-import NotFoundPage from "../features/misc/pages/NotFoundPage";
-import AdminPage from "../features/placeholders/pages/AdminPage";
-import DonationsPage from "../features/placeholders/pages/DonationsPage";
-import DonorHistoryPage from "../features/placeholders/pages/DonorHistoryPage";
-import ApprovalsPage from "../features/placeholders/pages/ApprovalsPage";
-import ReportsPage from "../features/placeholders/pages/ReportsPage";
-import LoginTrackerPage from "../features/placeholders/pages/LoginTrackerPage";
-import EmployeesPage from "../features/placeholders/pages/EmployeesPage";
-import ExistingPage from "../features/placeholders/pages/ExistingPage";
-import SalariesPage from "../features/placeholders/pages/SalariesPage";
-import LeavePage from "../features/placeholders/pages/LeavePage";
-import AttendancePage from "../features/placeholders/pages/AttendancePage";
-import VolunteersPage from "../features/placeholders/pages/VolunteersPage";
-import DevoteesPage from "../features/placeholders/pages/DevoteesPage";
-import VipDevoteesPage from "../features/placeholders/pages/VipDevoteesPage";
-import SarvaDarshanamPage from "../features/placeholders/pages/SarvaDarshanamPage";
-import SpecialDarshanamPage from "../features/placeholders/pages/SpecialDarshanamPage";
-import VipDarshanamPage from "../features/placeholders/pages/VipDarshanamPage";
-import MounaDarshanamPage from "../features/placeholders/pages/MounaDarshanamPage";
-import EventsPage from "../features/placeholders/pages/EventsPage";
-import OldEventsPage from "../features/placeholders/pages/OldEventsPage";
-import AnnadanaPage from "../features/placeholders/pages/AnnadanaPage";
-import EducationPage from "../features/placeholders/pages/EducationPage";
-import GirlBabyPage from "../features/placeholders/pages/GirlBabyPage";
-import SwargaPrapthiPage from "../features/placeholders/pages/SwargaPrapthiPage";
-import DivyangPage from "../features/placeholders/pages/DivyangPage";
-import HealthCarePage from "../features/placeholders/pages/HealthCarePage";
-import EmergencyReliefPage from "../features/placeholders/pages/EmergencyReliefPage";
-import OthersPage from "../features/placeholders/pages/OthersPage";
-import PettyCashPage from "../features/placeholders/pages/PettyCashPage";
-import MaintenancePage from "../features/placeholders/pages/MaintenancePage";
-import DevelopmentPage from "../features/placeholders/pages/DevelopmentPage";
-import NewAssetsPage from "../features/placeholders/pages/NewAssetsPage";
-import ExpenseRequestsPage from "../features/placeholders/pages/ExpenseRequestsPage";
-import AssetsPage from "../features/placeholders/pages/AssetsPage";
-import DisposalPage from "../features/placeholders/pages/DisposalPage";
-import FacilitiesPage from "../features/placeholders/pages/FacilitiesPage";
-import TasksPage from "../features/placeholders/pages/TasksPage";
-import WebsitePage from "../features/placeholders/pages/WebsitePage";
+import Login from "../pages/auth/Login";
+import ForgotPassword from "../pages/auth/ForgotPassword";
+import ResetPassword from "../pages/auth/ResetPassword";
+import DashboardPage from "../pages/DashboardPage";
+import NotFoundPage from "../pages/misc/NotFoundPage";
+import AdminPage from "../pages/AdminPage";
+import DonationsPage from "../pages/DonationsPage";
+import DonorHistoryPage from "../pages/DonorHistoryPage";
+import ApprovalsPage from "../pages/ApprovalsPage";
+import ReportsPage from "../pages/ReportsPage";
+import LoginTrackerPage from "../pages/LoginTrackerPage";
+import EmployeesPage from "../pages/EmployeesPage";
+import ExistingPage from "../pages/ExistingPage";
+import SalariesPage from "../pages/SalariesPage";
+import LeavePage from "../pages/LeavePage";
+import AttendancePage from "../pages/AttendancePage";
+import VolunteersPage from "../pages/VolunteersPage";
+import DevoteesPage from "../pages/DevoteesPage";
+import VipDevoteesPage from "../pages/VipDevoteesPage";
+import SarvaDarshanamPage from "../pages/SarvaDarshanamPage";
+import SpecialDarshanamPage from "../pages/SpecialDarshanamPage";
+import VipDarshanamPage from "../pages/VipDarshanamPage";
+import MounaDarshanamPage from "../pages/MounaDarshanamPage";
+import EventsPage from "../pages/EventsPage";
+import OldEventsPage from "../pages/OldEventsPage";
+import AnnadanaPage from "../pages/AnnadanaPage";
+import EducationPage from "../pages/EducationPage";
+import GirlBabyPage from "../pages/GirlBabyPage";
+import SwargaPrapthiPage from "../pages/SwargaPrapthiPage";
+import DivyangPage from "../pages/DivyangPage";
+import HealthCarePage from "../pages/HealthCarePage";
+import EmergencyReliefPage from "../pages/EmergencyReliefPage";
+import OthersPage from "../pages/OthersPage";
+import PettyCashPage from "../pages/PettyCashPage";
+import MaintenancePage from "../pages/MaintenancePage";
+import DevelopmentPage from "../pages/DevelopmentPage";
+import NewAssetsPage from "../pages/NewAssetsPage";
+import ExpenseRequestsPage from "../pages/ExpenseRequestsPage";
+import AssetsPage from "../pages/AssetsPage";
+import DisposalPage from "../pages/DisposalPage";
+import FacilitiesPage from "../pages/FacilitiesPage";
+import TasksPage from "../pages/TasksPage";
+import WebsitePage from "../pages/WebsitePage";
+import QrToolsPage from "../pages/QrToolsPage";
 
 
 function AppRouteContent() {
@@ -103,6 +104,7 @@ function AppRouteContent() {
             <Route path="/operations/facilities" element={<FacilitiesPage />} />
             <Route path="/operations/tasks" element={<TasksPage />} />
             <Route path="/website" element={<WebsitePage />} />
+            <Route path="/tools/qr" element={<QrToolsPage />} />
           </Route>
         </Route>
         <Route path="*" element={<NotFoundPage />} />
