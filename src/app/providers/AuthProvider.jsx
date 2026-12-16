@@ -3,14 +3,13 @@ import { onAuthStateChanged, signOut } from "firebase/auth";
 import { get, orderByChild, query, ref, equalTo, update } from "firebase/database";
 import { auth, database } from "../../firebase/firebaseConfig";
 import { databasePath } from "../../config/databasePaths";
-import { ROLES } from "../../authorization/roles";
+import { ROLES, normalizeRoleId } from "../../authorization/roles";
 
 export const AuthContext = createContext(null);
 
 const normalizeRole = (profile) => {
   const legacyRoles = Array.isArray(profile?.roles) ? profile.roles : [];
-  const role = profile?.role || (legacyRoles.length === 1 ? legacyRoles[0] : null);
-  return Object.values(ROLES).includes(role) ? role : null;
+  return normalizeRoleId(profile?.role || (legacyRoles.length === 1 ? legacyRoles[0] : null));
 };
 
 async function loadProfile(firebaseUser) {
