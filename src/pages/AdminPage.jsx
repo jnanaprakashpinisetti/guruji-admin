@@ -304,11 +304,12 @@ export default function AdminPage() {
       <PageHeader
         title="Administration"
         subtitle="Manage accounts, single-role access, reporting lines and account validity."
+        className = "blue"
         actions={
           canManageUsers ? (
-            <Button onClick={openCreate}>
-              <i className="bi bi-person-plus me-2" />
-              Add user
+            <Button variant = "action" onClick={openCreate}>
+              <i className="bi bi-person-plus" />
+              Add User
             </Button>
           ) : null
         }
@@ -421,7 +422,7 @@ export default function AdminPage() {
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title={editing ? "Edit user" : "Create user"}
-        size="lg"
+        size="md"
         footer={
           <>
             <Button variant="secondary" onClick={() => setModalOpen(false)}>
