@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { PERMISSIONS, PERMISSION_GROUPS } from "../authorization/permissions";
-import { ROLES, ROLE_LABELS } from "../authorization/roles";
+import { ROLES, ROLE_LABELS, normalizeRoleId } from "../authorization/roles";
 import { DEFAULT_ROLE_PERMISSIONS } from "../authorization/permissionService";
+import defaultUserPhoto from "../assets/user_icon.svg";
 import { useAuth } from "../hooks/useAuth";
 import { usePermissions } from "../hooks/usePermissions";
 import {
@@ -35,7 +36,6 @@ const ROLE_LEVEL = {
   [ROLES.GUEST]: 10,
 };
 const ROLE_OPTIONS = Object.entries(ROLE_LABELS)
-  .filter(([value]) => value !== ROLES.SUPER_ADMIN)
   .map(([value, label]) => ({ value, label }));
 const blankForm = {
   displayName: "",
@@ -70,9 +70,11 @@ export default function AdminPage() {
   const [search, setSearch] = useState("");
 
   const isSuperAdmin = access.role === ROLES.SUPER_ADMIN;
-  const availableRoleOptions = ROLE_OPTIONS.filter(
-    (option) =>
-      isSuperAdmin || ROLE_LEVEL[option.value] < (ROLE_LEVEL[access.role] || 0)
+  const availableRoleOptions = ROLE_OPTIONS.filter((option) =>
+    isSuperAdmin
+      ? true
+      : option.value !== ROLES.SUPER_ADMIN &&
+        ROLE_LEVEL[option.value] < (ROLE_LEVEL[access.role] || 0)
   );
   const canManageUsers =
     isSuperAdmin ||
@@ -123,7 +125,7 @@ export default function AdminPage() {
       displayName: row.displayName || "",
       email: row.email || "",
       username: row.username || "",
-      role: row.role || row.roles?.[0] || ROLES.EMPLOYEE,
+      role: normalizeRoleId(row.role || row.roles?.[0]) || ROLES.EMPLOYEE,
       status: row.status || "active",
       superiorId: users.find((u) => u.uid === row.superiorUid)?.staffId || "",
       accessExpiresAt: toLocalDateInput(row.accessExpiresAt),
@@ -238,6 +240,21 @@ export default function AdminPage() {
 
   const columns = [
     {
+      key: "photoURL",
+      header: "Photo",
+      render: (_, row) => (
+        <img
+          src={row.photoURL || row.photoUrl || row.profilePhoto || row.employeePhoto || defaultUserPhoto}
+          alt={row.displayName ? `${row.displayName} profile` : "User profile"}
+          className="rounded-circle"
+          width="40"
+          height="40"
+          loading="lazy"
+          onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = defaultUserPhoto; }}
+        />
+      ),
+    },
+    {
       key: "staffId",
       header: "User ID",
       render: (v) => <strong>{v || "—"}</strong>,
@@ -260,7 +277,7 @@ export default function AdminPage() {
       header: "Role",
       render: (v, row) => (
         <span className="admin-badge admin-badge--info">
-          {ROLE_LABELS[v || row.roles?.[0]] || v || "Unassigned"}
+          {ROLE_LABELS[normalizeRoleId(v || row.roles?.[0])] || v || "Unassigned"}
         </span>
       ),
     },
@@ -280,7 +297,7 @@ export default function AdminPage() {
     {
       key: "accessExpiresAt",
       header: "Access expires",
-      render: (v) => (v ? new Date(v).toLocaleString() : "No expiry"),
+      render: (v) => (v ? new Date(v).toLocaleDateString("en-GB") : "No expiry"),
     },
     {
       key: "actions",

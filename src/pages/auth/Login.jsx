@@ -12,9 +12,7 @@ import {
   recordLoginSecurityEvent,
   bootstrapCurrentUserAsSuperAdmin,
 } from "../../services/users/userManagementService";
-import { get, ref } from "firebase/database";
 import { auth, database } from "../../firebase/firebaseConfig";
-import { databasePath } from "../../config/databasePaths";
 import { useAuth } from "../../hooks/useAuth";
 
 export default function Login() {
@@ -57,8 +55,9 @@ export default function Login() {
       const signedIn = auth?.currentUser;
       const configuredBootstrapEmail = String(import.meta.env.VITE_BOOTSTRAP_SUPER_ADMIN_EMAIL || "").trim().toLowerCase();
       if (signedIn?.email?.toLowerCase() === configuredBootstrapEmail && database) {
-        const profileSnapshot = await get(ref(database, databasePath("Users", signedIn.uid)));
-        if (!profileSnapshot.exists()) await bootstrapCurrentUserAsSuperAdmin();
+        // Safely bootstrap or repair the designated account's legacy profile.
+        // The service verifies the exact email and refuses if another SA exists.
+        await bootstrapCurrentUserAsSuperAdmin();
       }
       // Re-hydrate explicitly after the bootstrap write to avoid an auth-state
       // callback racing the first profile read.

@@ -3,7 +3,7 @@ import { createUserWithEmailAndPassword, deleteUser, getAuth, sendPasswordResetE
 import { get, ref, set, update, push, runTransaction, query, orderByChild, equalTo } from "firebase/database";
 import { auth, database, firebaseConfig } from "../../firebase/firebaseConfig";
 import { databasePath } from "../../config/databasePaths";
-import { ROLES } from "../../authorization/roles";
+import { ROLES, normalizeRoleId } from "../../authorization/roles";
 
 const ROLE_PREFIX = {
   [ROLES.SUPER_ADMIN]: "SA", [ROLES.ADMIN]: "AD", [ROLES.MANAGER]: "M",
@@ -32,7 +32,7 @@ async function requireActor() {
   if (!actor) throw new Error("Your Guruji Admin user profile could not be verified. Ask the Super Admin to link your Firebase UID.");
 
   const legacyRoles = Array.isArray(actor.roles) ? actor.roles : [];
-  actor.role = actor.role || (legacyRoles.length === 1 ? legacyRoles[0] : null);
+  actor.role = normalizeRoleId(actor.role || (legacyRoles.length === 1 ? legacyRoles[0] : null));
   actor.status = String(actor.status || (actor.active === false ? "inactive" : "active")).toLowerCase();
   if (actor.status !== "active" || !Object.values(ROLES).includes(actor.role)) {
     throw new Error("Your account is not authorized to manage users.");
@@ -41,8 +41,8 @@ async function requireActor() {
 }
 function assertCanManageRole(actor, targetRole) {
   if (!Object.values(ROLES).includes(targetRole)) throw new Error("Select exactly one valid role.");
-  if (targetRole === ROLES.SUPER_ADMIN) {
-    throw new Error("Super Admin can only be assigned through the one-time bootstrap process. Existing users cannot create another Super Admin.");
+  if (targetRole === ROLES.SUPER_ADMIN && actor.role !== ROLES.SUPER_ADMIN) {
+    throw new Error("Only an existing Super Admin can assign the Super Admin role.");
   }
   if (actor.role !== ROLES.SUPER_ADMIN && ROLE_LEVEL[targetRole] >= ROLE_LEVEL[actor.role]) {
     throw new Error("You can only create or assign roles below your own access level.");
@@ -86,58 +86,70 @@ export async function bootstrapCurrentUserAsSuperAdmin() {
 
   const uid = auth.currentUser.uid;
   const profileRef = ref(database, databasePath("Users", uid));
-  const existingProfile = await get(profileRef);
-  if (existingProfile.exists()) {
-    const existing = existingProfile.val();
-    if (existing.role === ROLES.SUPER_ADMIN) return existing;
-    throw new Error("A profile already exists for this account. Ask an existing Super Admin to correct its role.");
+  const existingSnapshot = await get(profileRef);
+  let existing = existingSnapshot.exists() ? existingSnapshot.val() : null;
+  let legacyProfileKey = null;
+  if (!existing) {
+    const legacySnapshot = await get(query(
+      ref(database, databasePath("Users")),
+      orderByChild("email"),
+      equalTo(signedInEmail)
+    ));
+    if (legacySnapshot.exists()) {
+      const [legacyKey, legacyProfile] = Object.entries(legacySnapshot.val())[0];
+      legacyProfileKey = legacyKey;
+      existing = legacyProfile;
+    }
   }
+  if (normalizeRoleId(existing?.role) === ROLES.SUPER_ADMIN && existingSnapshot.exists()) return existing;
 
   const usersSnapshot = await get(ref(database, databasePath("Users")));
-  const existingSuperAdmin = usersSnapshot.exists() && Object.values(usersSnapshot.val()).some((profile) =>
-    profile?.role === ROLES.SUPER_ADMIN ||
-    (Array.isArray(profile?.roles) && profile.roles.includes(ROLES.SUPER_ADMIN))
+  const competingSuperAdmin = usersSnapshot.exists() && Object.entries(usersSnapshot.val()).some(([key, profile]) =>
+    key !== uid && key !== legacyProfileKey && (
+      normalizeRoleId(profile?.role) === ROLES.SUPER_ADMIN ||
+      (Array.isArray(profile?.roles) && profile.roles.some((role) => normalizeRoleId(role) === ROLES.SUPER_ADMIN))
+    )
   );
-  if (existingSuperAdmin) throw new Error("A Super Admin already exists. Initial bootstrap is closed.");
+  if (competingSuperAdmin) throw new Error("A different Super Admin already exists. The designated bootstrap account cannot replace that account.");
 
   const claimRef = ref(database, databasePath("Bootstrap", "superAdminUid"));
-  const claim = await runTransaction(claimRef, (current) => current == null ? uid : undefined);
-  if (!claim.committed && claim.snapshot.val() !== uid) {
-    throw new Error("Initial Super Admin bootstrap has already been claimed.");
+  const claim = await runTransaction(claimRef, (current) => current == null || current === uid ? uid : undefined);
+  if (!claim.committed || claim.snapshot.val() !== uid) {
+    throw new Error("Initial Super Admin bootstrap has already been claimed by another account.");
   }
 
-  const username = signedInEmail.split("@")[0].toLowerCase();
+  const username = normalizeUsername(existing?.username || signedInEmail.split("@")[0]);
   const now = Date.now();
   const profile = {
+    ...(existing || {}),
     uid,
-    staffId: "SA-01",
+    staffId: existing?.staffId || "SA-01",
     username,
     email: signedInEmail,
-    displayName: auth.currentUser.displayName || username.replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+    displayName: existing?.displayName || existing?.name || auth.currentUser.displayName || username.replace(/[._-]+/g, " ").replace(/\\b\\w/g, (c) => c.toUpperCase()),
     role: ROLES.SUPER_ADMIN,
-    status: "active",
+    roles: null,
+    status: existing?.status || "active",
     superiorUid: null,
     accessStartsAt: null,
     accessExpiresAt: null,
     permissionOverrides: { allow: [], deny: [] },
-    createdAt: now,
-    createdBy: uid,
+    createdAt: existing?.createdAt || now,
+    createdBy: existing?.createdBy || uid,
     updatedAt: now,
+    updatedBy: uid,
     schemaVersion: 3,
     bootstrapAccount: true,
   };
   try {
     const updates = {};
     updates[databasePath("Users", uid)] = profile;
+    if (legacyProfileKey && legacyProfileKey !== uid) updates[databasePath("Users", legacyProfileKey)] = null;
     updates[databasePath("Indexes", "usernames", username)] = { uid, email: signedInEmail };
     await update(ref(database), updates);
     return profile;
   } catch (error) {
-    // Release the claim only if this account owns it, allowing a safe retry.
-    try {
-      await runTransaction(claimRef, (current) => current === uid ? null : undefined);
-    } catch {}
-    throw new Error(`Super Admin profile could not be created: ${error?.message || "Database write failed"}. Check the bootstrap Realtime Database Rules.`);
+    throw new Error(`Super Admin profile could not be created or repaired: ${error?.message || "Database write failed"}. Check the bootstrap Realtime Database Rules.`);
   }
 }
 
@@ -145,7 +157,7 @@ export async function listManagedUsers() {
   requireDatabase();
   const snapshot = await get(ref(database, databasePath("Users")));
   if (!snapshot.exists()) return [];
-  return Object.entries(snapshot.val()).map(([uid, profile]) => ({ uid, ...profile }))
+  return Object.entries(snapshot.val()).map(([uid, profile]) => ({ ...profile, uid, role: normalizeRoleId(profile?.role || (Array.isArray(profile?.roles) && profile.roles.length === 1 ? profile.roles[0] : null)) }))
     .sort((a, b) => String(a.displayName || a.email).localeCompare(String(b.displayName || b.email)));
 }
 export async function findUserByUsername(username) {
@@ -175,6 +187,9 @@ export async function createManagedUser({
   assertCanManageRole(actor, role);
   if (role !== ROLES.SUPER_ADMIN && !superiorUid) {
     throw new Error("A reporting superior is required for this role.");
+  }
+  if (role === ROLES.SUPER_ADMIN && actor.role !== ROLES.SUPER_ADMIN) {
+    throw new Error("Only a Super Admin can create another Super Admin account.");
   }
   if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) throw new Error("Enter a valid email address.");
   if (password.length < 6) throw new Error("Password must contain at least 6 characters.");
@@ -240,8 +255,12 @@ export async function updateManagedUser(uid, changes, actorId) {
   if (changes?.role) assertCanManageRole(actor, changes.role);
   const targetSnapshot = await get(ref(database, databasePath("Users", uid)));
   if (!targetSnapshot.exists()) throw new Error("The user profile does not exist.");
-  if (targetSnapshot.val()?.role === ROLES.SUPER_ADMIN) {
-    throw new Error("The Super Admin account is protected from standard user-management changes.");
+  if (normalizeRoleId(targetSnapshot.val()?.role) === ROLES.SUPER_ADMIN && actor.role !== ROLES.SUPER_ADMIN) {
+    throw new Error("Only a Super Admin can modify a Super Admin account.");
+  }
+  if (normalizeRoleId(targetSnapshot.val()?.role) === ROLES.SUPER_ADMIN &&
+      changes?.role && normalizeRoleId(changes.role) !== ROLES.SUPER_ADMIN) {
+    throw new Error("The Super Admin role cannot be removed through ordinary profile editing.");
   }
   const allowed = {};
   ["displayName", "role", "status", "superiorUid", "accessStartsAt", "accessExpiresAt", "permissionOverrides"].forEach((key) => {
