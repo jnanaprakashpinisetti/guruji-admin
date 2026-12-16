@@ -9,6 +9,8 @@ const STATUS_TONE = {
   failed: "danger",
   cancelled: "danger",
   suspended: "danger",
+  expired: "danger",
+  removed: "neutral",
   pending: "warning",
   draft: "neutral",
   inactive: "neutral",

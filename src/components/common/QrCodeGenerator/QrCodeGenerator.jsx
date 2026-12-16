@@ -43,6 +43,33 @@ export default function QrCodeGenerator({
     link.download = filename;
     link.click();
   };
+  const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[char]);
+  const print = () => {
+    if (!dataUrl) return;
+    const printWindow = window.open("", "_blank", "noopener,noreferrer,width=520,height=620");
+    if (!printWindow) return;
+    printWindow.document.write(`<!doctype html><html><head><title>${title}</title><style>body{font-family:Arial,sans-serif;text-align:center;padding:32px}img{width:320px;height:320px;max-width:100%}</style></head><body><h2>${escapeHtml(title)}</h2><img src="${dataUrl}" alt="QR code"/><p>${escapeHtml(value)}</p><script>window.onload=()=>window.print()<\/script></body></html>`);
+    printWindow.document.close();
+  };
+  const share = async () => {
+    if (!dataUrl) return;
+    try {
+      const response = await fetch(dataUrl);
+      const blob = await response.blob();
+      const file = new File([blob], filename, { type: "image/png" });
+      if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+        await navigator.share({ title, text: "Guruji Admin QR code", files: [file] });
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(String(value));
+      } else {
+        download();
+      }
+    } catch (shareError) {
+      if (shareError?.name !== "AbortError") setError(shareError.message || "Unable to share QR code.");
+    }
+  };
   return (
     <section
       className="admin-card p-3 d-inline-flex flex-column align-items-center gap-2"
@@ -62,10 +89,11 @@ export default function QrCodeGenerator({
           Enter content to generate a QR code.
         </p>
       )}
-      <Button size="sm" onClick={download} disabled={!dataUrl}>
-        <i className="bi bi-download me-1" />
-        Download PNG
-      </Button>
+      <div className="d-flex gap-2 flex-wrap justify-content-center">
+        <Button size="sm" onClick={download} disabled={!dataUrl}><i className="bi bi-download me-1" />Download PNG</Button>
+        <Button size="sm" variant="secondary" onClick={print} disabled={!dataUrl}><i className="bi bi-printer me-1" />Print</Button>
+        <Button size="sm" variant="ghost" onClick={share} disabled={!dataUrl}><i className="bi bi-share me-1" />Share</Button>
+      </div>
     </section>
   );
 }

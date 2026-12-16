@@ -20,10 +20,10 @@ export default function DataTable({
   const sortedData = useMemo(() => {
     if (!sort.key) return data;
     const column = columns.find((item) => item.key === sort.key);
-    if (column?.sort === false || column?.render) return data;
+    if (column?.sort === false) return data;
     return [...data].sort((a, b) => {
-      const left = a[sort.key] ?? "";
-      const right = b[sort.key] ?? "";
+      const left = column?.sortValue ? column.sortValue(a) ?? "" : a[sort.key] ?? "";
+      const right = column?.sortValue ? column.sortValue(b) ?? "" : b[sort.key] ?? "";
       const result =
         typeof left === "number" && typeof right === "number"
           ? left - right
@@ -55,7 +55,7 @@ export default function DataTable({
                 scope="col"
                 style={col.width ? { width: col.width } : undefined}
               >
-                {sortable && col.sort !== false && !col.render ? (
+                {sortable && col.sort !== false ? (
                   <button
                     type="button"
                     className="admin-table__sort"
@@ -92,6 +92,14 @@ export default function DataTable({
               <tr
                 key={row[rowKey] ?? index}
                 onClick={() => onRowClick?.(row)}
+                onKeyDown={(event) => {
+                  if (onRowClick && event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+                    event.preventDefault();
+                    onRowClick(row);
+                  }
+                }}
+                tabIndex={onRowClick ? 0 : undefined}
+                aria-label={onRowClick ? "Open row details" : undefined}
                 className={onRowClick ? "admin-table__clickable" : ""}
               >
                 {columns.map((col) => (

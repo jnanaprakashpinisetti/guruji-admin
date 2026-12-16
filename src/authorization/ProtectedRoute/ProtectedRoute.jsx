@@ -4,6 +4,8 @@ import { useAuth } from "../../hooks/useAuth";
 import { Loader } from "../../components/componentRegistry.js";
 import { NAVIGATION_ITEMS } from "../../navigation/navigationConfig";
 import AccessDenied from "../AccessDenied/AccessDenied";
+import { hasPermission } from "../permissionService";
+import { modulePermission } from "../permissions";
 
 export default function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
@@ -14,7 +16,8 @@ export default function ProtectedRoute({ children }) {
     return <Navigate to="/login" replace state={{ reason: "expired-or-inactive" }} />;
   }
   const item = NAVIGATION_ITEMS.find((entry) => entry.path === location.pathname);
-  if (item && (!user.role || (item.roles && !item.roles.includes(user.role)))) {
+  if (item && (!user.role ||
+    !hasPermission(user.role, modulePermission(item.id, "view"), user.permissionOverrides || {}, user.rolePermissions || {}))) {
     return <AccessDenied />;
   }
   return children || <Outlet />;
