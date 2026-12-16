@@ -6,8 +6,8 @@ import { databasePath } from "../../config/databasePaths";
 import { ROLES } from "../../authorization/roles";
 
 const ROLE_PREFIX = {
-  [ROLES.SUPER_ADMIN]: "SA", [ROLES.ADMIN]: "A", [ROLES.MANAGER]: "M",
-  [ROLES.EMPLOYEE]: "E", [ROLES.VOLUNTEER]: "V", [ROLES.GUEST]: "G",
+  [ROLES.SUPER_ADMIN]: "SA", [ROLES.ADMIN]: "AD", [ROLES.MANAGER]: "M",
+  [ROLES.EMPLOYEE]: "EM", [ROLES.VOLUNTEER]: "VO", [ROLES.GUEST]: "GU",
 };
 const normalizeUsername = (value) => String(value || "").trim().toLowerCase();
 function requireDatabase() {
@@ -41,6 +41,9 @@ async function requireActor() {
 }
 function assertCanManageRole(actor, targetRole) {
   if (!Object.values(ROLES).includes(targetRole)) throw new Error("Select exactly one valid role.");
+  if (targetRole === ROLES.SUPER_ADMIN) {
+    throw new Error("Super Admin can only be assigned through the one-time bootstrap process. Existing users cannot create another Super Admin.");
+  }
   if (actor.role !== ROLES.SUPER_ADMIN && ROLE_LEVEL[targetRole] >= ROLE_LEVEL[actor.role]) {
     throw new Error("You can only create or assign roles below your own access level.");
   }
@@ -63,6 +66,81 @@ async function reserveStaffId(role) {
   if (!result.committed) throw new Error("Could not reserve a unique user ID. Please try again.");
   return `${prefix}-${String(result.snapshot.val()).padStart(2, "0")}`;
 }
+
+/**
+ * One-time first Super Admin bootstrap.
+ *
+ * The email is deliberately an explicit deployment setting. Realtime Database
+ * Rules must additionally require auth.token.email to equal this address and
+ * Bootstrap/superAdminUid to be empty before allowing the initial write.
+ * This is not a general-purpose privilege escalation path.
+ */
+export async function bootstrapCurrentUserAsSuperAdmin() {
+  requireDatabase();
+  if (!auth?.currentUser) throw new Error("Sign in with the designated bootstrap account first.");
+  const configuredEmail = String(import.meta.env.VITE_BOOTSTRAP_SUPER_ADMIN_EMAIL || "").trim().toLowerCase();
+  const signedInEmail = String(auth.currentUser.email || "").trim().toLowerCase();
+  if (!configuredEmail || signedInEmail !== configuredEmail) {
+    throw new Error("This Firebase account is not configured as the initial Super Admin.");
+  }
+
+  const uid = auth.currentUser.uid;
+  const profileRef = ref(database, databasePath("Users", uid));
+  const existingProfile = await get(profileRef);
+  if (existingProfile.exists()) {
+    const existing = existingProfile.val();
+    if (existing.role === ROLES.SUPER_ADMIN) return existing;
+    throw new Error("A profile already exists for this account. Ask an existing Super Admin to correct its role.");
+  }
+
+  const usersSnapshot = await get(ref(database, databasePath("Users")));
+  const existingSuperAdmin = usersSnapshot.exists() && Object.values(usersSnapshot.val()).some((profile) =>
+    profile?.role === ROLES.SUPER_ADMIN ||
+    (Array.isArray(profile?.roles) && profile.roles.includes(ROLES.SUPER_ADMIN))
+  );
+  if (existingSuperAdmin) throw new Error("A Super Admin already exists. Initial bootstrap is closed.");
+
+  const claimRef = ref(database, databasePath("Bootstrap", "superAdminUid"));
+  const claim = await runTransaction(claimRef, (current) => current == null ? uid : undefined);
+  if (!claim.committed && claim.snapshot.val() !== uid) {
+    throw new Error("Initial Super Admin bootstrap has already been claimed.");
+  }
+
+  const username = signedInEmail.split("@")[0].toLowerCase();
+  const now = Date.now();
+  const profile = {
+    uid,
+    staffId: "SA-01",
+    username,
+    email: signedInEmail,
+    displayName: auth.currentUser.displayName || username.replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+    role: ROLES.SUPER_ADMIN,
+    status: "active",
+    superiorUid: null,
+    accessStartsAt: null,
+    accessExpiresAt: null,
+    permissionOverrides: { allow: [], deny: [] },
+    createdAt: now,
+    createdBy: uid,
+    updatedAt: now,
+    schemaVersion: 3,
+    bootstrapAccount: true,
+  };
+  try {
+    const updates = {};
+    updates[databasePath("Users", uid)] = profile;
+    updates[databasePath("Indexes", "usernames", username)] = { uid, email: signedInEmail };
+    await update(ref(database), updates);
+    return profile;
+  } catch (error) {
+    // Release the claim only if this account owns it, allowing a safe retry.
+    try {
+      await runTransaction(claimRef, (current) => current === uid ? null : undefined);
+    } catch {}
+    throw new Error(`Super Admin profile could not be created: ${error?.message || "Database write failed"}. Check the bootstrap Realtime Database Rules.`);
+  }
+}
+
 export async function listManagedUsers() {
   requireDatabase();
   const snapshot = await get(ref(database, databasePath("Users")));
@@ -95,6 +173,9 @@ export async function createManagedUser({
   if (!cleanName) throw new Error("Full name is required.");
   if (!/^[a-z0-9._-]{3,30}$/.test(cleanUsername)) throw new Error("Username must be 3–30 characters using letters, numbers, dots, underscores or hyphens.");
   assertCanManageRole(actor, role);
+  if (role !== ROLES.SUPER_ADMIN && !superiorUid) {
+    throw new Error("A reporting superior is required for this role.");
+  }
   if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) throw new Error("Enter a valid email address.");
   if (password.length < 6) throw new Error("Password must contain at least 6 characters.");
   const startMs = accessStartsAt ? new Date(accessStartsAt).getTime() : null;
@@ -157,6 +238,11 @@ export async function updateManagedUser(uid, changes, actorId) {
   requireDatabase();
   const actor = await requireActor();
   if (changes?.role) assertCanManageRole(actor, changes.role);
+  const targetSnapshot = await get(ref(database, databasePath("Users", uid)));
+  if (!targetSnapshot.exists()) throw new Error("The user profile does not exist.");
+  if (targetSnapshot.val()?.role === ROLES.SUPER_ADMIN) {
+    throw new Error("The Super Admin account is protected from standard user-management changes.");
+  }
   const allowed = {};
   ["displayName", "role", "status", "superiorUid", "accessStartsAt", "accessExpiresAt", "permissionOverrides"].forEach((key) => {
     if (Object.prototype.hasOwnProperty.call(changes, key)) allowed[key] = changes[key];

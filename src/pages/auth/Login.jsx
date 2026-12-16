@@ -8,7 +8,13 @@ import {
   Alert,
 } from "../../components/componentRegistry.js";
 import { loginWithIdentifier } from "../../firebase/firebaseAuth";
-import { recordLoginSecurityEvent } from "../../services/users/userManagementService";
+import {
+  recordLoginSecurityEvent,
+  bootstrapCurrentUserAsSuperAdmin,
+} from "../../services/users/userManagementService";
+import { get, ref } from "firebase/database";
+import { auth, database } from "../../firebase/firebaseConfig";
+import { databasePath } from "../../config/databasePaths";
 import { useAuth } from "../../hooks/useAuth";
 
 export default function Login() {
@@ -17,7 +23,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [pendingRedirect, setPendingRedirect] = useState(false);
-  const { user, authError, clearAuthError } = useAuth();
+  const { user, authError, clearAuthError, refreshUser } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -46,6 +52,19 @@ export default function Login() {
     setLoading(true);
     try {
       await loginWithIdentifier(identifier, password);
+      // The first designated account may bootstrap itself exactly once.
+      // All subsequent Super Admin creation is restricted to an existing SA.
+      const signedIn = auth?.currentUser;
+      const configuredBootstrapEmail = String(import.meta.env.VITE_BOOTSTRAP_SUPER_ADMIN_EMAIL || "").trim().toLowerCase();
+      if (signedIn?.email?.toLowerCase() === configuredBootstrapEmail && database) {
+        const profileSnapshot = await get(ref(database, databasePath("Users", signedIn.uid)));
+        if (!profileSnapshot.exists()) await bootstrapCurrentUserAsSuperAdmin();
+      }
+      // Re-hydrate explicitly after the bootstrap write to avoid an auth-state
+      // callback racing the first profile read.
+      await refreshUser();
+      clearAuthError?.();
+      setError("");
       // Wait for AuthProvider to finish loading the user's RTDB profile.
       setPendingRedirect(true);
     } catch (err) {

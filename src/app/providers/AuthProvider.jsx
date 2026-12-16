@@ -77,9 +77,10 @@ export function AuthProvider({ children }) {
     ]);
     if (!profile) {
       const message = `Firebase authenticated ${firebaseUser.email || "this account"}, but no user profile was found under ${databasePath("Users", firebaseUser.uid)}. Ask the Super Admin to link this Firebase account to a Guruji Admin user profile.`;
+      // Keep the Firebase session alive so the designated one-time bootstrap
+      // flow can create/link the missing Guruji profile. No app route is granted.
       setAuthError(message);
       setUser(null);
-      await signOut(auth);
       return;
     }
     const role = normalizeRole(profile);
