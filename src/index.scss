@@ -1,1 +1,33 @@
 /* Application entry stylesheet. The complete design system is loaded in main.jsx. */
+
+
+/* Admin user detail and activity timeline */
+.admin-user-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 1.25rem;
+  border-left: 1px solid var(--admin-border, rgba(255,255,255,.14));
+}
+.admin-user-timeline > li {
+  position: relative;
+  padding: 0 0 1.1rem 1rem;
+}
+.admin-user-timeline > li::before {
+  content: "";
+  position: absolute;
+  left: -1.58rem;
+  top: .28rem;
+  width: .65rem;
+  height: .65rem;
+  border-radius: 50%;
+  background: var(--admin-accent, #36a9e1);
+  box-shadow: 0 0 0 3px var(--admin-surface, #202833);
+}
+.admin-user-timeline pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: inherit;
+}
+.admin-table__clickable { cursor: pointer; }
+.admin-table__clickable:focus-within,
+.admin-table__clickable:hover { background: var(--admin-surface-hover, rgba(54,169,225,.07)); }

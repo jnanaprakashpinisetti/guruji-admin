@@ -16,7 +16,15 @@ export async function loginWithIdentifier(identifier, password) {
   if (!value.includes("@")) {
     if (!database) throw new Error("Username sign-in requires Realtime Database.");
     const username = value.toLowerCase();
-    const indexSnap = await get(ref(database, databasePath("Indexes", "usernames", username)));
+    let indexSnap;
+    try {
+      indexSnap = await get(ref(database, databasePath("Indexes", "usernames", username)));
+    } catch (lookupError) {
+      if (lookupError?.code === "PERMISSION_DENIED" || /permission_denied/i.test(lookupError?.message || "")) {
+        throw new Error("Username sign-in is not enabled by the current private database rules. Please sign in with your email address.");
+      }
+      throw lookupError;
+    }
     if (indexSnap.exists()) {
       const indexValue = indexSnap.val();
       if (typeof indexValue === "string") {
@@ -32,12 +40,19 @@ export async function loginWithIdentifier(identifier, password) {
     }
     // Compatibility for profiles created before the username index existed.
     if (!email) {
-      const legacy = await get(query(
-        ref(database, databasePath("Users")),
-        orderByChild("username"),
-        equalTo(username)
-      ));
-      if (legacy.exists()) email = Object.values(legacy.val())[0]?.email || "";
+      try {
+        const legacy = await get(query(
+          ref(database, databasePath("Users")),
+          orderByChild("username"),
+          equalTo(username)
+        ));
+        if (legacy.exists()) email = Object.values(legacy.val())[0]?.email || "";
+      } catch (lookupError) {
+        if (lookupError?.code === "PERMISSION_DENIED" || /permission_denied/i.test(lookupError?.message || "")) {
+          throw new Error("Username sign-in is not enabled by the current private database rules. Please sign in with your email address.");
+        }
+        throw lookupError;
+      }
     }
     if (!email) throw new Error("No account was found for that username. Check the spelling or ask your administrator to verify the username index.");
   }

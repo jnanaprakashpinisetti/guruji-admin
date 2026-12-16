@@ -1,19 +1,22 @@
+import { hasPermission } from "../authorization/permissionService";
+import { modulePermission } from "../authorization/permissions";
+import { normalizeRoleId } from "../authorization/roles";
+
 /**
- * Navigation visibility is a convenience only. Route and database access are
- * checked separately. Unknown/missing roles fail closed.
+ * Client-side visibility only. Matching Firebase Realtime Database Rules
+ * must independently protect each sensitive data path.
  */
 export function getVisibleNavigation(groups, user) {
-  const role = String(user?.role || "").toUpperCase();
+  const role = normalizeRoleId(user?.role);
   if (!role) return [];
-  return groups
-    .map((group) => ({
-      ...group,
-      children: (group.children || []).filter((item) =>
-        !item.roles?.length || item.roles.includes(role)
-      ),
-    }))
-    .filter((group) =>
-      group.children.length > 0 &&
-      (!group.roles?.length || group.roles.includes(role))
-    );
+  const rolePermissions = user?.rolePermissions || {};
+  const explicit = user?.permissionOverrides || {};
+  return groups.map((group) => ({
+    ...group,
+    children: (group.children || []).filter((item) =>
+      hasPermission(role, modulePermission(item.id, "view"), explicit, rolePermissions)
+    ),
+  })).filter((group) =>
+    group.children.length > 0 && (!group.roles?.length || group.roles.includes(role))
+  );
 }

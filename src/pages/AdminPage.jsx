@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { PERMISSIONS, PERMISSION_GROUPS } from "../authorization/permissions";
-import { ROLES, ROLE_LABELS, normalizeRoleId } from "../authorization/roles";
+import { ROLES, ROLE_LABELS, ROLE_LEVELS, normalizeRoleId } from "../authorization/roles";
 import { DEFAULT_ROLE_PERMISSIONS } from "../authorization/permissionService";
 import defaultUserPhoto from "../assets/user_icon.svg";
 import { useAuth } from "../hooks/useAuth";
@@ -13,6 +13,8 @@ import {
   listRoleDefinitions,
   saveRoleDefinition,
   writeUserAudit,
+  listUserAudit,
+  removeManagedUser,
 } from "../services/users/userManagementService";
 import {
   PageContainer,
@@ -27,16 +29,16 @@ import {
   Alert,
 } from "../components/componentRegistry";
 
-const ROLE_LEVEL = {
-  [ROLES.SUPER_ADMIN]: 100,
-  [ROLES.ADMIN]: 80,
-  [ROLES.MANAGER]: 60,
-  [ROLES.EMPLOYEE]: 40,
-  [ROLES.VOLUNTEER]: 20,
-  [ROLES.GUEST]: 10,
-};
 const ROLE_OPTIONS = Object.entries(ROLE_LABELS)
   .map(([value, label]) => ({ value, label }));
+const ROLE_DESCRIPTIONS = {
+  [ROLES.SUPER_ADMIN]: "Full application ownership and security administration.",
+  [ROLES.ADMIN]: "Manage assigned users and day-to-day administration.",
+  [ROLES.MANAGER]: "Manage operational teams and assigned business workflows.",
+  [ROLES.EMPLOYEE]: "Access assigned employee and operational functions.",
+  [ROLES.VOLUNTEER]: "Access assigned volunteer and service functions.",
+  [ROLES.GUEST]: "Limited view-only access to explicitly permitted areas.",
+};
 const blankForm = {
   displayName: "",
   email: "",
@@ -68,19 +70,28 @@ export default function AdminPage() {
   const [form, setForm] = useState(blankForm);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [detailsUser, setDetailsUser] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [confirmAction, setConfirmAction] = useState(null);
+  const [permissionEditorOpen, setPermissionEditorOpen] = useState(false);
+  const [userPermissionOverrides, setUserPermissionOverrides] = useState({ allow: [], deny: [] });
 
   const isSuperAdmin = access.role === ROLES.SUPER_ADMIN;
+  const canManageAccounts = isSuperAdmin || access.role === ROLES.ADMIN;
   const availableRoleOptions = ROLE_OPTIONS.filter((option) =>
     isSuperAdmin
       ? true
       : option.value !== ROLES.SUPER_ADMIN &&
-        ROLE_LEVEL[option.value] < (ROLE_LEVEL[access.role] || 0)
+        ROLE_LEVELS[option.value] < (ROLE_LEVELS[access.role] || 0)
   );
   const canManageUsers =
     isSuperAdmin ||
     access.can(PERMISSIONS.USERS_CREATE) ||
     access.can(PERMISSIONS.USERS_UPDATE);
-  const canManageRoles = isSuperAdmin || access.can(PERMISSIONS.ROLES_MANAGE);
+  const canManageRoles = isSuperAdmin;
   const canViewUsers = isSuperAdmin || access.can(PERMISSIONS.USERS_VIEW);
   const load = useCallback(async () => {
     setLoading(true);
@@ -107,9 +118,9 @@ export default function AdminPage() {
       users.filter((row) =>
         `${row.displayName || ""} ${row.email || ""} ${row.username || ""} ${
           row.staffId || ""
-        } ${row.role || ""}`
-          .toLowerCase()
-          .includes(search.toLowerCase())
+        } ${row.role || ""}`.toLowerCase().includes(search.toLowerCase()) &&
+        (!roleFilter || normalizeRoleId(row.role) === roleFilter) &&
+        (!statusFilter || (row.accessExpiresAt && Date.now() >= row.accessExpiresAt ? "expired" : String(row.status || "active").toLowerCase()) === statusFilter)
       ),
     [users, search]
   );
@@ -132,6 +143,12 @@ export default function AdminPage() {
     });
     setModalOpen(true);
   };
+  const requestSaveUser = (event) => {
+    event.preventDefault();
+    setConfirmAction({ type: "save-user" });
+  };
+  const requestSavePermissions = () => setConfirmAction({ type: "save-permissions" });
+  const closeUserForm = () => setConfirmAction({ type: "discard-user" });
   const saveUser = async (event) => {
     event.preventDefault();
     setSaving(true);
@@ -177,8 +194,9 @@ export default function AdminPage() {
       if (editing) {
         await updateManagedUser(editing.uid, changes, user.uid);
         await writeUserAudit("USER_UPDATED", editing.uid, {
-          role: form.role,
-          status: form.status,
+          targetUid: editing.uid,
+          before: { displayName: editing.displayName, role: editing.role, status: editing.status, accessExpiresAt: editing.accessExpiresAt, superiorUid: editing.superiorUid },
+          after: changes,
         });
         setNotice("User profile updated.");
       } else {
@@ -188,8 +206,8 @@ export default function AdminPage() {
           createdBy: user.uid,
         });
         await writeUserAudit("USER_CREATED", created.uid, {
-          role: created.role,
-          staffId: created.staffId,
+          targetUid: created.uid,
+          after: { role: created.role, staffId: created.staffId, displayName: created.displayName, email: created.email, status: created.status, accessExpiresAt: created.accessExpiresAt },
         });
         setNotice(`Account created. User ID: ${created.staffId}`);
       }
@@ -199,14 +217,6 @@ export default function AdminPage() {
       setError(e.message || "Unable to save user.");
     } finally {
       setSaving(false);
-    }
-  };
-  const resetPassword = async (row) => {
-    try {
-      await sendManagedUserReset(row.email);
-      setNotice(`Password reset email sent to ${row.email}.`);
-    } catch (e) {
-      setError(e.message || "Unable to send reset email.");
     }
   };
   const changeRolePermission = async (roleId, permission, checked) => {
@@ -232,16 +242,96 @@ export default function AdminPage() {
           system: true,
         },
       }));
+      await writeUserAudit("ROLE_PERMISSIONS_UPDATED", roleId, { roleId, permissions: next });
       setNotice(`${ROLE_LABELS[roleId]} permissions updated.`);
     } catch (e) {
       setError(e.message || "Unable to save role permissions.");
     }
   };
 
+  const openDetails = async (row) => {
+    setDetailsUser(row);
+    setUserPermissionOverrides({ allow: row.permissionOverrides?.allow || [], deny: row.permissionOverrides?.deny || [] });
+    setHistory([]);
+    if (!canManageRoles && access.role !== ROLES.ADMIN) {
+      setHistory([]);
+      setHistoryLoading(false);
+      return;
+    }
+    setHistoryLoading(true);
+    try {
+      const rows = await listUserAudit(row.uid);
+      setHistory(rows);
+    } catch (e) {
+      setError(e.message || "Unable to load user history.");
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+  const performConfirmedAction = async () => {
+    if (!confirmAction) return;
+    const action = confirmAction;
+    if (action.type === "save-user") {
+      setConfirmAction(null);
+      await saveUser({ preventDefault() {} });
+      return;
+    }
+    if (action.type === "save-permissions") {
+      setConfirmAction(null);
+      await saveIndividualPermissions();
+      return;
+    }
+    if (action.type === "discard-user") {
+      setConfirmAction(null);
+      setModalOpen(false);
+      return;
+    }
+    setSaving(true);
+    try {
+      if (action.type === "reset") {
+        await sendManagedUserReset(action.row.email);
+        await writeUserAudit("PASSWORD_RESET_REQUESTED", action.row.uid, { targetUid: action.row.uid, email: action.row.email });
+        setNotice(`Password reset email sent to ${action.row.email}.`);
+      } else if (action.type === "toggle") {
+        await updateManagedUser(action.row.uid, {
+          status: String(action.row.status || "active").toLowerCase() === "active" ? "inactive" : "active",
+        }, user.uid);
+        await writeUserAudit(String(action.row.status || "active").toLowerCase() === "active" ? "USER_DEACTIVATED" : "USER_ACTIVATED", action.row.uid, { targetUid: action.row.uid });
+        setNotice(String(action.row.status || "active").toLowerCase() === "active" ? "User deactivated." : "User activated.");
+      } else if (action.type === "remove") {
+        await removeManagedUser(action.row.uid, "Removed by administrator");
+        setNotice("User profile marked as removed. Firebase Authentication sign-in must also be disabled through a trusted Admin SDK process.");
+        setDetailsUser(null);
+      }
+      setConfirmAction(null);
+      await load();
+    } catch (e) {
+      setError(e.message || "The requested action could not be completed.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveIndividualPermissions = async () => {
+    if (!detailsUser) return;
+    setSaving(true);
+    try {
+      await updateManagedUser(detailsUser.uid, { permissionOverrides: userPermissionOverrides }, user.uid);
+      await writeUserAudit("USER_PERMISSIONS_UPDATED", detailsUser.uid, { targetUid: detailsUser.uid, permissionOverrides: userPermissionOverrides });
+      setDetailsUser((current) => ({ ...current, permissionOverrides: userPermissionOverrides }));
+      setPermissionEditorOpen(false);
+      setNotice("Individual permissions updated.");
+      await load();
+    } catch (e) {
+      setError(e.message || "Unable to update individual permissions.");
+    } finally { setSaving(false); }
+  };
+
   const columns = [
     {
       key: "photoURL",
       header: "Photo",
+      sort: false,
       render: (_, row) => (
         <img
           src={row.photoURL || row.photoUrl || row.profilePhoto || row.employeePhoto || defaultUserPhoto}
@@ -262,6 +352,7 @@ export default function AdminPage() {
     {
       key: "displayName",
       header: "User",
+      sortValue: (row) => row.displayName || row.email || "",
       render: (_, row) => (
         <div>
           <strong>{row.displayName || "—"}</strong>
@@ -275,6 +366,7 @@ export default function AdminPage() {
     {
       key: "role",
       header: "Role",
+      sortValue: (row) => normalizeRoleId(row.role) || "",
       render: (v, row) => (
         <span className="admin-badge admin-badge--info">
           {ROLE_LABELS[normalizeRoleId(v || row.roles?.[0])] || v || "Unassigned"}
@@ -284,6 +376,7 @@ export default function AdminPage() {
     {
       key: "status",
       header: "Status",
+      sortValue: (row) => row.accessExpiresAt && Date.now() > row.accessExpiresAt ? "expired" : row.status || "active",
       render: (v, row) => (
         <StatusBadge
           status={
@@ -297,19 +390,21 @@ export default function AdminPage() {
     {
       key: "accessExpiresAt",
       header: "Access expires",
+      sortValue: (row) => row.accessExpiresAt || 0,
       render: (v) => (v ? new Date(v).toLocaleDateString("en-GB") : "No expiry"),
     },
     {
       key: "actions",
       header: "Actions",
+      sort: false,
       render: (_, row) => (
-        <div className="d-flex gap-2">
-          <Button size="sm" variant="secondary" onClick={() => openEdit(row)}>
-            Edit
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => resetPassword(row)}>
-            Reset password
-          </Button>
+        <div className="d-flex gap-2 flex-wrap" onClick={(event) => event.stopPropagation()}>
+          <Button size="sm" variant="secondary" onClick={() => openEdit(row)} title="Edit user"><i className="bi bi-pencil" /></Button>
+          <Button size="sm" variant="ghost" onClick={() => setConfirmAction({type:"reset",row})} title="Send password reset"><i className="bi bi-key" /></Button>
+          {canManageAccounts && normalizeRoleId(row.role) !== ROLES.SUPER_ADMIN && ROLE_LEVELS[normalizeRoleId(row.role)] < ROLE_LEVELS[access.role] && <>
+            <Button size="sm" variant="ghost" onClick={() => setConfirmAction({type:"toggle",row})} title="Activate or deactivate"><i className="bi bi-person-check" /></Button>
+            <Button size="sm" variant="danger" onClick={() => setConfirmAction({type:"remove",row})} title="Soft remove"><i className="bi bi-person-x" /></Button>
+          </>}
         </div>
       ),
     },
@@ -341,19 +436,30 @@ export default function AdminPage() {
           <div className="row g-3 mb-4">
             {[
               ["Total Users", users.length, "bi-people"],
-              ["Active", users.filter((u) => (u.status || "active") === "active" && !(u.accessExpiresAt && Date.now() >= u.accessExpiresAt)).length, "bi-person-check"],
-              ["Inactive", users.filter((u) => (u.status || "active") !== "active").length, "bi-person-x"],
+              ["Active", users.filter((u) => String(u.status || "active").toLowerCase() === "active" && !(u.accessExpiresAt && Date.now() >= u.accessExpiresAt)).length, "bi-person-check"],
+              ["Inactive", users.filter((u) => String(u.status || "").toLowerCase() === "inactive").length, "bi-person-x"],
+              ["Super Admin", users.filter((u) => normalizeRoleId(u.role) === ROLES.SUPER_ADMIN).length, "bi-shield-lock"],
+              ["Admins", users.filter((u) => normalizeRoleId(u.role) === ROLES.ADMIN).length, "bi-shield"],
+              ["Employees", users.filter((u) => normalizeRoleId(u.role) === ROLES.EMPLOYEE).length, "bi-person-badge"],
+              ["Managers", users.filter((u) => normalizeRoleId(u.role) === ROLES.MANAGER).length, "bi-person-gear"],
+              ["Volunteers", users.filter((u) => normalizeRoleId(u.role) === ROLES.VOLUNTEER).length, "bi-heart"],
+              ["Guests", users.filter((u) => normalizeRoleId(u.role) === ROLES.GUEST).length, "bi-person"],
               ["Expired", users.filter((u) => u.accessExpiresAt && Date.now() >= u.accessExpiresAt).length, "bi-hourglass-bottom"],
-              ["Super Admin", users.filter((u) => u.role === ROLES.SUPER_ADMIN).length, "bi-shield-lock"],
             ].map(([label, count, icon]) => (
               <div className="col-6 col-md-4 col-xl" key={label}>
-                <div className="admin-card p-3 h-100">
+                <button type="button" className="admin-card p-3 h-100 w-100 text-start" onClick={() => {
+                  setTab("users");
+                  const roleByLabel = { "Super Admin": ROLES.SUPER_ADMIN, Admins: ROLES.ADMIN, Employees: ROLES.EMPLOYEE, Managers: ROLES.MANAGER, Volunteers: ROLES.VOLUNTEER, Guests: ROLES.GUEST };
+                  setRoleFilter(roleByLabel[label] || "");
+                  setStatusFilter(label === "Active" ? "active" : label === "Inactive" ? "inactive" : label === "Expired" ? "expired" : "");
+                  if (label === "Total Users") setSearch("");
+                }}>
                   <div className="d-flex align-items-center justify-content-between">
                     <span className="small text-muted">{label}</span>
                     <i className={`bi ${icon} text-info`} aria-hidden="true" />
                   </div>
                   <div className="h3 mb-0 mt-2">{count}</div>
-                </div>
+                </button>
               </div>
             ))}
           </div>
@@ -375,17 +481,19 @@ export default function AdminPage() {
           </div>
           {tab === "users" ? (
             <>
-              <div className="mb-3" style={{ maxWidth: 420 }}>
-                <Input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search name, email, username or user ID…"
-                />
+              <div className="d-flex gap-2 flex-wrap mb-3">
+                <div style={{ maxWidth: 420, flex: "1 1 260px" }}>
+                  <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, email, username or user ID…" />
+                </div>
+                <Select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} options={[{value:"",label:"All roles"}, ...ROLE_OPTIONS]} />
+                <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} options={[{value:"",label:"All statuses"},{value:"active",label:"Active"},{value:"inactive",label:"Inactive"},{value:"expired",label:"Expired"},{value:"removed",label:"Removed"}]} />
+                <Button variant="secondary" onClick={() => {setSearch("");setRoleFilter("");setStatusFilter("");}}>Reset filters</Button>
               </div>
               <DataTable
                 columns={columns}
                 data={filteredUsers}
                 rowKey="uid"
+                onRowClick={openDetails}
                 loading={loading}
                 emptyTitle="No users found"
                 emptyDescription="Create the first managed account to get started."
@@ -399,8 +507,7 @@ export default function AdminPage() {
             <section className="admin-card p-3">
               <h2 className="h5">Built-in role permissions</h2>
               <p className="small text-muted">
-                Guest is view-only. Super Admin retains full access and cannot
-                be restricted here.
+                Permissions are generated for every existing navigation module and action. Super Admin retains full access and cannot be restricted here. Role templates are applied at sign-in; refresh the session after changing a template.
               </p>
               {Object.entries(ROLE_LABELS)
                 .filter(([id]) => id !== ROLES.SUPER_ADMIN)
@@ -410,13 +517,12 @@ export default function AdminPage() {
                     DEFAULT_ROLE_PERMISSIONS[id] ||
                     [];
                   return (
-                    <details className="border rounded p-3 mb-2" key={id}>
-                      <summary className="fw-semibold">
-                        {label}{" "}
-                        <span className="small text-muted">
-                          ({selected.length} permissions)
-                        </span>
+                    <details className="admin-card p-3 mb-3" key={id}>
+                      <summary className="fw-semibold d-flex justify-content-between gap-3">
+                        <span>{label} <span className="small text-muted">· Level {ROLE_LEVELS[id]}</span></span>
+                        <span className="small text-muted">{users.filter((entry) => normalizeRoleId(entry.role) === id).length} users · {selected.length} permissions</span>
                       </summary>
+                      <p className="small text-muted mt-2 mb-0">{ROLE_DESCRIPTIONS[id]} <StatusBadge status="active">Active system role</StatusBadge></p>
                       {PERMISSION_GROUPS.map((group) => (
                         <div className="mt-3" key={group.label}>
                           <div className="small fw-semibold mb-2">
@@ -431,7 +537,7 @@ export default function AdminPage() {
                                 <input
                                   type="checkbox"
                                   checked={selected.includes(permission)}
-                                  disabled={id === ROLES.GUEST}
+                                  disabled={false}
                                   onChange={(e) =>
                                     changeRolePermission(
                                       id,
@@ -455,12 +561,12 @@ export default function AdminPage() {
       )}
       <Modal
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={closeUserForm}
         title={editing ? "Edit user" : "Create user"}
         size="md"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setModalOpen(false)}>
+            <Button variant="secondary" onClick={closeUserForm}>
               Cancel
             </Button>
             <Button type="submit" form="managed-user-form" loading={saving}>
@@ -469,7 +575,7 @@ export default function AdminPage() {
           </>
         }
       >
-        <form id="managed-user-form" onSubmit={saveUser} className="row g-3">
+        <form id="managed-user-form" onSubmit={requestSaveUser} className="row g-3">
           <div className="col-md-6">
             <FormField label="Full name" required>
               <Input
@@ -640,6 +746,42 @@ export default function AdminPage() {
               );
             })()}
         </form>
+      </Modal>
+      <Modal open={Boolean(detailsUser)} onClose={() => setDetailsUser(null)} title="User details & activity" size="lg">
+        {detailsUser && <div className="row g-3">
+          <div className="col-12 d-flex align-items-center gap-3">
+            <img src={detailsUser.photoURL || detailsUser.photoUrl || detailsUser.profilePhoto || defaultUserPhoto} onError={(e)=>{e.currentTarget.onerror=null;e.currentTarget.src=defaultUserPhoto;}} alt="" className="rounded-circle" width="64" height="64" />
+            <div><h3 className="h5 mb-1">{detailsUser.displayName || "Unnamed user"}</h3><div className="small text-muted">{detailsUser.staffId || "No ID"} · {detailsUser.email}</div></div>
+          </div>
+          <div className="col-md-6"><div className="admin-card p-3 h-100"><h4 className="h6">Account information</h4>
+            <dl className="row small mb-0">
+              <dt className="col-5">Role</dt><dd className="col-7">{ROLE_LABELS[normalizeRoleId(detailsUser.role)] || detailsUser.role || "—"}</dd>
+              <dt className="col-5">Status</dt><dd className="col-7">{detailsUser.status || "active"}</dd>
+              <dt className="col-5">Created</dt><dd className="col-7">{detailsUser.createdAt ? new Date(detailsUser.createdAt).toLocaleString("en-GB") : "—"}</dd>
+              <dt className="col-5">Expiry</dt><dd className="col-7">{detailsUser.accessExpiresAt ? new Date(detailsUser.accessExpiresAt).toLocaleDateString("en-GB") : "No expiry"}</dd>
+              <dt className="col-5">Last login</dt><dd className="col-7">{detailsUser.lastLoginAt ? new Date(detailsUser.lastLoginAt).toLocaleString("en-GB") : "Not recorded"}</dd>
+              <dt className="col-5">Created by</dt><dd className="col-7">{detailsUser.createdBy || "—"}</dd>
+              <dt className="col-5">Superior</dt><dd className="col-7">{detailsUser.superiorUid || "—"}</dd>
+            </dl></div></div>
+          <div className="col-md-6"><div className="admin-card p-3 h-100"><h4 className="h6">Personal information</h4>
+            <dl className="row small mb-0"><dt className="col-5">Mobile</dt><dd className="col-7">{detailsUser.mobile || detailsUser.phone || "—"}</dd><dt className="col-5">Address</dt><dd className="col-7">{detailsUser.address || "—"}</dd><dt className="col-5">Updated</dt><dd className="col-7">{detailsUser.updatedAt ? new Date(detailsUser.updatedAt).toLocaleString("en-GB") : "—"}</dd><dt className="col-5">Updated by</dt><dd className="col-7">{detailsUser.updatedBy || "—"}</dd></dl></div></div>
+          <div className="col-12"><h4 className="h6">Activity history</h4>
+            {!canManageRoles && access.role !== ROLES.ADMIN ? <p className="small text-muted">You do not have permission to view activity history.</p> : historyLoading ? <p className="small text-muted">Loading history…</p> : history.length ? <ol className="admin-user-timeline">{history.map((item)=><li key={item.id}><strong>{String(item.action || "Activity").replaceAll("_"," ")}</strong><div className="small text-muted">{item.actorId || "Unknown actor"} · {item.createdAt ? new Date(item.createdAt).toLocaleString("en-GB") : "—"}</div><pre className="small text-muted text-wrap mb-0">{JSON.stringify(item.details || {}, null, 2)}</pre></li>)}</ol> : <p className="small text-muted">No audit events are recorded for this account yet.</p>}
+          </div>
+          <div className="col-12 d-flex gap-2 flex-wrap">
+            <Button variant="secondary" onClick={()=>{setDetailsUser(null);openEdit(detailsUser);}}>Edit user</Button>
+            {(isSuperAdmin || access.role === ROLES.ADMIN) && <Button variant="secondary" onClick={()=>setPermissionEditorOpen(true)}>Manage permissions</Button>}
+            <Button variant="ghost" onClick={()=>setConfirmAction({type:"reset",row:detailsUser})}>Send password reset</Button>
+            {canManageAccounts && normalizeRoleId(detailsUser.role) !== ROLES.SUPER_ADMIN && ROLE_LEVELS[normalizeRoleId(detailsUser.role)] < ROLE_LEVELS[access.role] && <Button variant="ghost" onClick={()=>setConfirmAction({type:"toggle",row:detailsUser})}>{detailsUser.status === "active" ? "Deactivate" : "Activate"}</Button>}
+          </div>
+        </div>}
+      </Modal>
+      <Modal open={permissionEditorOpen} onClose={()=>setPermissionEditorOpen(false)} title="Manage individual permissions" size="lg" footer={<><Button variant="secondary" onClick={()=>setPermissionEditorOpen(false)}>Cancel</Button><Button loading={saving} onClick={requestSavePermissions}>Save permissions</Button></>}>
+        <p className="small text-muted">Allow grants a permission beyond the role template. Deny explicitly removes it. Super Admin always retains full access.</p>
+        {PERMISSION_GROUPS.map((group) => <section className="mb-3" key={group.label}><h3 className="h6">{group.label}</h3><div className="row g-2">{group.permissions.map((permission) => <div className="col-12 col-md-6 admin-card p-2" key={permission}><div className="small fw-semibold text-break">{permission}</div><div className="d-flex gap-3 mt-2 small"><label><input type="checkbox" checked={userPermissionOverrides.allow.includes(permission)} onChange={(e)=>setUserPermissionOverrides((old)=>({allow:e.target.checked?[...new Set([...old.allow,permission])]:old.allow.filter((v)=>v!==permission),deny:old.deny.filter((v)=>v!==permission)}))}/> Allow</label><label><input type="checkbox" checked={userPermissionOverrides.deny.includes(permission)} onChange={(e)=>setUserPermissionOverrides((old)=>({deny:e.target.checked?[...new Set([...old.deny,permission])]:old.deny.filter((v)=>v!==permission),allow:old.allow.filter((v)=>v!==permission)}))}/> Deny</label></div></div>)}</div></section>)}
+      </Modal>
+      <Modal open={Boolean(confirmAction)} onClose={()=>setConfirmAction(null)} title={["save-user", "save-permissions", "discard-user"].includes(confirmAction?.type) ? "Confirm action" : "Confirm account action"} footer={<><Button variant="secondary" onClick={()=>setConfirmAction(null)}>Cancel</Button><Button variant={confirmAction?.type === "remove" ? "danger" : "primary"} loading={saving} onClick={performConfirmedAction}>Confirm</Button></>}>
+        {confirmAction && (confirmAction.type === "save-user" ? <p>Confirm that you want to {editing ? "save changes to" : "create"} this user account?</p> : confirmAction.type === "save-permissions" ? <p>Confirm that you want to save these individual permission changes?</p> : confirmAction.type === "discard-user" ? <p>Discard the current form and lose unsaved changes?</p> : <p>Are you sure you want to {confirmAction.type === "remove" ? "remove" : confirmAction.type === "reset" ? "send a password reset email to" : String(confirmAction.row.status || "active").toLowerCase() === "active" ? "deactivate" : "activate"} <strong>{confirmAction.type === "reset" ? confirmAction.row.email : confirmAction.row.displayName || confirmAction.row.email}</strong>?</p>)}
       </Modal>
     </PageContainer>
   );

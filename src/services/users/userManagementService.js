@@ -1,22 +1,14 @@
 import { initializeApp, deleteApp } from "firebase/app";
 import { createUserWithEmailAndPassword, deleteUser, getAuth, sendPasswordResetEmail } from "firebase/auth";
-import { get, ref, set, update, push, runTransaction, query, orderByChild, equalTo } from "firebase/database";
+import { get, ref, set, update, push, runTransaction, query, orderByChild, equalTo, limitToLast } from "firebase/database";
 import { auth, database, firebaseConfig } from "../../firebase/firebaseConfig";
 import { databasePath } from "../../config/databasePaths";
-import { ROLES, normalizeRoleId } from "../../authorization/roles";
+import { ROLES, ROLE_LEVELS, ROLE_PREFIXES, normalizeRoleId } from "../../authorization/roles";
 
-const ROLE_PREFIX = {
-  [ROLES.SUPER_ADMIN]: "SA", [ROLES.ADMIN]: "AD", [ROLES.MANAGER]: "M",
-  [ROLES.EMPLOYEE]: "EM", [ROLES.VOLUNTEER]: "VO", [ROLES.GUEST]: "GU",
-};
 const normalizeUsername = (value) => String(value || "").trim().toLowerCase();
 function requireDatabase() {
   if (!database) throw new Error("Firebase Realtime Database is not configured. Add your VITE_FIREBASE_* values.");
 }
-const ROLE_LEVEL = {
-  [ROLES.SUPER_ADMIN]: 100, [ROLES.ADMIN]: 80, [ROLES.MANAGER]: 60,
-  [ROLES.EMPLOYEE]: 40, [ROLES.VOLUNTEER]: 20, [ROLES.GUEST]: 10,
-};
 async function requireActor() {
   if (!auth?.currentUser) throw new Error("Please sign in again.");
   let snapshot = await get(ref(database, databasePath("Users", auth.currentUser.uid)));
@@ -44,12 +36,12 @@ function assertCanManageRole(actor, targetRole) {
   if (targetRole === ROLES.SUPER_ADMIN && actor.role !== ROLES.SUPER_ADMIN) {
     throw new Error("Only an existing Super Admin can assign the Super Admin role.");
   }
-  if (actor.role !== ROLES.SUPER_ADMIN && ROLE_LEVEL[targetRole] >= ROLE_LEVEL[actor.role]) {
+  if (actor.role !== ROLES.SUPER_ADMIN && ROLE_LEVELS[targetRole] >= ROLE_LEVELS[actor.role]) {
     throw new Error("You can only create or assign roles below your own access level.");
   }
 }
 async function reserveStaffId(role) {
-  const prefix = ROLE_PREFIX[role];
+  const prefix = ROLE_PREFIXES[role];
   if (!prefix) throw new Error("Select a valid role.");
   const sequenceRef = ref(database, databasePath("Sequences", "userIds", prefix));
   // Seed the counter from existing profiles so a fresh deployment does not
@@ -126,7 +118,7 @@ export async function bootstrapCurrentUserAsSuperAdmin() {
     staffId: existing?.staffId || "SA-01",
     username,
     email: signedInEmail,
-    displayName: existing?.displayName || existing?.name || auth.currentUser.displayName || username.replace(/[._-]+/g, " ").replace(/\\b\\w/g, (c) => c.toUpperCase()),
+    displayName: existing?.displayName || existing?.name || auth.currentUser.displayName || username.replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
     role: ROLES.SUPER_ADMIN,
     roles: null,
     status: existing?.status || "active",
@@ -192,7 +184,7 @@ export async function createManagedUser({
     throw new Error("Only a Super Admin can create another Super Admin account.");
   }
   if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) throw new Error("Enter a valid email address.");
-  if (password.length < 6) throw new Error("Password must contain at least 6 characters.");
+  if (String(password || "").length < 6) throw new Error("Password must contain at least 6 characters.");
   const startMs = accessStartsAt ? new Date(accessStartsAt).getTime() : null;
   const expiryMs = accessExpiresAt ? new Date(accessExpiresAt).getTime() : null;
   if (startMs && !Number.isFinite(startMs)) throw new Error("Invalid access start date.");
@@ -207,9 +199,9 @@ export async function createManagedUser({
   try {
     if (superiorUid) {
       const superiorSnap = await get(ref(database, databasePath("Users", superiorUid)));
-      if (!superiorSnap.exists() || superiorSnap.val().status !== "active") throw new Error("Selected superior is not an active user.");
-      const superiorRole = superiorSnap.val().role;
-      if ((ROLE_LEVEL[superiorRole] || 0) <= (ROLE_LEVEL[role] || 0)) {
+      if (!superiorSnap.exists() || String(superiorSnap.val().status || "active").toLowerCase() !== "active") throw new Error("Selected superior is not an active user.");
+      const superiorRole = normalizeRoleId(superiorSnap.val().role);
+      if ((ROLE_LEVELS[superiorRole] || 0) <= (ROLE_LEVELS[role] || 0)) {
         throw new Error("The selected superior must have a higher role level than the new user.");
       }
     }
@@ -253,13 +245,17 @@ export async function updateManagedUser(uid, changes, actorId) {
   requireDatabase();
   const actor = await requireActor();
   if (changes?.role) assertCanManageRole(actor, changes.role);
+  if (Object.prototype.hasOwnProperty.call(changes || {}, "permissionOverrides") &&
+      ![ROLES.SUPER_ADMIN, ROLES.ADMIN].includes(actor.role)) {
+    throw new Error("Only an administrator can change individual permission overrides.");
+  }
   const targetSnapshot = await get(ref(database, databasePath("Users", uid)));
   if (!targetSnapshot.exists()) throw new Error("The user profile does not exist.");
-  if (normalizeRoleId(targetSnapshot.val()?.role) === ROLES.SUPER_ADMIN && actor.role !== ROLES.SUPER_ADMIN) {
-    throw new Error("Only a Super Admin can modify a Super Admin account.");
+  const targetRole = normalizeRoleId(targetSnapshot.val()?.role);
+  if (actor.role !== ROLES.SUPER_ADMIN && (targetRole === ROLES.SUPER_ADMIN || ROLE_LEVELS[targetRole] >= ROLE_LEVELS[actor.role])) {
+    throw new Error("You cannot modify an account at or above your own role level.");
   }
-  if (normalizeRoleId(targetSnapshot.val()?.role) === ROLES.SUPER_ADMIN &&
-      changes?.role && normalizeRoleId(changes.role) !== ROLES.SUPER_ADMIN) {
+  if (targetRole === ROLES.SUPER_ADMIN && changes?.role && normalizeRoleId(changes.role) !== ROLES.SUPER_ADMIN) {
     throw new Error("The Super Admin role cannot be removed through ordinary profile editing.");
   }
   const allowed = {};
@@ -272,6 +268,25 @@ export async function updateManagedUser(uid, changes, actorId) {
 }
 export async function sendManagedUserReset(email) {
   if (!auth) throw new Error("Firebase Auth is not configured.");
+  const actor = await requireActor();
+  if (![ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER].includes(actor.role)) {
+    throw new Error("You do not have permission to request password resets.");
+  }
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email))) {
+    throw new Error("A valid account email is required.");
+  }
+  const targetSnap = await get(query(
+    ref(database, databasePath("Users")),
+    orderByChild("email"),
+    equalTo(String(email).trim().toLowerCase())
+  ));
+  if (targetSnap.exists() && actor.role !== ROLES.SUPER_ADMIN) {
+    const target = Object.values(targetSnap.val())[0];
+    const targetRole = normalizeRoleId(target?.role);
+    if (!targetRole || ROLE_LEVELS[targetRole] >= ROLE_LEVELS[actor.role]) {
+      throw new Error("You cannot request a password reset for an account at or above your role level.");
+    }
+  }
   return sendPasswordResetEmail(auth, email);
 }
 export async function saveRoleDefinition(roleId, definition, actorId) {
@@ -290,14 +305,18 @@ export async function listRoleDefinitions() {
 }
 export async function writeUserAudit(action, entityId, details = {}) {
   if (!database || !auth?.currentUser) return;
-  const ua = navigator.userAgent || "";
+  const ua = typeof navigator !== "undefined" ? navigator.userAgent || "" : "";
   const audit = {
     actorId: auth.currentUser.uid, action, entityType: "user",
-    entityId: entityId || null, details, createdAt: Date.now(),
+    entityId: entityId || null,
+    details,
+    before: details?.before || null,
+    after: details?.after || null,
+    createdAt: Date.now(),
     client: {
       userAgent: ua, language: navigator.language || null,
       platform: navigator.platform || null, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || null,
-      screen: `${window.screen?.width || 0}x${window.screen?.height || 0}`,
+      screen: typeof window !== "undefined" ? `${window.screen?.width || 0}x${window.screen?.height || 0}` : null,
     },
     ipAddress: null, ipCapture: "Requires trusted server-side function",
     location: null, locationCapture: "Not collected without explicit consent",
@@ -329,7 +348,20 @@ export async function recordLoginSecurityEvent(uid) {
     ipAddress: null, ipCapture: "Requires trusted server-side capture; browser values are not authoritative.",
     location: null, locationCapture: "Not collected; requires explicit user consent.",
   };
-  await set(push(ref(database, databasePath("LoginLogs"))), event);
+  try {
+    await set(push(ref(database, databasePath("LoginLogs"))), event);
+  } catch (loginLogError) {
+    console.warn("Login telemetry could not be written:", loginLogError);
+  }
+  try {
+    await update(ref(database, databasePath("Users", uid)), {
+      lastLoginAt: event.createdAt,
+      lastLoginDevice: event.device,
+      lastLoginBrowser: event.browser,
+    });
+  } catch (profileUpdateError) {
+    console.warn("Last-login metadata could not be updated:", profileUpdateError);
+  }
 }
 export async function listRecentLoginEvents(limit = 50) {
   requireDatabase();
@@ -337,4 +369,50 @@ export async function listRecentLoginEvents(limit = 50) {
   if (!snapshot.exists()) return [];
   return Object.entries(snapshot.val()).map(([id, item]) => ({ id, ...item }))
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, limit);
+}
+
+
+/** Read the append-only audit stream for one user (newest first). */
+export async function listUserAudit(uid, limit = 100) {
+  requireDatabase();
+  const actor = await requireActor();
+  if (![ROLES.SUPER_ADMIN, ROLES.ADMIN].includes(actor.role)) {
+    throw new Error("Only an administrator can view user activity history.");
+  }
+  const auditQuery = query(
+    ref(database, databasePath("AuditLogs")),
+    orderByChild("entityId"),
+    equalTo(uid),
+    limitToLast(Math.max(1, Math.min(Number(limit) || 100, 250)))
+  );
+  const snapshot = await get(auditQuery);
+  if (!snapshot.exists()) return [];
+  return Object.entries(snapshot.val())
+    .map(([id, item]) => ({ id, ...item }))
+    .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+}
+
+/** Soft removal preserves audit and business references; Auth disabling requires trusted Admin SDK. */
+export async function removeManagedUser(uid, reason = "") {
+  requireDatabase();
+  const actor = await requireActor();
+  if (![ROLES.SUPER_ADMIN, ROLES.ADMIN].includes(actor.role)) {
+    throw new Error("Only an administrator can remove a managed user.");
+  }
+  if (uid === auth.currentUser.uid) throw new Error("You cannot remove your own account.");
+  const targetRef = ref(database, databasePath("Users", uid));
+  const snapshot = await get(targetRef);
+  if (!snapshot.exists()) throw new Error("The user profile does not exist.");
+  const target = snapshot.val();
+  const targetRole = normalizeRoleId(target.role);
+  if (targetRole === ROLES.SUPER_ADMIN || (actor.role !== ROLES.SUPER_ADMIN && ROLE_LEVELS[targetRole] >= ROLE_LEVELS[actor.role])) {
+    throw new Error("You cannot remove an account at or above your own role level.");
+  }
+  const now = Date.now();
+  await update(targetRef, {
+    status: "removed", removedAt: now, removedBy: auth.currentUser.uid,
+    removalReason: String(reason || "").slice(0, 500),
+    updatedAt: now, updatedBy: auth.currentUser.uid,
+  });
+  await writeUserAudit("USER_REMOVED", uid, { targetUid: uid, reason: String(reason || "").slice(0, 500) });
 }
