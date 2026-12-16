@@ -51,10 +51,10 @@ The uploaded archive contains many empty feature folders and empty files. This p
 
 ## Phase 1 — User and role administration
 - Authentication screens are organized under `src/pages/auth/`.
-- `src/pages/AdminPage.jsx` provides managed user creation, profile updates, status changes, password reset email requests, multi-role assignment and role permission management.
+- `src/pages/AdminPage.jsx` provides managed user creation, profile updates, status changes, password reset email requests, single-role assignment and role permission management.
 - User profile records are stored at `Users/{uid}`. Role definitions are stored at `Roles/{roleId}`. Audit events are appended to `AuditLogs`.
 - User creation uses a secondary Firebase app instance so creating an account does not sign out the administrator's current session.
-- Multiple roles are additive. Permission overrides support `allow` and `deny` arrays; explicit denies take precedence in the UI permission helper.
+- Each user has one role string. Permission overrides support `allow` and `deny` arrays; explicit denies take precedence in the UI permission helper.
 - `src/components/common/ShareButton/ShareButton.jsx` supports native file sharing and WhatsApp text/link sharing. File attachments require native share support; otherwise the file is downloaded for manual attachment.
 - The Not Found route imports `src/pages/misc/NotFoundPage.jsx`.
 
@@ -67,3 +67,14 @@ All Realtime Database services are scoped to `Guruji-1982/Admin`. See `DATABASE_
 
 ## Phase 2
 Reusable form rendering/validation, sortable paginated tables, collection CRUD hooks, soft-delete/restore, and QR tools are documented in `PHASE2_IMPLEMENTATION.md`. QR tools are available at `/tools/qr` for administrator roles.
+
+
+## Authentication and access updates (December 2026)
+- Sign-in now waits for the Firebase Auth state and Realtime Database profile hydration before navigating to protected pages.
+- Profile read/permission failures are shown on the login screen. Legacy single-role profiles can be migrated from `Users/{pushKey}` to `Users/{firebaseUid}` by verified email.
+- Login accepts email or username. Username indexes are stored at `Indexes/usernames/{normalizedUsername}`.
+- One `role` string is stored per account. Legacy profiles with exactly one entry in `roles` are normalized; multiple-role legacy profiles must be resolved manually.
+- User IDs use role prefixes and transaction-backed counters, seeded from existing IDs to avoid restarting at `01`.
+- Volunteer and Guest accounts require an expiry date and active sessions re-check the expiry.
+- Guest access is limited to the dashboard in the current frontend policy.
+- See `AUTH_SECURITY_SETUP.md` supplied alongside the source archive for the required `prakash@gmail.com` UID-linking steps and production security boundaries.

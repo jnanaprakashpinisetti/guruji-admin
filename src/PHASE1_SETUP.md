@@ -9,7 +9,7 @@
 3. Implemented the first Administration module:
    - Create Firebase Authentication users without signing out the current administrator (secondary Firebase app).
    - Store one profile per Firebase UID at `Guruji-1982/Admin/Users/{uid}`.
-   - Assign multiple roles to a user.
+   - Assign exactly one role to each user.
    - Edit profile name, role assignments and active/inactive profile status.
    - Send Firebase password-reset emails.
    - View and edit built-in role permissions under `Guruji-1982/Admin/Roles/{roleId}`.
@@ -40,7 +40,7 @@ The first Super Admin must be provisioned through a trusted/manual process:
    - `uid`: same UID
    - `email`: administrator email
    - `displayName`: administrator name
-   - `roles`: `["SUPER_ADMIN"]`
+   - `role`: `"SUPER_ADMIN"`
    - `status`: `"active"`
    - `permissionOverrides`: `{ "allow": [], "deny": [] }`
    - `createdAt`: current Unix milliseconds
@@ -62,11 +62,11 @@ The `inactive` status currently records a profile state in RTDB; it does not dis
 - `Guruji-1982/Admin/Roles/{roleId}` — role labels and permission arrays.
 - `AuditLogs/{pushId}` — append-only-by-convention activity entries.
 
-Multiple assigned roles are additive. Permission overrides use `allow` and `deny`; an explicit deny wins in the frontend permission helper.
+Each profile has one `role` string. Permission overrides use `allow` and `deny`; an explicit deny wins in the frontend permission helper. Legacy records with exactly one role in a `roles` array are normalized during sign-in; records with multiple roles must be corrected manually.
 
 ## Replacing source
 Replace your project's entire existing `src` folder with the `src` folder in this archive. Keep your root `package.json`, `.env`, `index.html`, `vite.config.*`, and other project-root files. Use the accompanying updated package file only to reconcile dependencies; do not overwrite your project configuration blindly.
 
 
 ## Current root path and initial administrator
-All Realtime Database paths now live below `Guruji-1982/Admin`. The initial UI bootstrap allowlist contains the exact account `prakash@gmail.com`. For actual database authorization, create the profile under `Guruji-1982/Admin/Users/{FirebaseAuthUID}` with `roles: ["SUPER_ADMIN"]` and `isSuperAdmin: true`. Follow `DATABASE_STRUCTURE.md` for the exact steps and security warning.
+All Realtime Database paths now live below `Guruji-1982/Admin`. No email address is automatically granted Super Admin access. For the initial owner account, create the profile under `Guruji-1982/Admin/Users/{FirebaseAuthUID}` with `role: "SUPER_ADMIN"`. Follow `DATABASE_STRUCTURE.md` and the accompanying `AUTH_SECURITY_SETUP.md` for the exact steps and security warning.

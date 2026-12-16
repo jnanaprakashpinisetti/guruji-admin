@@ -30,7 +30,7 @@ Guruji-1982/
 
 ## Bootstrap the first Super Admin
 
-The app recognizes the exact signed-in email `prakash@gmail.com` as the initial Super Admin for the administration UI while the first profile is being provisioned. This is a temporary UI bootstrap convenience only; it is NOT a security boundary and does not grant Firebase database privileges by itself.
+The first Super Admin must be linked to a Firebase Authentication UID by a trusted/manual process. The application does not grant privileges based on an email address alone.
 
 To complete the actual database role assignment:
 
@@ -45,8 +45,7 @@ To complete the actual database role assignment:
   "uid": "PASTE_FIREBASE_AUTH_UID",
   "email": "prakash@gmail.com",
   "displayName": "Prakash",
-  "roles": ["SUPER_ADMIN"],
-  "isSuperAdmin": true,
+  "role": "SUPER_ADMIN",
   "status": "active",
   "permissionOverrides": {
     "allow": [],
