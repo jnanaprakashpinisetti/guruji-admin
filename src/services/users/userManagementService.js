@@ -399,20 +399,36 @@ export async function removeManagedUser(uid, reason = "") {
   if (![ROLES.SUPER_ADMIN, ROLES.ADMIN].includes(actor.role)) {
     throw new Error("Only an administrator can remove a managed user.");
   }
-  if (uid === auth.currentUser.uid) throw new Error("You cannot remove your own account.");
+  if (!uid || uid === auth.currentUser.uid) throw new Error("You cannot remove your own account.");
   const targetRef = ref(database, databasePath("Users", uid));
   const snapshot = await get(targetRef);
-  if (!snapshot.exists()) throw new Error("The user profile does not exist.");
+  if (!snapshot.exists()) throw new Error("The user profile does not exist or was already removed.");
   const target = snapshot.val();
   const targetRole = normalizeRoleId(target.role);
   if (targetRole === ROLES.SUPER_ADMIN || (actor.role !== ROLES.SUPER_ADMIN && ROLE_LEVELS[targetRole] >= ROLE_LEVELS[actor.role])) {
     throw new Error("You cannot remove an account at or above your own role level.");
   }
+  if (String(target.status || "active").toLowerCase() === "removed") {
+    throw new Error("This user has already been removed.");
+  }
   const now = Date.now();
-  await update(targetRef, {
-    status: "removed", removedAt: now, removedBy: auth.currentUser.uid,
-    removalReason: String(reason || "").slice(0, 500),
-    updatedAt: now, updatedBy: auth.currentUser.uid,
-  });
-  await writeUserAudit("USER_REMOVED", uid, { targetUid: uid, reason: String(reason || "").slice(0, 500) });
+  const auditRef = push(ref(database, databasePath("AuditLogs")));
+  const updates = {};
+  updates[databasePath("Users", uid, "status")] = "removed";
+  updates[databasePath("Users", uid, "removedAt")] = now;
+  updates[databasePath("Users", uid, "removedBy")] = auth.currentUser.uid;
+  updates[databasePath("Users", uid, "removalReason")] = String(reason || "").slice(0, 500);
+  updates[databasePath("Users", uid, "updatedAt")] = now;
+  updates[databasePath("Users", uid, "updatedBy")] = auth.currentUser.uid;
+  updates[databasePath("AuditLogs", auditRef.key)] = {
+    actorId: auth.currentUser.uid, action: "USER_REMOVED", entityType: "user",
+    entityId: uid, details: { targetUid: uid, reason: String(reason || "").slice(0, 500) },
+    before: { status: target.status || "active" },
+    after: { status: "removed" }, createdAt: now,
+  };
+  try {
+    await update(ref(database), updates);
+  } catch (error) {
+    throw new Error(`User could not be removed. Firebase rejected the profile/audit update: ${error?.message || "permission denied"}. Check Users and AuditLogs write rules.`);
+  }
 }

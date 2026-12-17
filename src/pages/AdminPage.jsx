@@ -122,7 +122,7 @@ export default function AdminPage() {
         (!roleFilter || normalizeRoleId(row.role) === roleFilter) &&
         (!statusFilter || (row.accessExpiresAt && Date.now() >= row.accessExpiresAt ? "expired" : String(row.status || "active").toLowerCase()) === statusFilter)
       ),
-    [users, search]
+    [users, search, roleFilter, statusFilter]
   );
   const openCreate = () => {
     setEditing(null);
@@ -399,11 +399,11 @@ export default function AdminPage() {
       sort: false,
       render: (_, row) => (
         <div className="d-flex gap-2 flex-wrap" onClick={(event) => event.stopPropagation()}>
-          <Button size="sm" variant="secondary" onClick={() => openEdit(row)} title="Edit user"><i className="bi bi-pencil" /></Button>
-          <Button size="sm" variant="ghost" onClick={() => setConfirmAction({type:"reset",row})} title="Send password reset"><i className="bi bi-key" /></Button>
+          <Button size="sm" variant="secondary" onClick={() => openEdit(row)} title="Edit user" aria-label="Edit user"><i className="bi bi-pencil" /></Button>
+          <Button size="sm" variant="ghost" onClick={() => setConfirmAction({type:"reset",row})} title="Send password reset" aria-label="Send password reset"><i className="bi bi-key" /></Button>
           {canManageAccounts && normalizeRoleId(row.role) !== ROLES.SUPER_ADMIN && ROLE_LEVELS[normalizeRoleId(row.role)] < ROLE_LEVELS[access.role] && <>
-            <Button size="sm" variant="ghost" onClick={() => setConfirmAction({type:"toggle",row})} title="Activate or deactivate"><i className="bi bi-person-check" /></Button>
-            <Button size="sm" variant="danger" onClick={() => setConfirmAction({type:"remove",row})} title="Soft remove"><i className="bi bi-person-x" /></Button>
+            <Button size="sm" variant="ghost" onClick={() => setConfirmAction({type:"toggle",row})} title="Activate or deactivate" aria-label="Activate or deactivate"><i className="bi bi-person-check" /></Button>
+            <Button size="sm" variant="danger" onClick={() => setConfirmAction({type:"remove",row})} title="Remove user" aria-label="Remove user"><i className="bi bi-person-x" /></Button>
           </>}
         </div>
       ),
@@ -485,8 +485,6 @@ export default function AdminPage() {
                 <div style={{ maxWidth: 420, flex: "1 1 260px" }}>
                   <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, email, username or user ID…" />
                 </div>
-                <Select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} options={[{value:"",label:"All roles"}, ...ROLE_OPTIONS]} />
-                <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} options={[{value:"",label:"All statuses"},{value:"active",label:"Active"},{value:"inactive",label:"Inactive"},{value:"expired",label:"Expired"},{value:"removed",label:"Removed"}]} />
                 <Button variant="secondary" onClick={() => {setSearch("");setRoleFilter("");setStatusFilter("");}}>Reset filters</Button>
               </div>
               <DataTable
@@ -747,7 +745,7 @@ export default function AdminPage() {
             })()}
         </form>
       </Modal>
-      <Modal open={Boolean(detailsUser)} onClose={() => setDetailsUser(null)} title="User details & activity" size="lg">
+      <Modal open={Boolean(detailsUser)} onClose={() => setDetailsUser(null)} title="User details & activity" size="full">
         {detailsUser && <div className="row g-3">
           <div className="col-12 d-flex align-items-center gap-3">
             <img src={detailsUser.photoURL || detailsUser.photoUrl || detailsUser.profilePhoto || defaultUserPhoto} onError={(e)=>{e.currentTarget.onerror=null;e.currentTarget.src=defaultUserPhoto;}} alt="" className="rounded-circle" width="64" height="64" />
@@ -769,16 +767,16 @@ export default function AdminPage() {
             {!canManageRoles && access.role !== ROLES.ADMIN ? <p className="small text-muted">You do not have permission to view activity history.</p> : historyLoading ? <p className="small text-muted">Loading history…</p> : history.length ? <ol className="admin-user-timeline">{history.map((item)=><li key={item.id}><strong>{String(item.action || "Activity").replaceAll("_"," ")}</strong><div className="small text-muted">{item.actorId || "Unknown actor"} · {item.createdAt ? new Date(item.createdAt).toLocaleString("en-GB") : "—"}</div><pre className="small text-muted text-wrap mb-0">{JSON.stringify(item.details || {}, null, 2)}</pre></li>)}</ol> : <p className="small text-muted">No audit events are recorded for this account yet.</p>}
           </div>
           <div className="col-12 d-flex gap-2 flex-wrap">
-            <Button variant="secondary" onClick={()=>{setDetailsUser(null);openEdit(detailsUser);}}>Edit user</Button>
-            {(isSuperAdmin || access.role === ROLES.ADMIN) && <Button variant="secondary" onClick={()=>setPermissionEditorOpen(true)}>Manage permissions</Button>}
-            <Button variant="ghost" onClick={()=>setConfirmAction({type:"reset",row:detailsUser})}>Send password reset</Button>
-            {canManageAccounts && normalizeRoleId(detailsUser.role) !== ROLES.SUPER_ADMIN && ROLE_LEVELS[normalizeRoleId(detailsUser.role)] < ROLE_LEVELS[access.role] && <Button variant="ghost" onClick={()=>setConfirmAction({type:"toggle",row:detailsUser})}>{detailsUser.status === "active" ? "Deactivate" : "Activate"}</Button>}
+            <Button variant="primary" onClick={()=>{setDetailsUser(null);openEdit(detailsUser);}}>Edit user</Button>
+            {(isSuperAdmin || access.role === ROLES.ADMIN) && <Button variant="action" onClick={()=>setPermissionEditorOpen(true)}>Manage permissions</Button>}
+            <Button variant="info" onClick={()=>setConfirmAction({type:"reset",row:detailsUser})}>Send password reset</Button>
+            {canManageAccounts && normalizeRoleId(detailsUser.role) !== ROLES.SUPER_ADMIN && ROLE_LEVELS[normalizeRoleId(detailsUser.role)] < ROLE_LEVELS[access.role] && <Button variant={detailsUser.status === "active" ? "warning" : "success"} onClick={()=>setConfirmAction({type:"toggle",row:detailsUser})}>{detailsUser.status === "active" ? "Deactivate" : "Activate"}</Button>} {canManageAccounts && normalizeRoleId(detailsUser.role) !== ROLES.SUPER_ADMIN && <Button variant="danger" onClick={()=>setConfirmAction({type:"remove",row:detailsUser})}>Remove user</Button>}
           </div>
         </div>}
       </Modal>
-      <Modal open={permissionEditorOpen} onClose={()=>setPermissionEditorOpen(false)} title="Manage individual permissions" size="lg" footer={<><Button variant="secondary" onClick={()=>setPermissionEditorOpen(false)}>Cancel</Button><Button loading={saving} onClick={requestSavePermissions}>Save permissions</Button></>}>
+      <Modal open={permissionEditorOpen} onClose={()=>setPermissionEditorOpen(false)} title="Manage individual permissions" size="full" footer={<><Button variant="secondary" onClick={()=>setPermissionEditorOpen(false)}>Cancel</Button><Button loading={saving} onClick={requestSavePermissions}>Save permissions</Button></>}>
         <p className="small text-muted">Allow grants a permission beyond the role template. Deny explicitly removes it. Super Admin always retains full access.</p>
-        {PERMISSION_GROUPS.map((group) => <section className="mb-3" key={group.label}><h3 className="h6">{group.label}</h3><div className="row g-2">{group.permissions.map((permission) => <div className="col-12 col-md-6 admin-card p-2" key={permission}><div className="small fw-semibold text-break">{permission}</div><div className="d-flex gap-3 mt-2 small"><label><input type="checkbox" checked={userPermissionOverrides.allow.includes(permission)} onChange={(e)=>setUserPermissionOverrides((old)=>({allow:e.target.checked?[...new Set([...old.allow,permission])]:old.allow.filter((v)=>v!==permission),deny:old.deny.filter((v)=>v!==permission)}))}/> Allow</label><label><input type="checkbox" checked={userPermissionOverrides.deny.includes(permission)} onChange={(e)=>setUserPermissionOverrides((old)=>({deny:e.target.checked?[...new Set([...old.deny,permission])]:old.deny.filter((v)=>v!==permission),allow:old.allow.filter((v)=>v!==permission)}))}/> Deny</label></div></div>)}</div></section>)}
+        {PERMISSION_GROUPS.map((group) => <section className="mb-3" key={group.label}><h3 className="h6">{group.label}</h3><div className="row g-2">{group.permissions.map((permission) => <div className="col-12 col-md-6 col-xl-4 admin-permission-cell" key={permission}><div className="small fw-semibold text-break">{permission}</div><div className="d-flex gap-3 mt-2 small"><label className="text-success"><input type="checkbox" checked={userPermissionOverrides.allow.includes(permission)} onChange={(e)=>setUserPermissionOverrides((old)=>({allow:e.target.checked?[...new Set([...old.allow,permission])]:old.allow.filter((v)=>v!==permission),deny:old.deny.filter((v)=>v!==permission)}))}/> Allow</label><label className="text-danger"><input type="checkbox" checked={userPermissionOverrides.deny.includes(permission)} onChange={(e)=>setUserPermissionOverrides((old)=>({deny:e.target.checked?[...new Set([...old.deny,permission])]:old.deny.filter((v)=>v!==permission),allow:old.allow.filter((v)=>v!==permission)}))}/> Deny</label></div></div>)}</div></section>)}
       </Modal>
       <Modal open={Boolean(confirmAction)} onClose={()=>setConfirmAction(null)} title={["save-user", "save-permissions", "discard-user"].includes(confirmAction?.type) ? "Confirm action" : "Confirm account action"} footer={<><Button variant="secondary" onClick={()=>setConfirmAction(null)}>Cancel</Button><Button variant={confirmAction?.type === "remove" ? "danger" : "primary"} loading={saving} onClick={performConfirmedAction}>Confirm</Button></>}>
         {confirmAction && (confirmAction.type === "save-user" ? <p>Confirm that you want to {editing ? "save changes to" : "create"} this user account?</p> : confirmAction.type === "save-permissions" ? <p>Confirm that you want to save these individual permission changes?</p> : confirmAction.type === "discard-user" ? <p>Discard the current form and lose unsaved changes?</p> : <p>Are you sure you want to {confirmAction.type === "remove" ? "remove" : confirmAction.type === "reset" ? "send a password reset email to" : String(confirmAction.row.status || "active").toLowerCase() === "active" ? "deactivate" : "activate"} <strong>{confirmAction.type === "reset" ? confirmAction.row.email : confirmAction.row.displayName || confirmAction.row.email}</strong>?</p>)}

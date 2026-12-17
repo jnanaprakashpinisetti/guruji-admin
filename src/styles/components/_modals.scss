@@ -110,3 +110,12 @@
     padding: 18px;
     overflow: auto
 }
+
+
+.admin-modal--full { width: min(98vw, 1800px); max-width: 1800px; }
+.admin-modal--xl { width: min(96vw, 1600px); max-width: 1600px; }
+.admin-modal__header h2 { color: $primary; }
+.admin-modal__body .text-success { color: #20b879 !important; }
+.admin-modal__body .text-danger { color: #ef6262 !important; }
+.admin-modal__body .text-warning { color: #e7ad38 !important; }
+.admin-modal__body .text-info { color: #46b9e8 !important; }
