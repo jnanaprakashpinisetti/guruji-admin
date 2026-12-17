@@ -103,7 +103,7 @@ export default function DataTable({
                 className={onRowClick ? "admin-table__clickable" : ""}
               >
                 {columns.map((col) => (
-                  <td key={col.key}>
+                  <td key={col.key} onClick={(event) => { if (event.target.closest("button, a, input, select, label")) event.stopPropagation(); }}>
                     {col.render
                       ? col.render(row[col.key], row, index)
                       : row[col.key] ?? "—"}
