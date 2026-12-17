@@ -53,8 +53,15 @@ export default function Login() {
       // The first designated account may bootstrap itself exactly once.
       // All subsequent Super Admin creation is restricted to an existing SA.
       const signedIn = auth?.currentUser;
-      const configuredBootstrapEmail = String(import.meta.env.VITE_BOOTSTRAP_SUPER_ADMIN_EMAIL || "").trim().toLowerCase();
-      if (signedIn?.email?.toLowerCase() === configuredBootstrapEmail && database) {
+      const configuredBootstrapEmail = String(
+        import.meta.env.VITE_BOOTSTRAP_SUPER_ADMIN_EMAIL || ""
+      )
+        .trim()
+        .toLowerCase();
+      if (
+        signedIn?.email?.toLowerCase() === configuredBootstrapEmail &&
+        database
+      ) {
         // Safely bootstrap or repair the designated account's legacy profile.
         // The service verifies the exact email and refuses if another SA exists.
         await bootstrapCurrentUserAsSuperAdmin();
@@ -73,12 +80,10 @@ export default function Login() {
   };
   return (
     <AuthLayout>
-      <h1 className="h3">Welcome back</h1>
-      <p className="text-muted">
-        Sign in using your username or email address.
-      </p>
+      <h1 className="h3 text-center">Sign In</h1>
+
       {error && <Alert variant="danger">{error}</Alert>}
-      <form onSubmit={submit} className="d-grid gap-3">
+      <form onSubmit={submit} className="bg-dark p-4 rounded-3 mb-3">
         <FormField label="Username or email" required>
           <Input
             value={identifier}
@@ -86,6 +91,7 @@ export default function Login() {
             autoComplete="username"
             required
             placeholder="Enter username or name@example.com"
+            className="mb-3"
           />
         </FormField>
         <FormField label="Password" required>
@@ -96,17 +102,25 @@ export default function Login() {
             onChange={(e) => setPassword(e.target.value)}
             required
             placeholder="Enter password"
+            className="mb-3"
           />
         </FormField>
-        <div className="text-end">
-          <Link to="/forgot-password" className="small">
+        <div className="mt-2 text-center">
+          <Button type="submit" loading={loading || pendingRedirect}>
+            Sign in
+          </Button>
+
+          <Link to="/forgot-password" className="small d-block mt-3">
             Forgot password?
           </Link>
         </div>
-        <Button type="submit" block loading={loading || pendingRedirect}>
-          Sign in
-        </Button>
       </form>
+      <div className="text-center">
+        <h4>Login Options</h4>
+        <p className="text-muted">
+          Login using your username or email address.
+        </p>
+      </div>
     </AuthLayout>
   );
 }
