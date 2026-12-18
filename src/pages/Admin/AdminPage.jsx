@@ -447,7 +447,7 @@ export default function AdminPage() {
               ["Expired", users.filter((u) => u.accessExpiresAt && Date.now() >= u.accessExpiresAt).length, "bi-hourglass-bottom"],
             ].map(([label, count, icon]) => (
               <div className="col-6 col-md-4 col-xl" key={label}>
-                <button type="button" className="admin-card p-3 h-100 w-100 text-start" onClick={() => {
+                <button type="button" className="admin-card p-2 h-100 w-100 text-start" onClick={() => {
                   setTab("users");
                   const roleByLabel = { "Super Admin": ROLES.SUPER_ADMIN, Admins: ROLES.ADMIN, Employees: ROLES.EMPLOYEE, Managers: ROLES.MANAGER, Volunteers: ROLES.VOLUNTEER, Guests: ROLES.GUEST };
                   setRoleFilter(roleByLabel[label] || "");
@@ -458,7 +458,7 @@ export default function AdminPage() {
                     <span className="small text-muted">{label}</span>
                     <i className={`bi ${icon} text-info`} aria-hidden="true" />
                   </div>
-                  <div className="h3 mb-0 mt-2">{count}</div>
+                  <div className="h3 mb-0 mt-2 text-info opacity-50">{count}</div>
                 </button>
               </div>
             ))}

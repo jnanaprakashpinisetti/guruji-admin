@@ -45,6 +45,7 @@
     }
     &--action {
         background: $yellow;
+        border-radius: 30px;
         &:hover:not(:disabled) {
             filter: brightness(1.12)
         }
