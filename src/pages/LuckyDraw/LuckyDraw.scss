@@ -1,0 +1,145 @@
+.lucky-draw-page {
+    color: var(--admin-text, #e7edf5);
+}
+
+.lucky-draw-top {
+    text-align: center;
+    padding: 1.8rem 1rem 2rem;
+    border-bottom: 1px solid var(--admin-border, rgba(255, 255, 255, .12));
+    margin-bottom: 2rem;
+}
+
+.lucky-draw-top h2 {
+    font-size: clamp(1.05rem, 2vw, 1.5rem);
+    font-weight: 750;
+    margin: 0 0 1.1rem;
+}
+
+.lucky-draw-complete {
+    display: block;
+    color: #62d2a1;
+    font-size: .78rem;
+    margin-top: .65rem;
+}
+
+.lucky-draw-record {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.lucky-draw-batch h3 {
+    font-size: 1.15rem;
+    font-weight: 750;
+    margin: 0 0 .8rem;
+    color: var(--admin-text, #e7edf5);
+}
+
+.lucky-draw-numbers {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.lucky-number-card {
+    min-width: 0;
+    min-height: 68px;
+    border: 1px solid var(--admin-border, rgba(255, 255, 255, .13));
+    border-radius: 12px;
+    background: var(--admin-surface, #252b32);
+    color: #d9ad35;
+    font-size: 1.35rem;
+    font-weight: 800;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, .12);
+    transition: background .15s, color .15s, border-color .15s;
+}
+
+.lucky-number-card:hover:not(.is-disabled) {
+    border-color: #d9ad35;
+    transform: translateY(-1px);
+}
+
+.lucky-number-card.is-disabled {
+    color: #8b8b8b;
+    background: #4a4a4a;
+    border-color: #555;
+    cursor: not-allowed;
+    opacity: .8;
+}
+
+.lucky-draw-table-wrap {
+    margin-top: 2rem;
+    overflow-x: auto;
+    border: 1px solid var(--admin-border, rgba(255, 255, 255, .13));
+    border-radius: 12px;
+}
+
+.lucky-draw-table {
+    min-width: 780px;
+    color: var(--admin-text, #e7edf5);
+}
+
+.lucky-draw-table th {
+    background: rgba(128, 128, 128, .13);
+    color: var(--admin-text, #e7edf5);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.lucky-draw-table td,
+.lucky-draw-table th {
+    padding: 1rem;
+    border-color: var(--admin-border, rgba(255, 255, 255, .12));
+    vertical-align: middle;
+}
+
+.lucky-draw-loading,
+.lucky-draw-empty {
+    text-align: center;
+    padding: 2.5rem 1rem;
+    color: var(--admin-text-muted, #9aa5b3);
+    border: 1px dashed var(--admin-border, rgba(255, 255, 255, .16));
+    border-radius: 12px;
+}
+
+.lucky-draw-footnote {
+    color: var(--admin-text-muted, #9aa5b3);
+    font-size: .75rem;
+    margin: 1rem 0;
+}
+
+.lucky-draw-success {
+    text-align: center;
+    padding: .6rem 0;
+}
+
+.lucky-draw-success>i {
+    color: #58c995;
+    font-size: 2.6rem;
+}
+
+.lucky-draw-success h3 {
+    font-size: 1.05rem;
+    margin: 1rem 0 .5rem;
+}
+
+@media(max-width:1200px) {
+    .lucky-draw-numbers {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}
+
+@media(max-width:575px) {
+    .lucky-draw-top {
+        padding: 1.2rem .4rem 1.5rem;
+    }
+
+    .lucky-draw-numbers {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: .6rem;
+    }
+
+    .lucky-number-card {
+        min-height: 56px;
+        font-size: 1.1rem;
+    }
+}

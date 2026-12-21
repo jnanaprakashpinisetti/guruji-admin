@@ -66,6 +66,7 @@ export const NAVIGATION = [
       { id: "special-darshanam", label: "Special Darshanam", path: "/darshana/special", icon: "bi-ticket", roles: MANAGEMENT_ROLES },
       { id: "vip-darshanam", label: "VIP Darshanam", path: "/darshana/vip", icon: "bi-star-fill", roles: MANAGEMENT_ROLES },
       { id: "mouna-darshanam", label: "Mouna Darshanam", path: "/darshana/mouna", icon: "bi-moon-stars", roles: MANAGEMENT_ROLES },
+      { id: "lucky-draw", label: "Lucky Draw", path: "/darshana/lucky-draw", icon: "bi-ticket-perforated-fill", roles: MANAGEMENT_ROLES },
     ],
   },
   {

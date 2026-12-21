@@ -28,6 +28,7 @@ import SarvaDarshanamPage from "../pages/SarvaDarshanam/SarvaDarshanamPage";
 import SpecialDarshanamPage from "../pages/SpecialDarshanam/SpecialDarshanamPage";
 import VipDarshanamPage from "../pages/VipDarshanam/VipDarshanamPage";
 import MounaDarshanamPage from "../pages/MounaDarshanam/MounaDarshanamPage";
+import LuckyDrawPage from "../pages/LuckyDraw/LuckyDraw";
 import EventsPage from "../pages/Events/EventsPage";
 import OldEventsPage from "../pages/OldEvents/OldEventsPage";
 import AnnadanaPage from "../pages/Annadana/AnnadanaPage";
@@ -84,6 +85,7 @@ function AppRouteContent() {
             <Route path="/darshana/special" element={<SpecialDarshanamPage />} />
             <Route path="/darshana/vip" element={<VipDarshanamPage />} />
             <Route path="/darshana/mouna" element={<MounaDarshanamPage />} />
+            <Route path="/darshana/lucky-draw" element={<LuckyDrawPage />} />
             <Route path="/events" element={<EventsPage />} />
             <Route path="/events/old" element={<OldEventsPage />} />
             <Route path="/services/annadana" element={<AnnadanaPage />} />
