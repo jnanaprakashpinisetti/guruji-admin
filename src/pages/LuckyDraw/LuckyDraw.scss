@@ -6,7 +6,7 @@
     text-align: center;
     padding: 1.8rem 1rem 2rem;
     border-bottom: 1px solid var(--admin-border, rgba(255, 255, 255, .12));
-    margin-bottom: 2rem;
+    margin-bottom: 1.5rem;
 }
 
 .lucky-draw-top h2 {
@@ -22,16 +22,48 @@
     margin-top: .65rem;
 }
 
-.lucky-draw-record {
+.lucky-draw-today-summary {
     display: grid;
-    gap: 1.5rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .8rem;
+    margin: 0 0 1.25rem;
 }
 
-.lucky-draw-batch h3 {
-    font-size: 1.15rem;
-    font-weight: 750;
-    margin: 0 0 .8rem;
-    color: var(--admin-text, #e7edf5);
+.lucky-draw-today-summary>div {
+    padding: .8rem 1rem;
+    border: 1px solid var(--admin-border, rgba(255, 255, 255, .12));
+    border-radius: 11px;
+    background: var(--admin-surface, #252b32);
+}
+
+.lucky-draw-today-summary span,
+.lucky-draw-today-summary strong {
+    display: block;
+}
+
+.lucky-draw-today-summary span {
+    color: var(--admin-text-muted, #9aa5b3);
+    font-size: .72rem;
+}
+
+.lucky-draw-today-summary strong {
+    margin-top: .2rem;
+    font-size: 1.3rem;
+}
+
+.lucky-draw-accordion-title {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-right: .65rem;
+}
+
+.lucky-draw-accordion-title>span {
+    color: #567ce4;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
 }
 
 .lucky-draw-numbers {
@@ -41,6 +73,7 @@
 }
 
 .lucky-number-card {
+    position: relative;
     min-width: 0;
     min-height: 68px;
     border: 1px solid var(--admin-border, rgba(255, 255, 255, .13));
@@ -51,6 +84,19 @@
     font-weight: 800;
     box-shadow: 0 3px 8px rgba(0, 0, 0, .12);
     transition: background .15s, color .15s, border-color .15s;
+
+}
+
+.modalBatch {
+    padding: 15px;
+    &:nth-child(even) {
+        background-color: #272535;
+        border-radius: 4px;
+    }
+    .lucky-number-card {
+    font-size: 12px;
+    min-height: 50px;
+    }
 }
 
 .lucky-number-card:hover:not(.is-disabled) {
@@ -62,34 +108,81 @@
     color: #8b8b8b;
     background: #4a4a4a;
     border-color: #555;
-    cursor: not-allowed;
-    opacity: .8;
+    cursor: default;
+    opacity: .9;
 }
 
-.lucky-draw-table-wrap {
-    margin-top: 2rem;
-    overflow-x: auto;
+.lucky-number-card__tick {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    color: #70d5a7;
+    font-size: .75rem;
+    line-height: 1;
+}
+
+.lucky-draw-close-action {
+    display: flex;
+    justify-content: center;
+    padding: 1.4rem 0 .2rem;
+}
+
+.lucky-draw-history-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: 1rem;
+    margin: 2rem 0 .75rem;
+}
+
+.lucky-draw-history-heading h3 {
+    font-size: 1.05rem;
+    margin: 0;
+    font-weight: 750;
+}
+
+.lucky-draw-history-heading small {
+    color: var(--admin-text-muted, #9aa5b3);
+    font-size: .72rem;
+}
+
+.lucky-draw-page .admin-table-wrap {
+    margin-top: 0;
     border: 1px solid var(--admin-border, rgba(255, 255, 255, .13));
     border-radius: 12px;
+    overflow: hidden;
+    background: var(--admin-surface, #252b32);
 }
 
-.lucky-draw-table {
-    min-width: 780px;
+.lucky-draw-page .admin-table {
+    width: 100%;
+    min-width: 900px;
+    margin: 0;
     color: var(--admin-text, #e7edf5);
 }
 
-.lucky-draw-table th {
+.lucky-draw-page .admin-table thead th {
     background: rgba(128, 128, 128, .13);
     color: var(--admin-text, #e7edf5);
-    font-weight: 700;
+    border-color: var(--admin-border, rgba(255, 255, 255, .12));
+    padding: .9rem 1rem;
     white-space: nowrap;
 }
 
-.lucky-draw-table td,
-.lucky-draw-table th {
-    padding: 1rem;
+.lucky-draw-page .admin-table tbody td {
+    color: var(--admin-text, #e7edf5);
+    background: transparent;
     border-color: var(--admin-border, rgba(255, 255, 255, .12));
+    padding: .9rem 1rem;
     vertical-align: middle;
+}
+
+.lucky-draw-page .admin-table__clickable {
+    cursor: pointer;
+}
+
+.lucky-draw-page .admin-table__clickable:hover td {
+    background: rgba(90, 150, 205, .08);
 }
 
 .lucky-draw-loading,
@@ -122,6 +215,24 @@
     margin: 1rem 0 .5rem;
 }
 
+.lucky-draw-detail-batch {
+    margin-bottom: 1.25rem;
+}
+
+.lucky-draw-detail-batch h3 {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: .95rem;
+    margin-bottom: .75rem;
+}
+
+.lucky-draw-detail-batch h3 small {
+    color: var(--admin-text-muted, #9aa5b3);
+    font-size: .72rem;
+    font-weight: 500;
+}
+
 @media(max-width:1200px) {
     .lucky-draw-numbers {
         grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -141,5 +252,22 @@
     .lucky-number-card {
         min-height: 56px;
         font-size: 1.1rem;
+    }
+
+    .lucky-draw-today-summary {
+        gap: .5rem;
+    }
+
+    .lucky-draw-today-summary>div {
+        padding: .65rem;
+    }
+
+    .lucky-draw-history-heading {
+        display: block;
+    }
+
+    .lucky-draw-history-heading small {
+        display: block;
+        margin-top: .25rem;
     }
 }
