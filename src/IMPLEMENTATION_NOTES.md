@@ -27,7 +27,7 @@ This package preserves every supplied source file and includes the changes below
 1. In Firebase Authentication, create or verify the Firebase Auth account for the intended first administrator.
 2. Set `VITE_BOOTSTRAP_SUPER_ADMIN_EMAIL` to that exact email in the local environment and deployment environment.
 3. Ensure the Realtime Database rules below are deployed before using bootstrap.
-4. Sign in using that Firebase email and password. The app will create `Guruji-1982/Admin/Users/{Firebase UID}` and the username index once.
+4. Sign in using that Firebase email and password. The app will create `Guruji-1982/Admin-Data/Admin/Users/{Firebase UID}` and the username index once.
 5. Remove `VITE_BOOTSTRAP_SUPER_ADMIN_EMAIL` from the deployment environment after bootstrap, then redeploy/restart the app.
 
 Do not use an email address alone as proof of Super Admin. The user must successfully authenticate with Firebase Authentication.
@@ -40,7 +40,7 @@ Firebase Email/Password Authentication accepts an email address, not a username.
 ### Super Admin bootstrap rules
 The application code is not a security boundary. The database rules must enforce the configured bootstrap email and the one-time claim. Adapt and test the following conditions in the existing rules; do not replace the entire deployed ruleset blindly:
 
-- Allow a write to `Guruji-1982/Admin/Bootstrap/superAdminUid` only when the path does not exist, `auth != null`, `auth.uid === newData.val()`, and `auth.token.email === '<BOOTSTRAP_EMAIL>'`.
+- Allow a write to `Guruji-1982/Admin-Data/Admin/Bootstrap/superAdminUid` only when the path does not exist, `auth != null`, `auth.uid === newData.val()`, and `auth.token.email === '<BOOTSTRAP_EMAIL>'`.
 - Allow the first `Users/{uid}` profile write only when `uid === auth.uid`, the bootstrap claim equals that UID, `auth.token.email === '<BOOTSTRAP_EMAIL>'`, and `newData.child('role').val() === 'SUPER_ADMIN'`.
 - Allow the matching first username index write only for that same authenticated UID and email.
 - After the claim exists, deny all further bootstrap writes.

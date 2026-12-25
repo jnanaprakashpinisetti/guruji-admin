@@ -2,7 +2,7 @@
 
 All Guruji Admin application data is stored below this root:
 
-`Guruji-1982/Admin`
+`Guruji-1982/Admin-Data/Admin`
 
 The application services in this source version automatically prepend this root. Do not add the root again when calling `readData`, `writeData`, `createData`, or `useCollection`.
 
@@ -10,6 +10,7 @@ The application services in this source version automatically prepend this root.
 
 ```text
 Guruji-1982/
+Admin-Data/
   Admin/
     Users/{firebaseUid}
     Roles/{roleId}
@@ -36,7 +37,7 @@ To complete the actual database role assignment:
 
 1. Open Firebase Console → Authentication → Users.
 2. Find `prakash@gmail.com` and copy the Firebase Authentication UID.
-3. Open Realtime Database and navigate to `Guruji-1982` → `Admin` → `Users`.
+3. Open Realtime Database and navigate to `Guruji-1982` → `Admin-Data` → `Admin` → `Users`.
 4. Create a child whose key is exactly that UID.
 5. Add this profile (replace the UID and display name):
 
@@ -62,7 +63,7 @@ Never let ordinary users write their own `roles`, `isSuperAdmin`, `permissionOve
 
 ## Migrating the first profile from the old root
 
-If the first account was previously stored at `/Users/{uid}`, copy that profile to `/Guruji-1982/Admin/Users/{uid}`. Do not delete the old record until you have verified sign-in and Admin access from the new path. Business records are not automatically migrated; this version writes new application data only below the new root.
+If the first account was previously stored at `/Users/{uid}`, copy that profile to `/Guruji-1982/Admin-Data/Admin/Users/{uid}`. Do not delete the old record until you have verified sign-in and Admin access from the new path. Business records are not automatically migrated; this version writes new application data only below the new root.
 
 ## Security
 

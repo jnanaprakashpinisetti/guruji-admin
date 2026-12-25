@@ -127,7 +127,7 @@ export function AuthProvider({ children }) {
         console.error("Unable to load account profile:", error);
         setUser(null);
         setAuthError(error?.code === "PERMISSION_DENIED" || /permission_denied/i.test(error?.message || "")
-          ? "Firebase Authentication succeeded, but Realtime Database denied access to the user profile. Check the Guruji-1982/Admin/Users read rules for signed-in users."
+          ? "Firebase Authentication succeeded, but Realtime Database denied access to the user profile. Check the Guruji-1982/Admin-Data/Admin/Users read rules for signed-in users."
           : `Unable to load your account profile: ${error?.message || "Unknown database error"}`);
       } finally { setLoading(false); }
     }, (error) => {

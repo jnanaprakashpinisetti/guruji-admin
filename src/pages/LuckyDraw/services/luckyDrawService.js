@@ -1,7 +1,7 @@
 import { get, ref, runTransaction } from "firebase/database";
 import { database } from "../../../firebase/firebaseConfig";
 
-const ROOT_PATH = "Guruji-1982/LuckyDraw";
+const ROOT_PATH = "Guruji-1982/Admin-Data/LuckyDraw";
 const USED_PATH = `${ROOT_PATH}/UsedNumbers`;
 const FIVE_DAYS = 5 * 24 * 60 * 60 * 1000;
 

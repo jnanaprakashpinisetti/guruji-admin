@@ -2,9 +2,9 @@
 
 ## Implemented data locations
 
-- Donor records: `Guruji-1982/Admin/Donations/{DON-###}`
-- Atomic ID counter: `Guruji-1982/Admin/Sequences/Donations/lastId`
-- Restricted PAN values: `Guruji-1982/Admin/DonationsPrivate/{DON-###}/panNumber`
+- Donor records: `Guruji-1982/Admin-Data/Admin/Donations/{DON-###}`
+- Atomic ID counter: `Guruji-1982/Admin-Data/Admin/Sequences/Donations/lastId`
+- Restricted PAN values: `Guruji-1982/Admin-Data/Admin/DonationsPrivate/{DON-###}/panNumber`
 
 The PAN value is deliberately stored outside the readable donor-list record. Firebase Realtime Database security rules grant read access at a node and cannot safely hide one child field from clients that can read its parent. Keeping PAN in a sibling restricted path avoids exposing it to every user who can view the donor list. The donor record retains only `eightyG.requested` and `eightyG.panStored`.
 
