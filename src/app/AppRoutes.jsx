@@ -24,6 +24,7 @@ import AttendancePage from "../pages/Attendance/AttendancePage";
 import VolunteersPage from "../pages/Volunteers/VolunteersPage";
 import DevoteesPage from "../pages/Devotees/DevoteesPage";
 import VipDevoteesPage from "../pages/VipDevotees/VipDevoteesPage";
+import StayingPage from "../pages/Staying/StayingPage";
 import SarvaDarshanamPage from "../pages/SarvaDarshanam/SarvaDarshanamPage";
 import SpecialDarshanamPage from "../pages/SpecialDarshanam/SpecialDarshanamPage";
 import VipDarshanamPage from "../pages/VipDarshanam/VipDarshanamPage";
@@ -81,6 +82,7 @@ function AppRouteContent() {
             <Route path="/volunteers" element={<VolunteersPage />} />
             <Route path="/devotees" element={<DevoteesPage />} />
             <Route path="/devotees/vip" element={<VipDevoteesPage />} />
+            <Route path="/staying" element={<StayingPage />} />
             <Route path="/darshana/sarva" element={<SarvaDarshanamPage />} />
             <Route path="/darshana/special" element={<SpecialDarshanamPage />} />
             <Route path="/darshana/vip" element={<VipDarshanamPage />} />

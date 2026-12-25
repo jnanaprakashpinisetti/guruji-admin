@@ -6,7 +6,8 @@ import { compressImageFile } from "../../utils/imageCompression";
 // This collection intentionally uses the exact path supplied in the BRD.
 export const DEVOTEES_PATH = "Guruji-1982/Admin-Data/Devotees";
 export const DONATION_INDEX_PATH = "Guruji-1982/Admin-Data/DonationIndex";
-const SEQUENCE_PATH = "Guruji-1982/Admin-Data/Sequences/Devotees/lastId";
+const SEQUENCE_PATH = `${DEVOTEES_PATH}/Sequences/lastId`;
+const LEGACY_SEQUENCE_PATH = "Guruji-1982/Admin-Data/Sequences/Devotees/lastId";
 
 function db() {
   if (!database) throw new Error("Firebase Realtime Database is not configured. Check your VITE_FIREBASE_* environment variables.");
@@ -41,7 +42,7 @@ export const getVisitCount = (person) => Object.keys(person?.darshanas || {}).le
 export function subscribeToDevotees(onData, onError) {
   return onValue(ref(db(), DEVOTEES_PATH), (snapshot) => {
     const raw = snapshot.exists() ? snapshot.val() : {};
-    const rows = Object.entries(raw || {}).map(([id, value]) => normalizeDevotee(id, value));
+    const rows = Object.entries(raw || {}).filter(([id]) => id !== "Sequences").map(([id, value]) => normalizeDevotee(id, value));
     rows.sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
     onData(rows);
   }, onError);
@@ -80,7 +81,18 @@ export async function findDevoteeByMobile(mobile) {
   return match ? normalizeDevotee(match[0], match[1]) : null;
 }
 async function nextDevoteeId() {
-  const result = await runTransaction(ref(db(), SEQUENCE_PATH), (current) => (Number(current) || 0) + 1);
+  // Sequence is intentionally stored under Devotees/Sequences as requested.
+  // Seed from existing IDs/legacy counter to avoid collisions during migration.
+  const [legacySnap, devoteesSnap] = await Promise.all([
+    get(ref(db(), LEGACY_SEQUENCE_PATH)),
+    get(ref(db(), DEVOTEES_PATH)),
+  ]);
+  const existingMax = devoteesSnap.exists()
+    ? Object.keys(devoteesSnap.val() || {}).filter((key) => /^DOV-\d+$/.test(key))
+      .reduce((max, key) => Math.max(max, Number(key.slice(4)) || 0), 0)
+    : 0;
+  const seed = Math.max(Number(legacySnap.val()) || 0, existingMax);
+  const result = await runTransaction(ref(db(), SEQUENCE_PATH), (current) => Math.max(Number(current) || 0, seed) + 1);
   if (!result.committed) throw new Error("Unable to generate a unique devotee ID. Please try again.");
   return `DOV-${String(result.snapshot.val()).padStart(3, "0")}`;
 }
@@ -96,9 +108,14 @@ export async function saveDevotee(values, currentUser, existingId = null) {
   const id = existingId || await nextDevoteeId();
   let photo = values.photoUrl || ""; let photoPath = values.photoPath || "";
   if (values.photoFile) {
-    const compressed = await compressImageFile(values.photoFile);
-    const uploaded = await uploadFile(`Admin-Data/Devotees/${id}/profile.jpg`, compressed, { contentType: "image/jpeg" });
-    photo = uploaded.downloadURL; photoPath = uploaded.fullPath;
+    try {
+      const compressed = await compressImageFile(values.photoFile);
+      const uploaded = await uploadFile(`Admin-Data/Devotees/${id}/profile.jpg`, compressed, { contentType: "image/jpeg" });
+      photo = uploaded.downloadURL; photoPath = uploaded.fullPath;
+    } catch (uploadError) {
+      // TODO: Make profile photo upload mandatory after Firebase Storage access/billing is enabled.
+      photo = values.photoUrl || ""; photoPath = values.photoPath || "";
+    }
   }
   const now = Date.now();
   const record = {
@@ -125,19 +142,28 @@ export async function addDonation(devotee, values, currentUser) {
   const key = `DON-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
   let receipt = null;
   if (values.receiptFile) {
-    const compressed = await compressImageFile(values.receiptFile);
-    const receiptNumber = String(Object.keys(devotee.donations || {}).length + 1).padStart(2, "0");
-    receipt = await uploadFile(`Admin-Data/Devotees/${devotee.id}/${devotee.id}_Don_${receiptNumber}.jpg`, compressed, { contentType: "image/jpeg" });
+    try {
+      const compressed = await compressImageFile(values.receiptFile);
+      const receiptNumber = String(Object.keys(devotee.donations || {}).length + 1).padStart(2, "0");
+      receipt = await uploadFile(`Admin-Data/Devotees/${devotee.id}/${devotee.id}_Don_${receiptNumber}.jpg`, compressed, { contentType: "image/jpeg" });
+    } catch (uploadError) {
+      // TODO: Make donation receipt upload mandatory after Firebase Storage access/billing is enabled.
+      receipt = null;
+    }
   }
   const now = Date.now();
-  const donation = { id: key, donationType: values.donationType || "One Time", amount, paymentType: values.paymentType, donationFor: values.donationFor, comments: values.comments || "", receipt: receipt?.downloadURL || "", receiptPath: receipt?.fullPath || "", eightyG: Boolean(values.eightyG), createdAtMs: now, createdAt: serverTimestamp(), createdBy: { uid: currentUser.uid, name: currentUser.displayName || currentUser.email || "User", role: currentUser.role || "" } };
+  const donationType = values.donationType || "One Time";
+  const reminderDate = values.reminderDate ? new Date(`${values.reminderDate}T00:00:00`) : new Date(now);
+  if (!values.reminderDate && donationType === "Monthly") reminderDate.setMonth(reminderDate.getMonth() + 1);
+  if (!values.reminderDate && donationType === "Yearly") reminderDate.setFullYear(reminderDate.getFullYear() + 1);
+  const donation = { id: key, donationType, amount, paymentType: values.paymentType, donationFor: values.donationFor, comments: values.comments || "", receipt: receipt?.downloadURL || "", receiptPath: receipt?.fullPath || "", eightyG: Boolean(values.eightyG), reminderAtMs: donationType === "One Time" ? null : reminderDate.getTime(), reminderDate: donationType === "One Time" ? "" : `${reminderDate.getFullYear()}-${String(reminderDate.getMonth()+1).padStart(2,"0")}-${String(reminderDate.getDate()).padStart(2,"0")}`, createdAtMs: now, createdAt: serverTimestamp(), createdBy: { uid: currentUser.uid, name: currentUser.displayName || currentUser.email || "User", role: currentUser.role || "" } };
   const updates = { [`${DEVOTEES_PATH}/${devotee.id}/donations/${key}`]: donation, [`${DEVOTEES_PATH}/${devotee.id}/updatedAtMs`]: now, [`${DONATION_INDEX_PATH}/${key}`]: { devoteeId: devotee.id, donationId: key, createdAtMs: now } };
   if (values.eightyG) updates[`Guruji-1982/Admin-Data/DevoteesPrivate/${devotee.id}/${key}/pan`] = values.pan.toUpperCase();
   await update(ref(db()), updates);
   return donation;
 }
 export async function addDarshana(devotee, values, currentUser) {
-  if (!values.darshanaType || !Number.isInteger(Number(values.persons)) || Number(values.persons) < 1 || Number(values.persons) > 4) throw new Error("Select Darshana type and enter 1–4 persons.");
+  if (!values.darshanaType || !Number.isInteger(Number(values.persons)) || Number(values.persons) < 1 || Number(values.persons) > 20) throw new Error("Select Darshana type and enter 1–20 persons.");
   if (values.staying) { const from = new Date(`${values.from}T00:00:00`); const to = new Date(`${values.to}T00:00:00`); const today = new Date(); const todayKey = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`; if (values.from !== todayKey || !values.to || Number.isNaN(to.getTime()) || to < from || (to - from) / 86400000 > 7) throw new Error("Staying must start today and end within 7 days."); }
   const now = Date.now(); const key = `DAR-${now}`;
   const entry = { id: key, darshanaType: values.darshanaType, persons: Number(values.persons), members: values.members || [], staying: Boolean(values.staying), from: values.from || "", to: values.to || "", comments: values.comments || "", createdAtMs: now, createdBy: { uid: currentUser?.uid || "", name: currentUser?.displayName || currentUser?.email || "User", role: currentUser?.role || "" } };
@@ -154,7 +180,11 @@ export async function addDevoteeComment(devotee, message, currentUser) {
 }
 export async function addStay(devotee, values, currentUser) {
   if (!values.from || !values.to || values.to < values.from) throw new Error("Select a valid staying date range.");
-  const key = `STY-${Date.now()}`; const entry = { id: key, from: values.from, to: values.to, persons: Number(values.persons || 1), comments: values.comments || "", createdAtMs: Date.now(), createdBy: { uid: currentUser?.uid || "", name: currentUser?.displayName || currentUser?.email || "User" } };
+  const now = Date.now();
+  const day = `${String(new Date(now).getDate()).padStart(2,"0")}-${String(new Date(now).getMonth()+1).padStart(2,"0")}-${String(new Date(now).getFullYear()).slice(-2)}`;
+  const existing = Object.keys(devotee.stays || {}).filter((key) => key.startsWith(`STY-${day}`)).length;
+  const key = `STY-${day}-${String(existing + 1).padStart(2,"0")}`;
+  const entry = { id: key, from: values.from, to: values.to, persons: Number(values.persons || 1), members: values.members || [], comments: values.comments || "", createdAtMs: now, createdBy: { uid: currentUser?.uid || "", name: currentUser?.displayName || currentUser?.email || "User", role: currentUser?.role || "" } };
   await update(ref(db()), { [`${DEVOTEES_PATH}/${devotee.id}/stays/${key}`]: entry }); return entry;
 }
 export async function updateDevoteeFlag(devotee, flag, value) {

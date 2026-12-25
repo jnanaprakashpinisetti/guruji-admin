@@ -56,6 +56,7 @@ export const NAVIGATION = [
     children: [
       { id: "devotees-list", label: "Devotees", path: "/devotees", icon: "bi-person-lines-fill", roles: MANAGEMENT_ROLES },
       { id: "vip-devotees", label: "VIP Devotees", path: "/devotees/vip", icon: "bi-star", roles: MANAGEMENT_ROLES },
+      { id: "staying", label: "Staying", path: "/staying", icon: "bi-house-heart", roles: MANAGEMENT_ROLES },
     ],
   },
   {
@@ -81,7 +82,7 @@ export const NAVIGATION = [
     id: "services", label: "Services", icon: "bi-heart-pulse",
     roles: MANAGEMENT_ROLES,
     children: [
-      { id: "annadana", label: "Annadana", path: "/services/annadana", icon: "bi-cup-hot", roles: MANAGEMENT_ROLES },
+      { id: "annadana", label: "Annadhana", path: "/services/annadana", icon: "bi-cup-hot", roles: MANAGEMENT_ROLES },
       { id: "education", label: "Education", path: "/services/education", icon: "bi-mortarboard", roles: MANAGEMENT_ROLES },
       { id: "girl-baby", label: "Girl Baby", path: "/services/girl-baby", icon: "bi-balloon-heart", roles: MANAGEMENT_ROLES },
       { id: "swarga-prapthi", label: "Swarga Prapthi", path: "/services/swarga-prapthi", icon: "bi-flower1", roles: MANAGEMENT_ROLES },
