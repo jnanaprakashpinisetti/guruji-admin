@@ -1,7 +1,7 @@
 import { get, ref, runTransaction } from "firebase/database";
 import { database } from "../../../firebase/firebaseConfig";
 
-const ROOT_PATH = "Guruji-1982/LuckyDraw";
+const ROOT_PATH = "Guruji-1982/Admin-Data/LuckyDraw";
 const USED_PATH = `${ROOT_PATH}/UsedNumbers`;
 const FIVE_DAYS = 5 * 24 * 60 * 60 * 1000;
 
@@ -138,14 +138,35 @@ export async function generateLuckyBatch({
   return result;
 }
 
-export async function markLuckyNumberUsed(drawId, batchKey, number) {
+export async function markLuckyNumberUsed(drawId, batchKey, number, disabled = true) {
   const db = requireDatabase();
   const drawRef = ref(db, `${ROOT_PATH}/${drawId}/batches/${batchKey}/numbers/${number}`);
   const transaction = await runTransaction(drawRef, (current) => {
-    if (!current || current.disabled) return current;
-    return { ...current, disabled: true, disabledAt: Date.now() };
+    if (!current) return current;
+    return {
+      ...current,
+      disabled: Boolean(disabled),
+      disabledAt: disabled ? (current.disabledAt || Date.now()) : null,
+      reactivatedAt: disabled ? null : Date.now(),
+    };
   }, { applyLocally: false });
   return transaction.snapshot.exists() ? transaction.snapshot.val() : null;
+}
+
+export async function closeLuckyDrawForDay(drawIds, actor) {
+  const db = requireDatabase();
+  const closedAt = Date.now();
+  const rootRef = ref(db, ROOT_PATH);
+  const transaction = await runTransaction(rootRef, (current) => {
+    if (!current) return current;
+    const next = { ...current };
+    drawIds.forEach((drawId) => {
+      if (next[drawId]) next[drawId] = { ...next[drawId], closed: true, closedAt, closedBy: actor?.uid || "", closedByName: actor?.name || "Unknown user", closedByRole: actor?.role || "" };
+    });
+    return next;
+  }, { applyLocally: false });
+  if (!transaction.committed) throw new Error("Unable to close Darshana for today. Please refresh and try again.");
+  return closedAt;
 }
 
 export function getTodayKey() {

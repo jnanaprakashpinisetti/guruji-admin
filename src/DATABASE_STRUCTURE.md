@@ -2,7 +2,7 @@
 
 All Guruji Admin application data is stored below this root:
 
-`Guruji-1982/Admin`
+`Guruji-1982/Admin-Data/Admin`
 
 The application services in this source version automatically prepend this root. Do not add the root again when calling `readData`, `writeData`, `createData`, or `useCollection`.
 
@@ -10,6 +10,7 @@ The application services in this source version automatically prepend this root.
 
 ```text
 Guruji-1982/
+Admin-Data/
   Admin/
     Users/{firebaseUid}
     Roles/{roleId}
@@ -36,7 +37,7 @@ To complete the actual database role assignment:
 
 1. Open Firebase Console → Authentication → Users.
 2. Find `prakash@gmail.com` and copy the Firebase Authentication UID.
-3. Open Realtime Database and navigate to `Guruji-1982` → `Admin` → `Users`.
+3. Open Realtime Database and navigate to `Guruji-1982` → `Admin-Data` → `Admin` → `Users`.
 4. Create a child whose key is exactly that UID.
 5. Add this profile (replace the UID and display name):
 
@@ -62,8 +63,32 @@ Never let ordinary users write their own `roles`, `isSuperAdmin`, `permissionOve
 
 ## Migrating the first profile from the old root
 
-If the first account was previously stored at `/Users/{uid}`, copy that profile to `/Guruji-1982/Admin/Users/{uid}`. Do not delete the old record until you have verified sign-in and Admin access from the new path. Business records are not automatically migrated; this version writes new application data only below the new root.
+If the first account was previously stored at `/Users/{uid}`, copy that profile to `/Guruji-1982/Admin-Data/Admin/Users/{uid}`. Do not delete the old record until you have verified sign-in and Admin access from the new path. Business records are not automatically migrated; this version writes new application data only below the new root.
 
 ## Security
 
 Do not deploy broad `.read: true` or `.write: true` rules. Require authentication for private data and restrict user/role administration to a trusted Super Admin. Give public website users access only to the published `PublicContent` projection. Browser-side audit logs are operational logs, not tamper-proof evidence.
+
+## Devotees, donations and Darshana records (shared source of truth)
+
+The Devotees, Donations and Donor History screens use the same collection:
+
+```text
+Guruji-1982/
+└── Admin-Data/
+    ├── Devotees/
+    │   └── DOV-001/
+    │       ├── devoteeId, firstName, lastName, cell, whatsapp, email, dob
+    │       ├── state, district, mandal, city, photoUrl, photoPath
+    │       ├── donations/{DON-...}/
+    │       ├── Visits/{DAR-...}/
+    │       ├── stays/{...}/
+    │       ├── wishes/{...}/
+    │       ├── comments/{...}/
+    │       └── flags/vip
+    ├── DevoteesPrivate/{DOV-001}/{DON-...}/pan
+    ├── DonationIndex/{DON-...}  (devoteeId, donationId, createdAtMs; query index only)
+    └── Sequences/Devotees/lastId
+```
+
+The implementation intentionally uses the exact path `Guruji-1982/Admin-Data/Devotees` from the supplied requirements rather than the existing `Guruji-1982/Admin-Data/Admin` application prefix. Profile images and donation receipt images are uploaded below `Admin-Data/Devotees/{devoteeId}/` in Firebase Storage. The Donor History page reads the same records as Donations; it does not maintain a second donation collection. `DonationIndex` stores only keys and timestamps to query recent donations efficiently; the actual donation details remain under `Devotees/{DOV-ID}/donations/{DON-ID}`. Add `.indexOn: ["createdAtMs"]` to the DonationIndex rules (also reflected in `database.rules.audit-index.fragment.json`).

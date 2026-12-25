@@ -1,45 +1,43 @@
 {
   "rules": {
     "Guruji-1982": {
-      "Admin": {
-        "Bootstrap": {
-          "superAdminUid": {
-            ".read": "auth != null && auth.token.email == 'prakash@gmail.com'",
-            ".write": "auth != null && auth.token.email == 'prakash@gmail.com' && ((!data.exists() && newData.val() == auth.uid) || (data.val() == auth.uid && newData.val() == auth.uid))"
-          }
-        },
-        "Users": {
-          ".read": "auth != null && (auth.token.email == 'prakash@gmail.com' || root.child('Guruji-1982/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN' || root.child('Guruji-1982/Admin/Users').child(auth.uid).child('role').val() == 'ADMIN' || root.child('Guruji-1982/Admin/Users').child(auth.uid).child('role').val() == 'MANAGER')",
-          "$uid": {
-            ".write": "auth != null && ((root.child('Guruji-1982/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN') || (auth.uid != $uid && root.child('Guruji-1982/Admin/Users').child(auth.uid).child('role').val() == 'ADMIN' && newData.child('role').val().matches(/^(MANAGER|EMPLOYEE|VOLUNTEER|GUEST)$/) && (!data.exists() || data.child('role').val().matches(/^(MANAGER|EMPLOYEE|VOLUNTEER|GUEST)$/))) || ((auth.uid == $uid && auth.token.email == 'prakash@gmail.com' && root.child('Guruji-1982/Admin/Bootstrap/superAdminUid').val() == auth.uid && newData.child('role').val() == 'SUPER_ADMIN') || (auth.token.email == 'prakash@gmail.com' && root.child('Guruji-1982/Admin/Bootstrap/superAdminUid').val() == auth.uid && data.child('email').val() == auth.token.email && !newData.exists())))",
-            ".validate": "newData.hasChildren(['uid','email','role','status']) && newData.child('uid').val() == $uid && newData.child('role').val().matches(/^(SUPER_ADMIN|ADMIN|MANAGER|EMPLOYEE|VOLUNTEER|GUEST)$/) && newData.child('status').val().matches(/^(active|inactive|removed)$/)"
-          },
-          ".indexOn": [
-            "email"
-          ]
-        },
-        "Roles": {
-          "$roleId": {
-            ".read": "auth != null && root.child('Guruji-1982/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN'",
-            ".write": "auth != null && root.child('Guruji-1982/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN'"
-          }
-        },
-        "Indexes": {
-          "usernames": {
-            "$username": {
-              ".read": "auth != null",
-              ".write": "auth != null && (root.child('Guruji-1982/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN' || root.child('Guruji-1982/Admin/Users').child(auth.uid).child('role').val() == 'ADMIN' || (auth.token.email == 'prakash@gmail.com' && root.child('Guruji-1982/Admin/Bootstrap/superAdminUid').val() == auth.uid))"
+      "Admin-Data": {
+        "Admin": {
+          "Bootstrap": {
+            "superAdminUid": {
+              ".read": "auth != null && auth.token.email == 'prakash@gmail.com'",
+              ".write": "auth != null && auth.token.email == 'prakash@gmail.com' && ((!data.exists() && newData.val() == auth.uid) || (data.val() == auth.uid && newData.val() == auth.uid))"
             }
-          }
-        },
-        "AuditLogs": {
-          "$auditId": {
-            ".read": "auth != null && (root.child('Guruji-1982/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN' || root.child('Guruji-1982/Admin/Users').child(auth.uid).child('role').val() == 'ADMIN')",
-            ".write": "auth != null && !data.exists() && newData.child('actorId').val() == auth.uid && (root.child('Guruji-1982/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN' || root.child('Guruji-1982/Admin/Users').child(auth.uid).child('role').val() == 'ADMIN' || root.child('Guruji-1982/Admin/Users').child(auth.uid).child('role').val() == 'MANAGER')"
           },
-          ".indexOn": [
-            "entityId"
-          ]
+          "Users": {
+            ".read": "auth != null && (auth.token.email == 'prakash@gmail.com' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'MANAGER')",
+            "$uid": {
+              ".write": "auth != null && ((root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN') || (auth.uid != $uid && root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'ADMIN' && newData.child('role').val().matches(/^(MANAGER|EMPLOYEE|VOLUNTEER|GUEST)$/) && (!data.exists() || data.child('role').val().matches(/^(MANAGER|EMPLOYEE|VOLUNTEER|GUEST)$/))) || ((auth.uid == $uid && auth.token.email == 'prakash@gmail.com' && root.child('Guruji-1982/Admin-Data/Admin/Bootstrap/superAdminUid').val() == auth.uid && newData.child('role').val() == 'SUPER_ADMIN') || (auth.token.email == 'prakash@gmail.com' && root.child('Guruji-1982/Admin-Data/Admin/Bootstrap/superAdminUid').val() == auth.uid && data.child('email').val() == auth.token.email && !newData.exists())))",
+              ".validate": "newData.hasChildren(['uid','email','role','status']) && newData.child('uid').val() == $uid && newData.child('role').val().matches(/^(SUPER_ADMIN|ADMIN|MANAGER|EMPLOYEE|VOLUNTEER|GUEST)$/) && newData.child('status').val().matches(/^(active|inactive|removed)$/)"
+            },
+            ".indexOn": ["email"]
+          },
+          "Roles": {
+            "$roleId": {
+              ".read": "auth != null && root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN'",
+              ".write": "auth != null && root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN'"
+            }
+          },
+          "Indexes": {
+            "usernames": {
+              "$username": {
+                ".read": "auth != null",
+                ".write": "auth != null && (root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'ADMIN' || (auth.token.email == 'prakash@gmail.com' && root.child('Guruji-1982/Admin-Data/Admin/Bootstrap/superAdminUid').val() == auth.uid))"
+              }
+            }
+          },
+          "AuditLogs": {
+            "$auditId": {
+              ".read": "auth != null && (root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'ADMIN')",
+              ".write": "auth != null && !data.exists() && newData.child('actorId').val() == auth.uid && (root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'MANAGER')"
+            },
+            ".indexOn": ["entityId"]
+          }
         }
       }
     }

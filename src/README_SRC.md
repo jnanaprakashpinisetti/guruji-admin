@@ -63,7 +63,7 @@ The UI is not an authorization boundary. Configure Firebase Realtime Database Ru
 
 
 ## Database root
-All Realtime Database services are scoped to `Guruji-1982/Admin`. See `DATABASE_STRUCTURE.md` for the normalized structure and initial Super Admin provisioning.
+All Realtime Database services are scoped to `Guruji-1982/Admin-Data/Admin`. See `DATABASE_STRUCTURE.md` for the normalized structure and initial Super Admin provisioning.
 
 ## Phase 2
 Reusable form rendering/validation, sortable paginated tables, collection CRUD hooks, soft-delete/restore, and QR tools are documented in `PHASE2_IMPLEMENTATION.md`. QR tools are available at `/tools/qr` for administrator roles.

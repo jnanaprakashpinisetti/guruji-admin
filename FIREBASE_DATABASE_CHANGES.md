@@ -1,7 +1,7 @@
 # Firebase Realtime Database Changes and Rules
 
 ## Existing root and paths
-The current source centralizes the root as `Guruji-1982/Admin` in `src/config/databasePaths.js`.
+The current source centralizes the root as `Guruji-1982/Admin-Data/Admin` in `src/config/databasePaths.js`.
 
 | Path | Purpose |
 |---|---|

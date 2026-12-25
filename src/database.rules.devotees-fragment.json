@@ -1,0 +1,36 @@
+{
+  "rules": {
+    "Guruji-1982": {
+      "Admin-Data": {
+        "Devotees": {
+          ".read": "auth != null && (root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'MANAGER')",
+          "$devoteeId": {
+            ".write": "auth != null && (root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'MANAGER')",
+            ".validate": "newData.hasChildren(['devoteeId','firstName','cell','createdAtMs']) && newData.child('devoteeId').val() == $devoteeId && newData.child('cell').isString() && newData.child('cell').val().matches(/^[6-9][0-9]{9}$/)"
+          }
+        },
+        "DevoteesPrivate": {
+          "$devoteeId": {
+            "$donationId": {
+              ".read": "auth != null && (root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'ADMIN')",
+              ".write": "auth != null && (root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'MANAGER')"
+            }
+          }
+        },
+        "DonationIndex": {
+          ".read": "auth != null && (root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'MANAGER')",
+          ".write": "auth != null && (root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'MANAGER')",
+          ".indexOn": ["createdAtMs"]
+        },
+        "Sequences": {
+          "Devotees": {
+            "lastId": {
+              ".read": "auth != null && (root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'MANAGER')",
+              ".write": "auth != null && (root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'MANAGER')"
+            }
+          }
+        }
+      }
+    }
+  }
+}

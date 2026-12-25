@@ -1,11 +1,11 @@
 {
   "rules": {
     "Guruji-1982": {
-      "Admin": {
-        "AuditLogs": {
-          ".indexOn": [
-            "entityId"
-          ]
+      "Admin-Data": {
+        "Admin": {
+          "AuditLogs": {
+            ".indexOn": ["entityId"]
+          }
         }
       }
     }

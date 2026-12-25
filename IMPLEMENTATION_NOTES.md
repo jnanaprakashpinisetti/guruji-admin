@@ -13,7 +13,7 @@
 5. Never place service-account JSON, private keys, Admin SDK credentials or other privileged secrets in a Vite `VITE_*` variable.
 
 ## Super Admin bootstrap and legacy role repair
-- The app uses the profile path `Guruji-1982/Admin/Users/{Firebase UID}`.
+- The app uses the profile path `Guruji-1982/Admin-Data/Admin/Users/{Firebase UID}`.
 - The designated bootstrap email is checked against the verified Firebase Auth account email, not against a typed login value.
 - On login, the designated account can claim the initial bootstrap if no other profile is already Super Admin. If its UID-keyed profile exists with a legacy `ADMINISTRATOR`/`ADMIN` role, the bootstrap repairs that same profile to `SUPER_ADMIN`, keeps its existing staff ID and personal fields, clears its superior, and makes its access permanent.
 - A competing Super Admin prevents bootstrap. This is intentionally fail-closed.
@@ -36,7 +36,7 @@ At minimum, the live RTDB rules must:
 
 ## Admin enhancements in this delivery
 - User administration now includes role/status filters, reset filters, clickable rows, account details, activity timeline, individual permission overrides, and confirmed activation/deactivation/soft-removal actions.
-- Account history is appended under `Guruji-1982/Admin/AuditLogs/{pushId}`. Events include actor UID, action, target UID, timestamp and available before/after values. No passwords or tokens are logged.
+- Account history is appended under `Guruji-1982/Admin-Data/Admin/AuditLogs/{pushId}`. Events include actor UID, action, target UID, timestamp and available before/after values. No passwords or tokens are logged.
 - Login telemetry now updates `Users/{uid}.lastLoginAt` on a best-effort basis, allowing the details view to show last login.
 - Role templates are grouped by the actual sidebar modules and actions (view/create/edit/delete/export/print/manage). The navigation and protected routes check module view permission; role templates are loaded by AuthProvider.
 - User ID prefixes are centralized and Manager uses `MG` (e.g. `MG-01`). Existing IDs are not regenerated on role changes.
