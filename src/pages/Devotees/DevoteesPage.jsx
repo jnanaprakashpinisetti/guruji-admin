@@ -24,13 +24,14 @@ export default function DevoteesPage() {
   {error&&<div className="devotee-inline-error">{error}</div>}
   <Accordion defaultOpen={["devotee-filters"]} items={[{key:"devotee-filters",title:"Search & Filters",content:<div className="devotees-filter-panel"><Input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by name or mobile number..."/><Select value={filters.state} onChange={e=>setFilters({...filters,state:e.target.value,district:""})} placeholder="All States" options={INDIA_STATES}/><Select value={filters.district} onChange={e=>setFilters({...filters,district:e.target.value})} placeholder="All Districts" options={getDistrictsByState(filters.state)}/><Input value={filters.city} onChange={e=>setFilters({...filters,city:e.target.value})} placeholder="City / Place"/><Select value={filters.gender} onChange={e=>setFilters({...filters,gender:e.target.value})} placeholder="All Genders" options={["Male","Female","Other"]}/><Select value={filters.visits} onChange={e=>setFilters({...filters,visits:e.target.value})} placeholder="All Visits" options={["0","1","2","3","4","5"]}/><Button variant="secondary" onClick={()=>{setSearch("");setFilters({state:"",district:"",city:"",gender:"",visits:""});}}>Reset</Button></div>}]}/>
   <div className="devotees-result-count">{filtered.length} devotee(s)</div><DevoteeTable devotees={filtered} loading={loading} onRowClick={setSelected}/>
-  <Modal open={formOpen} onClose={()=>!submitting&&setFormOpen(false)} title={editing?.id?"Edit Devotee":"Add Devotee"} size="lg"><DevoteeForm initial={editing||{}} onSubmit={save} onCancel={()=>setFormOpen(false)} submitting={submitting}/></Modal>
+  <Modal open={formOpen} onClose={()=>!submitting&&setFormOpen(false)} title={editing?.id?"Edit Devotee":"Add Devotee"} size="lg" className="admin-modal-white"><DevoteeForm initial={editing||{}} onSubmit={save} onCancel={()=>setFormOpen(false)} submitting={submitting}/></Modal>
   <DevoteeInfoModal devotee={selected} open={Boolean(selected)} onClose={()=>setSelected(null)} onChanged={()=>{}} onEdit={(person)=>{setEditing(person);setFormOpen(true);setSelected(null);}}/>
   <Modal
   open={exportOpen}
   onClose={() => setExportOpen(false)}
   title="Export devotees"
   size="md"
+  className="admin-modal-white"
 >
   <div className="devotee-form__grid">
     <FormField label="From date">

@@ -119,3 +119,106 @@
 .admin-modal__body .text-danger { color: #ef6262 !important; }
 .admin-modal__body .text-warning { color: #e7ad38 !important; }
 .admin-modal__body .text-info { color: #46b9e8 !important; }
+
+
+/* Reusable light modal theme: apply className="admin-modal-white" to any Modal. */
+.admin-modal.admin-modal-white {
+  --admin-modal-white-text: #263445;
+  --admin-modal-white-muted: #687789;
+  --admin-modal-white-border: #d9e0e8;
+  background: #fff;
+  color: var(--admin-modal-white-text);
+  border: 1px solid var(--admin-modal-white-border);
+}
+.admin-modal.admin-modal-white.admin-modal--lg,
+.admin-modal.admin-modal-white.admin-modal--xl {
+  width: min(95vw, 950px);
+  max-width: 950px;
+}
+.admin-modal-white .admin-modal__header,
+.admin-modal-white .admin-modal__footer {
+  background: #fff;
+  color: var(--admin-modal-white-text);
+  border-color: var(--admin-modal-white-border);
+}
+.admin-modal-white .admin-modal__header h2,
+.admin-modal-white .admin-modal__body,
+.admin-modal-white .admin-modal__body h1,
+.admin-modal-white .admin-modal__body h2,
+.admin-modal-white .admin-modal__body h3,
+.admin-modal-white .admin-modal__body h4,
+.admin-modal-white .admin-modal__body label,
+.admin-modal-white .admin-modal__body .form-label,
+.admin-modal-white .admin-modal__body .admin-label {
+  color: var(--admin-modal-white-text) !important;
+}
+.admin-modal-white .admin-modal__close { color: var(--admin-modal-white-muted); }
+.admin-modal-white input:not([type="checkbox"]):not([type="radio"]),
+.admin-modal-white select,
+.admin-modal-white textarea,
+.admin-modal-white .form-control,
+.admin-modal-white .form-select,
+.admin-modal-white .admin-input,
+.admin-modal-white .admin-select,
+.admin-modal-white .admin-textarea {
+  background: #fff !important;
+  color: #263445 !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: none;
+}
+.admin-modal-white input::placeholder,
+.admin-modal-white textarea::placeholder { color: #8995a4 !important; opacity: 1; }
+.admin-modal-white input:focus,
+.admin-modal-white select:focus,
+.admin-modal-white textarea:focus {
+  border-color: #5b9bd5 !important;
+  box-shadow: 0 0 0 .2rem rgba(59,130,246,.13) !important;
+  outline: 0;
+}
+.admin-modal-white .text-muted,
+.admin-modal-white small { color: var(--admin-modal-white-muted) !important; }
+.admin-modal-white .admin-table-wrap,
+.admin-modal-white .table-responsive { border-color: var(--admin-modal-white-border); }
+.admin-modal-white .admin-table,
+.admin-modal-white .table {
+  color: var(--admin-modal-white-text) !important;
+  background: #fff !important;
+  --bs-table-bg: #fff;
+  --bs-table-color: #263445;
+  --bs-table-border-color: #e1e6ec;
+}
+.admin-modal-white .admin-table thead th,
+.admin-modal-white .table thead th {
+  color: #334155 !important;
+  background: #f1f5f9 !important;
+  border-color: #d9e0e8 !important;
+}
+.admin-modal-white .admin-table tbody td,
+.admin-modal-white .table tbody td {
+  color: #334155 !important;
+  background: #fff !important;
+  border-color: #e1e6ec !important;
+}
+.admin-modal-white .admin-table__clickable:hover td { background: #f8fafc !important; }
+.admin-modal-white .devotee-inline-form,
+.admin-modal-white .devotee-form__section,
+.admin-modal-white .devotee-member-card {
+  background: #f8fafc;
+  border-color: #d9e0e8;
+}
+.admin-modal-white .devotee-form__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 18px; }
+@media (max-width: 640px) { .admin-modal-white .devotee-form__grid { grid-template-columns: 1fr; } }
+.admin-modal-white .devotee-form__actions,
+.admin-modal-white .d-flex.justify-content-end { flex-wrap: wrap; }
+.admin-modal-white .admin-modal__body { padding: 22px 26px; }
+@media (max-width: 640px) {
+  .admin-modal-white .admin-modal__body { padding: 16px; }
+}
+
+.admin-modal-white .admin-tabs { border-bottom: 1px solid #d9e0e8; gap: 6px; }
+.admin-modal-white .admin-tab { color: #526174; border-color: transparent; }
+.admin-modal-white .admin-tab:hover { color: #1d4f7a; background: #f1f5f9; }
+.admin-modal-white .admin-tab.is-active { color: #155e9a; border-color: #d9e0e8 #d9e0e8 #fff; background: #fff; }
+.admin-modal-white .form-check-label,
+.admin-modal-white .form-check-input { color: #263445; }
+.admin-modal-white .admin-modal__body a { color: #1769aa; }

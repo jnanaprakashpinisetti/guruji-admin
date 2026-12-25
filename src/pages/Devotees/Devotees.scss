@@ -3,3 +3,18 @@
 @media(max-width:700px){.devotees-addbar{margin:1rem auto 1.4rem;flex-wrap:wrap}.devotees-addbar .admin-control{max-width:none;flex:1 1 100%}.devotees-filter-panel,.donations-filterbar{grid-template-columns:repeat(2,minmax(0,1fr))}.devotee-form__grid{grid-template-columns:1fr}.devotee-basic{grid-template-columns:1fr}.devotee-details-grid{grid-template-columns:1fr}.donation-history-stats{grid-template-columns:1fr}.donation-birthday-cards{grid-template-columns:1fr 1fr;padding:.6rem;gap:.55rem}.donation-birthday-card{padding:.7rem .5rem;font-size:.82rem}}
 .donation-confirmation{text-align:center;padding:1rem;color:#263544}.donation-confirmation>i{font-size:2.7rem;color:#27a66a}.donation-confirmation h3{font-size:1.05rem;margin:1rem 0 .35rem}.donation-confirmation strong{display:block;font-size:1.7rem;color:#1769aa}.devotee-receipt-preview{display:block;max-width:100%;max-height:75vh;margin:auto;object-fit:contain}.devotee-member-list{display:grid;gap:.6rem;margin:.8rem 0}
 .devotee-darshana-totals{display:flex;justify-content:flex-end;gap:1.5rem;padding:.9rem 0;color:#263544;border-top:1px solid #dce3ea;margin-top:.5rem}
+
+.devotee-admin-summary { display:flex; gap:12px; margin-top:12px; flex-wrap:wrap; }
+.devotee-admin-summary > div { min-width:130px; padding:10px 14px; border:1px solid var(--admin-border); border-radius:10px; }
+.devotee-admin-summary small,.devotee-admin-summary strong { display:block; }
+.devotee-member-card { border:1px solid var(--admin-border); border-radius:10px; padding:14px; margin:12px 0; background:var(--admin-surface); }
+.devotee-member-card h4 { font-size:.9rem; margin-bottom:12px; }
+.devotee-wish-template { position:relative; overflow:hidden; text-align:center; padding:28px; border:2px solid #d9ad35; border-radius:18px; background:linear-gradient(145deg,#fffdf7,#f2f6fb); color:#27364a; }
+.devotee-wish-template__guruji { width:110px;height:110px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#dce7ef,#b6c8d8);color:#536579;font-size:48px; }
+.devotee-wish-template__eyebrow { text-transform:uppercase;letter-spacing:.12em;color:#9b7928;font-size:.72rem;font-weight:700; }
+.devotee-wish-template h2 { color:#334155;font-size:1.5rem; }
+.devotee-wish-template h3 { color:#a47718;font-size:1.2rem; }
+.devotee-wish-template blockquote { max-width:620px;margin:20px auto;color:#475569;font-size:1rem;line-height:1.7; }
+.devotee-contact span { display:none !important; }
+
+.devotee-wish-template__actions{position:absolute;top:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.devotee-wish-template{padding-top:62px}@media print{body *{visibility:hidden}.devotee-wish-template,.devotee-wish-template *{visibility:visible}.devotee-wish-template{position:absolute;inset:0;width:100%;border:0}}

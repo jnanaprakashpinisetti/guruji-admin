@@ -23,7 +23,7 @@ function acquireBodyScrollLock() {
 
 export default function Modal({
   open, onClose, title, children, footer, size = "md",
-  closeOnBackdrop = true, showClose = true,
+  closeOnBackdrop = true, showClose = true, className = "",
 }) {
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -44,7 +44,7 @@ export default function Modal({
     <div className="admin-modal-backdrop" onMouseDown={(event) => {
       if (closeOnBackdrop && event.target === event.currentTarget) onClose?.();
     }}>
-      <section className={`admin-modal admin-modal--${size}`} role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
+      <section className={`admin-modal admin-modal--${size} ${className}`.trim()} role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
         <header className="admin-modal__header">
           <h2 id="admin-modal-title" className="h5 mb-0">{title}</h2>
           {showClose && <button className="admin-modal__close" type="button" aria-label="Close dialog" title="Close" onClick={onClose}>×</button>}
