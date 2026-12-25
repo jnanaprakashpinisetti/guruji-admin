@@ -68,3 +68,27 @@ If the first account was previously stored at `/Users/{uid}`, copy that profile 
 ## Security
 
 Do not deploy broad `.read: true` or `.write: true` rules. Require authentication for private data and restrict user/role administration to a trusted Super Admin. Give public website users access only to the published `PublicContent` projection. Browser-side audit logs are operational logs, not tamper-proof evidence.
+
+## Devotees, donations and Darshana records (shared source of truth)
+
+The Devotees, Donations and Donor History screens use the same collection:
+
+```text
+Guruji-1982/
+└── Admin-Data/
+    ├── Devotees/
+    │   └── DOV-001/
+    │       ├── devoteeId, firstName, lastName, cell, whatsapp, email, dob
+    │       ├── state, district, mandal, city, photoUrl, photoPath
+    │       ├── donations/{DON-...}/
+    │       ├── Visits/{DAR-...}/
+    │       ├── stays/{...}/
+    │       ├── wishes/{...}/
+    │       ├── comments/{...}/
+    │       └── flags/vip
+    ├── DevoteesPrivate/{DOV-001}/{DON-...}/pan
+    ├── DonationIndex/{DON-...}  (devoteeId, donationId, createdAtMs; query index only)
+    └── Sequences/Devotees/lastId
+```
+
+The implementation intentionally uses the exact path `Guruji-1982/Admin-Data/Devotees` from the supplied requirements rather than the existing `Guruji-1982/Admin-Data/Admin` application prefix. Profile images and donation receipt images are uploaded below `Admin-Data/Devotees/{devoteeId}/` in Firebase Storage. The Donor History page reads the same records as Donations; it does not maintain a second donation collection. `DonationIndex` stores only keys and timestamps to query recent donations efficiently; the actual donation details remain under `Devotees/{DOV-ID}/donations/{DON-ID}`. Add `.indexOn: ["createdAtMs"]` to the DonationIndex rules (also reflected in `database.rules.audit-index.fragment.json`).
