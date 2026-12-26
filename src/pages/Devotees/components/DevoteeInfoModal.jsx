@@ -136,14 +136,24 @@ function DonationPanel({ devotee, onChanged }) {
           </div>
         </div>
         {can("donations.create") && (
-          <Button onClick={() => { setRequestedDonation(null); setShow((x) => !x); }}>
+          <Button
+            onClick={() => {
+              setRequestedDonation(null);
+              setShow((x) => !x);
+            }}
+          >
             <i className="bi bi-plus-lg me-1" /> Donate
           </Button>
         )}
       </div>
       {message && <div className="devotee-inline-message">{message}</div>}
       {show && (
-        <form className="devotee-inline-form" onSubmit={save}>{requestedDonation && <h4 className="h6">Request 80G certificate · {requestedDonation.id}</h4>}
+        <form className="devotee-inline-form" onSubmit={save}>
+          {requestedDonation && (
+            <h4 className="h6">
+              Request 80G certificate · {requestedDonation.id}
+            </h4>
+          )}
           <FormField label="Donation Type">
             <RadioGroup
               disabled={Boolean(requestedDonation)}
@@ -226,21 +236,25 @@ function DonationPanel({ devotee, onChanged }) {
                 />
               </FormField>
             )}
-            {!requestedDonation && <FormField label="Receipt (optional)">
-              <PhotoCapture
-                value={v.receiptFile}
-                onChange={(file) => setV({ ...v, receiptFile: file })}
-                label="Upload Receipt"
-              />
-            </FormField>}
+            {!requestedDonation && (
+              <FormField label="Receipt (optional)">
+                <PhotoCapture
+                  value={v.receiptFile}
+                  onChange={(file) => setV({ ...v, receiptFile: file })}
+                  label="Upload Receipt"
+                />
+              </FormField>
+            )}
           </div>
-          {!requestedDonation && <FormField label="Comments">
-            <textarea
-              className="admin-textarea"
-              value={v.comments}
-              onChange={(e) => setV({ ...v, comments: e.target.value })}
-            />
-          </FormField>}
+          {!requestedDonation && (
+            <FormField label="Comments">
+              <textarea
+                className="admin-textarea"
+                value={v.comments}
+                onChange={(e) => setV({ ...v, comments: e.target.value })}
+              />
+            </FormField>
+          )}
           <Checkbox
             checked={v.eightyG}
             onChange={(e) => setV({ ...v, eightyG: e.target.checked })}
@@ -262,7 +276,10 @@ function DonationPanel({ devotee, onChanged }) {
             <Button
               type="button"
               variant="secondary"
-              onClick={() => { setShow(false); setRequestedDonation(null); }}
+              onClick={() => {
+                setShow(false);
+                setRequestedDonation(null);
+              }}
             >
               Cancel
             </Button>
@@ -350,7 +367,11 @@ function DonationPanel({ devotee, onChanged }) {
                       Share 80G
                     </Button>
                   ) : (
-                    <Button size="sm" variant="secondary" onClick={() => request80G(d)}>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => request80G(d)}
+                    >
                       Req 80G
                     </Button>
                   )}
@@ -470,7 +491,7 @@ function StayingPanel({ devotee, onChanged }) {
             </FormField>
           </div>
           {v.members.map((member, index) => (
-            <div className="devotee-member-card" key={index}>
+            <div className="devotee-member-card border" key={index}>
               <h4>Person {index + 2}</h4>
               <div className="devotee-form__grid">
                 <FormField label="Name">
@@ -728,7 +749,7 @@ function DarshanaPanel({ devotee, onChanged }) {
             </FormField>
           </div>
           {v.members.map((member, index) => (
-            <div className="devotee-member-card" key={index}>
+            <div className="devotee-member-card border" key={index}>
               <h4>Additional Person {index + 2}</h4>
               <div className="devotee-form__grid">
                 <FormField label="Name">
@@ -991,19 +1012,12 @@ function VolunteerPanel({ devotee, onChanged }) {
   };
   return (
     <div className="devotee-tab-content">
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <div>
-          <strong>
-            {devotee.volunteer
-              ? "Registered Volunteer"
-              : "Not registered as a volunteer"}
-          </strong>
-          <small className="d-block text-muted">
-            {devotee.volunteer?.profession || ""}
-          </small>
-        </div>
+      <div className="d-flex justify-content-center align-items-center mb-3">
         {can("volunteers-list.create") && (
-          <Button onClick={() => setShowVolunteer((v) => !v)}>
+          <Button
+            onClick={() => setShowVolunteer((v) => !v)}
+            className="bg-warning"
+          >
             {devotee.volunteer ? "Edit Volunteer" : "Volunteer"}
           </Button>
         )}
@@ -1084,13 +1098,60 @@ function VolunteerPanel({ devotee, onChanged }) {
           </div>
         </form>
       )}
-      <div className="d-flex justify-content-between align-items-center mt-4 mb-3">
-        <div>
-          <strong>Dakshina & Contributions</strong>
-          <small className="d-block text-muted">
-            Money and in-kind offerings
-          </small>
-        </div>
+
+      <div className="table-responsive mt-3">
+        <table className="admin-table">
+          <thead>
+            <tr>
+              <th>Date / User</th>
+              <th>For</th>
+              <th>Dakshina</th>
+              <th>Through</th>
+              <th>Given By</th>
+              <th>Receipt</th>
+              <th>Comments</th>
+            </tr>
+          </thead>
+          <tbody>
+            {entries.map((item) => (
+              <tr key={item.id}>
+                <td>
+                  {formatDate(item.date)}
+                  <small className="d-block text-muted">
+                    {item.createdBy?.name || "—"}
+                  </small>
+                </td>
+                <td>{item.for}</td>
+                <td>
+                  {item.type === "Money"
+                    ? money(item.amount)
+                    : item.type === "Dress"
+                    ? item.dressType
+                    : item.itemName}
+                </td>
+                <td>{item.through || "—"}</td>
+                <td>
+                  {people.find((person) => person.value === item.givenBy)
+                    ?.label ||
+                    item.givenBy ||
+                    "—"}
+                </td>
+                <td>
+                  {item.receipt ? (
+                    <a href={item.receipt} target="_blank" rel="noreferrer">
+                      View
+                    </a>
+                  ) : (
+                    "—"
+                  )}
+                </td>
+                <td>{item.comments || "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="d-flex justify-content-center align-items-center mt-4 mb-3">
         {can("volunteers-list.create") && (
           <Button onClick={() => setShowDakshina((v) => !v)}>
             Add Dakshina
@@ -1233,70 +1294,17 @@ function VolunteerPanel({ devotee, onChanged }) {
         </form>
       )}
       {error && <p className="admin-error">{error}</p>}
-      <div className="table-responsive mt-3">
-        <table className="admin-table">
-          <thead>
-            <tr>
-              <th>Date / User</th>
-              <th>For</th>
-              <th>Dakshina</th>
-              <th>Through</th>
-              <th>Given By</th>
-              <th>Receipt</th>
-              <th>Comments</th>
-            </tr>
-          </thead>
-          <tbody>
-            {entries.map((item) => (
-              <tr key={item.id}>
-                <td>
-                  {formatDate(item.date)}
-                  <small className="d-block text-muted">
-                    {item.createdBy?.name || "—"}
-                  </small>
-                </td>
-                <td>{item.for}</td>
-                <td>
-                  {item.type === "Money"
-                    ? money(item.amount)
-                    : item.type === "Dress"
-                    ? item.dressType
-                    : item.itemName}
-                </td>
-                <td>{item.through || "—"}</td>
-                <td>
-                  {people.find((person) => person.value === item.givenBy)
-                    ?.label ||
-                    item.givenBy ||
-                    "—"}
-                </td>
-                <td>
-                  {item.receipt ? (
-                    <a href={item.receipt} target="_blank" rel="noreferrer">
-                      View
-                    </a>
-                  ) : (
-                    "—"
-                  )}
-                </td>
-                <td>{item.comments || "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
       <div className="devotee-admin-summary">
         <div className="row">
-        <div className="col-md-6">
-          <small>Total Amount</small>
-          <strong>{money(totalMoney)}</strong>
+          <div className="col-md-6">
+            <small>Total Amount</small>
+            <strong>{money(totalMoney)}</strong>
+          </div>
+          <div className="col-md-6">
+            <small>Total Items</small>
+            <strong>{itemCount}</strong>
+          </div>
         </div>
-        <div className="col-md-6">
-
-          <small>Total Items</small>
-          <strong>{itemCount}</strong>
-        </div>
-      </div>
       </div>
       <SuccessModal
         open={Boolean(success)}
@@ -1356,14 +1364,14 @@ export default function DevoteeInfoModal({
         {can("devotees-list.edit") && (
           <Button
             size="sm"
-            variant="secondary"
+            variant="warning"
             onClick={() => onEdit?.(devotee)}
           >
             Edit Profile
           </Button>
         )}
         <div className="devotee-badges">
-          <span className="badge bg-warning text-dark">
+          <span className="badge bg-info text-dark">
             {devotee.flags?.vip ? "VIP" : "Regular"}
           </span>
           {[

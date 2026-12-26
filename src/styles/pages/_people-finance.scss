@@ -43,7 +43,8 @@
     display: flex;
     align-items: center;
     gap: .55rem;
-    white-space: nowrap
+    white-space: nowrap;
+    justify-content: space-around;
 }
 
 .devotee-contact a {
@@ -169,7 +170,11 @@
 .devotee-badges {
     display: flex;
     gap: .35rem;
-    flex-wrap: wrap
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 10px;
+    border-radius: 5px;
+    background-color: #fff;
 }
 
 .devotee-details-grid {
@@ -593,7 +598,7 @@
 .devotee-profile__volunteer-badge {
     left: 8px;
     background: #dbeafe;
-    color: #1e40af
+    color: #fe74db
 }
 
 .devotee-profile__donor-badge {
