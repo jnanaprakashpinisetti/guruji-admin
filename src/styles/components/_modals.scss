@@ -163,7 +163,7 @@
 .admin-modal-white .admin-textarea {
   background: #fff !important;
   color: #263445 !important;
-  border: 1px solid #cbd5e1 !important;
+  border: 1px solid #cbd5e1;
   box-shadow: none;
 }
 .admin-modal-white input::placeholder,
@@ -171,8 +171,7 @@
 .admin-modal-white input:focus,
 .admin-modal-white select:focus,
 .admin-modal-white textarea:focus {
-  border-color: #5b9bd5 !important;
-  box-shadow: 0 0 0 .2rem rgba(59,130,246,.13) !important;
+  border-color: #067ed2 !important;
   outline: 0;
 }
 .admin-modal-white .text-muted,
