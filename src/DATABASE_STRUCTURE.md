@@ -93,3 +93,13 @@ Guruji-1982/
 ```
 
 The implementation intentionally uses the exact path `Guruji-1982/Admin-Data/Devotees` from the supplied requirements rather than the existing `Guruji-1982/Admin-Data/Admin` application prefix. Profile images and donation receipt images are uploaded below `Admin-Data/Devotees/{devoteeId}/` in Firebase Storage. The Donor History page reads the same records as Donations; it does not maintain a second donation collection. `DonationIndex` stores only keys and timestamps to query recent donations efficiently; the actual donation details remain under `Devotees/{DOV-ID}/donations/{DON-ID}`. Add `.indexOn: ["createdAtMs"]` to the DonationIndex rules (also reflected in `database.rules.audit-index.fragment.json`).
+
+
+## Sequential child record IDs
+
+Devotee child records are stored only under their owning devotee. Their keys use the
+`DOV-001-<RecordType>-NN` pattern (for example `DOV-001-Donation-01` and
+`DOV-001-Darshana-01`). Each devotee has a `Sequences/{RecordType}` counter updated
+with a Realtime Database transaction to avoid duplicate IDs when multiple users add
+records concurrently. The global devotee ID counter remains at
+`Guruji-1982/Admin-Data/Sequences/Devotees/lastId`.

@@ -14,8 +14,15 @@ const Button = React.forwardRef(function Button(
   },
   ref
 ) {
+  const resetLabel = React.Children.toArray(children)
+    .filter((child) => typeof child === "string")
+    .join(" ")
+    .trim()
+    .toLowerCase();
+  const isResetButton = resetLabel.includes("reset");
   const classes = [
     "admin-btn",
+    isResetButton && "admin-reset-button",
     `admin-btn--${variant}`,
     size && `admin-btn--${size}`,
     block && "admin-btn--block",

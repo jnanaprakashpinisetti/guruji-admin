@@ -1,5 +1,5 @@
 import React from "react";
-import "./AdminDashboardOverview.scss";
+
 
 const summary = [
   ["Total Donations", "₹12.84L", "+12.8%", "bi-heart-fill", "gold", "Compared with last month"],

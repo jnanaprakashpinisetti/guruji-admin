@@ -207,11 +207,11 @@
   border-color: #d9e0e8;
 }
 .admin-modal-white .devotee-form__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 18px; }
-@media (max-width: 640px) { .admin-modal-white .devotee-form__grid { grid-template-columns: 1fr; } }
+@media (max-width: 991px) { .admin-modal-white .devotee-form__grid { grid-template-columns: 1fr; } }
 .admin-modal-white .devotee-form__actions,
 .admin-modal-white .d-flex.justify-content-end { flex-wrap: wrap; }
 .admin-modal-white .admin-modal__body { padding: 22px 26px; }
-@media (max-width: 640px) {
+@media (max-width: 991px) {
   .admin-modal-white .admin-modal__body { padding: 16px; }
 }
 
@@ -222,3 +222,40 @@
 .admin-modal-white .form-check-label,
 .admin-modal-white .form-check-input { color: #263445; }
 .admin-modal-white .admin-modal__body a { color: #1769aa; }
+
+.admin-success-modal{text-align:center;padding:8px 0}
+.admin-success-modal__icon{width:58px;height:58px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:#e5f7ed;color:#15803d;font-size:30px}
+.admin-success-modal p{color:#334155;margin-bottom:22px}
+
+.admin-modal-white .admin-date-picker__input,
+.admin-modal-white .admin-search-select__trigger {
+  background: #fff !important;
+  color: #263445 !important;
+  border-color: #cbd5e1 !important;
+}
+.admin-modal-white .admin-date-picker__popup,
+.admin-modal-white .admin-search-select__menu {
+  background: #fff !important;
+  color: #263445 !important;
+  border-color: #d9e0e8 !important;
+}
+.admin-modal-white .admin-search-select__search {
+  background: #fff !important;
+  color: #263445 !important;
+  border-color: #cbd5e1 !important;
+}
+.admin-modal-white .admin-search-select__options button,
+.admin-modal-white .admin-date-picker__heading button,
+.admin-modal-white .admin-date-picker__months button,
+.admin-modal-white .admin-date-picker__grid button,
+.admin-modal-white .admin-date-picker__years button {
+  color: #263445;
+  &.is-active{
+    color: #fff;
+  }
+}
+.admin-modal-white .admin-search-select__options button:hover,
+.admin-modal-white .admin-date-picker__grid button:hover,
+.admin-modal-white .admin-date-picker__years button:hover {
+  background: #eaf2fb;
+}

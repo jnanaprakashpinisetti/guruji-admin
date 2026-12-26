@@ -1,3 +1,282 @@
+@use "../abstracts/mixins" as *;
+
+/* Consolidated module presentation styles. */
+/* Lucky Draw */
+.lucky-draw-page {
+    color: var(--admin-text, #e7edf5);
+}
+
+.lucky-draw-top {
+    text-align: center;
+    padding: 1.8rem 1rem 2rem;
+    border-bottom: 1px solid var(--admin-border, rgba(255, 255, 255, .12));
+    margin-bottom: 1.5rem;
+}
+
+.lucky-draw-top h2 {
+    font-size: clamp(1.05rem, 2vw, 1.5rem);
+    font-weight: 750;
+    margin: 0 0 1.1rem;
+}
+
+.lucky-draw-complete {
+    display: block;
+    color: #62d2a1;
+    font-size: .78rem;
+    margin-top: .65rem;
+}
+
+.lucky-draw-today-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .8rem;
+    margin: 0 0 1.25rem;
+}
+
+.lucky-draw-today-summary>div {
+    padding: .8rem 1rem;
+    border: 1px solid var(--admin-border, rgba(255, 255, 255, .12));
+    border-radius: 11px;
+    background: var(--admin-surface, #252b32);
+}
+
+.lucky-draw-today-summary span,
+.lucky-draw-today-summary strong {
+    display: block;
+}
+
+.lucky-draw-today-summary span {
+    color: var(--admin-text-muted, #9aa5b3);
+    font-size: .72rem;
+}
+
+.lucky-draw-today-summary strong {
+    margin-top: .2rem;
+    font-size: 1.3rem;
+}
+
+.lucky-draw-accordion-title {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-right: .65rem;
+}
+
+.lucky-draw-accordion-title>span {
+    color: #567ce4;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.lucky-draw-numbers {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.lucky-number-card {
+    position: relative;
+    min-width: 0;
+    min-height: 68px;
+    border: 1px solid var(--admin-border, rgba(255, 255, 255, .13));
+    border-radius: 12px;
+    background: var(--admin-surface, #252b32);
+    color: #d9ad35;
+    font-size: 1.35rem;
+    font-weight: 800;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, .12);
+    transition: background .15s, color .15s, border-color .15s;
+
+}
+
+.modalBatch {
+    padding: 15px;
+    &:nth-child(even) {
+        background-color: #272535;
+        border-radius: 4px;
+    }
+    .lucky-number-card {
+    font-size: 12px;
+    min-height: 50px;
+    }
+}
+
+.lucky-number-card:hover:not(.is-disabled) {
+    border-color: #d9ad35;
+    transform: translateY(-1px);
+}
+
+.lucky-number-card.is-disabled {
+    color: #8b8b8b;
+    background: #4a4a4a;
+    border-color: #555;
+    cursor: default;
+    opacity: .9;
+}
+
+.lucky-number-card__tick {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    color: #70d5a7;
+    font-size: .75rem;
+    line-height: 1;
+}
+
+.lucky-draw-close-action {
+    display: flex;
+    justify-content: center;
+    padding: 1.4rem 0 .2rem;
+}
+
+.lucky-draw-history-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: 1rem;
+    margin: 2rem 0 .75rem;
+}
+
+.lucky-draw-history-heading h3 {
+    font-size: 1.05rem;
+    margin: 0;
+    font-weight: 750;
+}
+
+.lucky-draw-history-heading small {
+    color: var(--admin-text-muted, #9aa5b3);
+    font-size: .72rem;
+}
+
+.lucky-draw-page .admin-table-wrap {
+    margin-top: 0;
+    border: 1px solid var(--admin-border, rgba(255, 255, 255, .13));
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--admin-surface, #252b32);
+}
+
+.lucky-draw-page .admin-table {
+    width: 100%;
+    min-width: 900px;
+    margin: 0;
+    color: var(--admin-text, #e7edf5);
+}
+
+.lucky-draw-page .admin-table thead th {
+    background: rgba(128, 128, 128, .13);
+    color: var(--admin-text, #e7edf5);
+    border-color: var(--admin-border, rgba(255, 255, 255, .12));
+    padding: .9rem 1rem;
+    white-space: nowrap;
+}
+
+.lucky-draw-page .admin-table tbody td {
+    color: var(--admin-text, #e7edf5);
+    background: transparent;
+    border-color: var(--admin-border, rgba(255, 255, 255, .12));
+    padding: .9rem 1rem;
+    vertical-align: middle;
+}
+
+.lucky-draw-page .admin-table__clickable {
+    cursor: pointer;
+}
+
+.lucky-draw-page .admin-table__clickable:hover td {
+    background: rgba(90, 150, 205, .08);
+}
+
+.lucky-draw-loading,
+.lucky-draw-empty {
+    text-align: center;
+    padding: 2.5rem 1rem;
+    color: var(--admin-text-muted, #9aa5b3);
+    border: 1px dashed var(--admin-border, rgba(255, 255, 255, .16));
+    border-radius: 12px;
+}
+
+.lucky-draw-footnote {
+    color: var(--admin-text-muted, #9aa5b3);
+    font-size: .75rem;
+    margin: 1rem 0;
+}
+
+.lucky-draw-success {
+    text-align: center;
+    padding: .6rem 0;
+}
+
+.lucky-draw-success>i {
+    color: #58c995;
+    font-size: 2.6rem;
+}
+
+.lucky-draw-success h3 {
+    font-size: 1.05rem;
+    margin: 1rem 0 .5rem;
+}
+
+.lucky-draw-detail-batch {
+    margin-bottom: 1.25rem;
+}
+
+.lucky-draw-detail-batch h3 {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: .95rem;
+    margin-bottom: .75rem;
+}
+
+.lucky-draw-detail-batch h3 small {
+    color: var(--admin-text-muted, #9aa5b3);
+    font-size: .72rem;
+    font-weight: 500;
+}
+
+@media (max-width: 991px) {
+    .lucky-draw-numbers {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 991px) {
+    .lucky-draw-top {
+        padding: 1.2rem .4rem 1.5rem;
+    }
+
+    .lucky-draw-numbers {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: .6rem;
+    }
+
+    .lucky-number-card {
+        min-height: 56px;
+        font-size: 1.1rem;
+    }
+
+    .lucky-draw-today-summary {
+        gap: .5rem;
+    }
+
+    .lucky-draw-today-summary>div {
+        padding: .65rem;
+    }
+
+    .lucky-draw-history-heading {
+        display: block;
+    }
+
+    .lucky-draw-history-heading small {
+        display: block;
+        margin-top: .25rem;
+    }
+}
+
+/* Dashboard overview */
  .admin-overview {
   --ov-panel: var(--admin-surface, #20262e);
   --ov-raised: var(--admin-surface-2, #29313b);
@@ -63,7 +342,7 @@
   &__event>div:nth-child(2) { min-width:0; } &__event>div>b,&__event>div>small { display:block; } &__event>div>b { font-size:.73rem; } &__event>div>small { color:var(--ov-muted);font-size:.65rem;margin-top:.15rem; }
   &__event em { color:#e6bd61;font-size:.6rem;font-style:normal;white-space:nowrap; } &__event em.confirmed { color:#5ed3a0; }
   &__disclaimer { display:flex;gap:.5rem; }
-  @media(max-width:575.98px) {
+  @media (max-width: 991px) {
     &__banner { align-items:flex-start;padding:.85rem;gap:.7rem;position:relative; }
     &__banner-icon { width:36px;height:36px;flex-basis:36px; }
     &__banner>div { padding-right:3.8rem; }
@@ -72,3 +351,4 @@
     &__activity-row time { grid-column:2; } &__event { grid-template-columns:40px minmax(0,1fr); } &__event em { grid-column:2; }
   }
 }
+

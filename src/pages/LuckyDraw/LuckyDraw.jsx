@@ -13,7 +13,7 @@ import {
   markLuckyNumberUsed,
   pruneExpiredLuckyDraws,
 } from "./services/luckyDrawService";
-import "./LuckyDraw.scss";
+
 
 function ordinal(day) {
   const suffix = day % 10 === 1 && day % 100 !== 11 ? "st" : day % 10 === 2 && day % 100 !== 12 ? "nd" : day % 10 === 3 && day % 100 !== 13 ? "rd" : "th";
@@ -21,7 +21,7 @@ function ordinal(day) {
 }
 function todayHeading() {
   const date = new Date();
-  return `${date.toLocaleDateString("en-US", { weekday: "long" })}, ${ordinal(date.getDate())} ${date.toLocaleDateString("en-US", { month: "short", year: "numeric" })}`;
+  return `${date.toLocaleDateString("en-IN", { weekday: "long" })}, ${String(date.getDate()).padStart(2,"0")}-${String(date.getMonth()+1).padStart(2,"0")}-${date.getFullYear()}`;
 }
 function localDayKey(value) {
   const date = new Date(value);

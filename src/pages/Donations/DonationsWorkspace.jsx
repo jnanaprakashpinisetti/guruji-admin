@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
+  Accordion,
   Button,
   Input,
   Modal,
@@ -7,6 +8,7 @@ import {
   PageHeader,
   Select,
   StatCard,
+  SuccessModal,
   Tabs,
   Toast,
 } from "../../components/componentRegistry";
@@ -25,8 +27,9 @@ import DevoteeInfoModal from "../Devotees/components/DevoteeInfoModal";
 import DonationRecordsTable from "./components/DonationRecordsTable";
 import { INDIA_STATES, getDistrictsByState } from "../../data/locations";
 import * as XLSX from "xlsx";
-import "../Devotees/Devotees.scss";
-import "./Donations.scss";
+import { formatDate } from "../../utils/dateFormat";
+
+
 const dateKey = (d) => {
   const x = new Date(d);
   return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(
@@ -64,6 +67,9 @@ export default function DonationsWorkspace({ history = false }) {
   const [pendingProfile, setPendingProfile] = useState(null);
   const [selected, setSelected] = useState(null);
   const [tab, setTab] = useState("All");
+  const now = new Date();
+  const [year, setYear] = useState(String(now.getFullYear()));
+  const [month, setMonth] = useState(now.getMonth());
   const [search, setSearch] = useState("");
   const [birthday, setBirthday] = useState("");
   const [filters, setFilters] = useState({
@@ -81,6 +87,8 @@ export default function DonationsWorkspace({ history = false }) {
     district: "",
     city: "",
   });
+  const [successOpen, setSuccessOpen] = useState(false);
+  const [successMessage, setSuccessMessage] = useState("");
   const [toast, setToast] = useState({
     open: false,
     title: "",
@@ -119,7 +127,8 @@ export default function DonationsWorkspace({ history = false }) {
     }
   }, [records, selected]);
   const allRecords = records;
-  const baseRecords = records;
+  const recentCutoff = Date.now() - 3 * 86400000;
+  const baseRecords = history ? records : records.filter((record) => record.createdAtMs >= recentCutoff);
   const birthdayCounts = useMemo(() => {
     const counts = { Overdue: 0, Today: 0, Tomorrow: 0, Upcoming: 0 };
     [
@@ -141,6 +150,7 @@ export default function DonationsWorkspace({ history = false }) {
         )
           return false;
         if (tab !== "All" && r.donation.donationType !== tab) return false;
+        if (history && (new Date(r.createdAtMs).getFullYear() !== Number(year) || new Date(r.createdAtMs).getMonth() !== month)) return false;
         if (birthday && birthdayStatus(r.devotee.dob) !== birthday)
           return false;
         if (filters.type && r.donation.donationType !== filters.type)
@@ -159,7 +169,7 @@ export default function DonationsWorkspace({ history = false }) {
           return false;
         return true;
       }),
-    [baseRecords, search, tab, birthday, filters]
+    [baseRecords, search, tab, birthday, filters, history, year, month]
   );
   const totalAmount = filtered.reduce(
     (s, r) => s + Number(r.donation.amount || 0),
@@ -198,12 +208,8 @@ export default function DonationsWorkspace({ history = false }) {
       setPendingProfile(null);
       setMobile("");
       setSelected(saved);
-      setToast({
-        open: true,
-        title: "Devotee created",
-        message: "Continue in the Donations tab to record the donation.",
-        variant: "success",
-      });
+      setSuccessMessage("Devotee profile saved. Continue in the Donations tab to record the donation.");
+      setSuccessOpen(true);
     } catch (e) {
       setError(e.message);
       throw e;
@@ -227,7 +233,7 @@ export default function DonationsWorkspace({ history = false }) {
               .includes(exportFilters.city.toLowerCase()))
       )
       .map((r) => ({
-        Date: new Date(r.createdAtMs).toLocaleDateString("en-IN"),
+        Date: formatDate(r.createdAtMs),
         ID: r.devoteeId,
         Name: devoteeName(r.devotee),
         Mobile: r.devotee.cell,
@@ -257,10 +263,11 @@ export default function DonationsWorkspace({ history = false }) {
   const birthdayCards = ["Overdue", "Today", "Tomorrow", "Upcoming"].map(
     (key) => ({ key, label: key, value: birthdayCounts[key] })
   );
-  const tabs = ["All", "One Time", "Monthly", "Yearly"].map((key) => ({
-    key,
-    label: key,
-  }));
+  const tabs = ["All", "One Time", "Monthly", "Yearly"].map((key) => {
+    const rows = baseRecords.filter((record) => key === "All" || record.donation.donationType === key);
+    const amount = rows.reduce((sum, record) => sum + Number(record.donation.amount || 0), 0);
+    return { key, label: `${key} · ${rows.length} · ₹${amount.toLocaleString("en-IN")}` };
+  });
   const minDate = new Date();
   minDate.setFullYear(minDate.getFullYear() - 10);
   const today = dateKey(Date.now());
@@ -333,6 +340,14 @@ export default function DonationsWorkspace({ history = false }) {
           </button>
         ))}
       </div>
+      {history && <Accordion items={[{
+        key: "donation-history-period",
+        title: "Donation History · Year & Month",
+        content: <div className="devotee-period-filter">
+          <Select value={year} onChange={(e)=>setYear(e.target.value)} options={[...new Set(records.map(r=>String(new Date(r.createdAtMs).getFullYear())))].sort((a,b)=>Number(b)-Number(a))}/>
+          <div className="devotee-month-tabs">{Array.from({length:12},(_,i)=>({i,label:new Date(2020,i,1).toLocaleString("en-IN",{month:"short"}),count:records.filter(r=>new Date(r.createdAtMs).getFullYear()===Number(year)&&new Date(r.createdAtMs).getMonth()===i).length})).map(item=><button type="button" key={item.i} className={month===item.i?"is-active":""} onClick={()=>setMonth(item.i)}><span>{item.label}</span><strong>{item.count}</strong></button>)}</div>
+        </div>
+      }]} />}
       <div className="donations-filterbar">
         <Input
           value={search}
@@ -358,13 +373,13 @@ export default function DonationsWorkspace({ history = false }) {
             setFilters({ ...filters, state: e.target.value, district: "" })
           }
           placeholder="All States"
-          options={INDIA_STATES}
+          options={INDIA_STATES} 
         />
         <Select
           value={filters.district}
           onChange={(e) => setFilters({ ...filters, district: e.target.value })}
           placeholder="All Districts"
-          options={getDistrictsByState(filters.state)}
+          options={getDistrictsByState(filters.state)} 
         />
         <Input
           value={filters.city}
@@ -373,6 +388,7 @@ export default function DonationsWorkspace({ history = false }) {
         />
         <Button
           variant="secondary"
+          className={`admin-reset-button ${search || birthday || Object.values(filters).some(Boolean) || tab !== "All" || (history && (year !== String(now.getFullYear()) || month !== now.getMonth())) ? "is-filtered" : ""}`}
           onClick={() => {
             setFilters({
               type: "",
@@ -383,6 +399,9 @@ export default function DonationsWorkspace({ history = false }) {
             });
             setSearch("");
             setBirthday("");
+            setTab("All");
+            setYear(String(now.getFullYear()));
+            setMonth(now.getMonth());
           }}
         >
           Reset
@@ -474,7 +493,7 @@ export default function DonationsWorkspace({ history = false }) {
                 })
               }
               placeholder="All States"
-              options={INDIA_STATES}
+              options={INDIA_STATES} 
             />
           </div>
           <div>
@@ -485,7 +504,7 @@ export default function DonationsWorkspace({ history = false }) {
                 setExportFilters({ ...exportFilters, district: e.target.value })
               }
               placeholder="All Districts"
-              options={getDistrictsByState(exportFilters.state)}
+              options={getDistrictsByState(exportFilters.state)} 
             />
           </div>
           <div>
@@ -506,6 +525,7 @@ export default function DonationsWorkspace({ history = false }) {
           <Button onClick={exportRows}>Download Excel</Button>
         </div>
       </Modal>
+      <SuccessModal open={successOpen} title="Devotee Saved" message={successMessage} onClose={()=>setSuccessOpen(false)}/>
       <Toast {...toast} onClose={() => setToast({ ...toast, open: false })} />
     </PageContainer>
   );

@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { Avatar, DataTable } from "../../../components/componentRegistry";
 import { devoteeName } from "../../../services/devotees/devoteeService";
+import { formatDate, formatDateTime } from "../../../utils/dateFormat";
 const types = { "One Time": "primary", Monthly: "success", Yearly: "warning" };
 export default function DonationRecordsTable({ records, loading, onRowClick }) {
   const columns = useMemo(
@@ -11,9 +12,9 @@ export default function DonationRecordsTable({ records, loading, onRowClick }) {
         sortValue: (r) => r.createdAtMs,
         render: (v, r) => (
           <>
-            {new Date(v || 0).toLocaleDateString("en-IN")}
+            {formatDate(v)}
             <small className="d-block text-muted">
-              By - {r.donation.createdBy?.name || "—"}
+              By: {r.donation.createdBy?.name || "—"}
             </small>
           </>
         ),
@@ -35,12 +36,17 @@ export default function DonationRecordsTable({ records, loading, onRowClick }) {
         key: "name",
         header: "Name",
         sortValue: (r) => devoteeName(r.devotee),
-        render: (_, r) => <strong>{devoteeName(r.devotee)}</strong>,
+        render: (_, r) => <><strong>{devoteeName(r.devotee)}</strong><small className="d-block text-muted">{formatDateTime(r.createdAtMs)}</small></>,
       },
       {
         key: "gender",
         header: "Gender",
         render: (_, r) => r.devotee.gender || "—",
+      },
+      {
+        key: "dob",
+        header: "DOB",
+        render: (_, r) => formatDate(r.devotee.dob),
       },
       {
         key: "state",
@@ -110,6 +116,7 @@ export default function DonationRecordsTable({ records, loading, onRowClick }) {
       rowKey="rowId"
       onRowClick={onRowClick}
       pageSize={10}
+      sortable={false}
       emptyTitle="No donation records found"
       emptyDescription="Try changing your filters or register a donation."
     />

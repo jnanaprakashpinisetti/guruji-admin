@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Button, DataTable, Input, Modal, PageContainer, PageHeader, StatCard } from "../../components/componentRegistry";
+import { Accordion, Button, DataTable, Input, Modal, PageContainer, PageHeader, Select, StatCard } from "../../components/componentRegistry";
 import { subscribeToDevotees, devoteeName } from "../../services/devotees/devoteeService";
 import DevoteeInfoModal from "../Devotees/components/DevoteeInfoModal";
-import "./Annadana.scss";
+
 
 const keyOf=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-const dateText=k=>{const d=new Date(`${k}T00:00:00`);return d.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"});};
+const dateText=k=>{const d=new Date(`${k}T00:00:00`);return `${String(d.getDate()).padStart(2,"0")}-${String(d.getMonth()+1).padStart(2,"0")}-${d.getFullYear()}`;};
 function getDayRows(devotees,key){
  const morning=[],evening=[];
  devotees.forEach(person=>{
@@ -20,9 +20,10 @@ function getDayRows(devotees,key){
 }
 export default function AnnadanaPage(){
  const [devotees,setDevotees]=useState([]);const [loading,setLoading]=useState(true);const [filter,setFilter]=useState("");const [search,setSearch]=useState("");const [selectedDay,setSelectedDay]=useState(null);const [selectedPerson,setSelectedPerson]=useState(null);
+ const now=new Date();const [year,setYear]=useState(String(now.getFullYear()));const [month,setMonth]=useState(now.getMonth());
  useEffect(()=>subscribeToDevotees(data=>{setDevotees(data);setLoading(false);},()=>setLoading(false)),[]);
- const days=useMemo(()=>Array.from({length:31},(_,i)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);const key=keyOf(d);const result=getDayRows(devotees,key);return {key,date:d,...result,total:result.morningPlates+result.eveningPlates};}),[devotees]);
- const filtered=days.filter(row=>(!filter||row.key===filter)&&(!search||row.key.includes(search)||dateText(row.key).toLowerCase().includes(search.toLowerCase())));
+ const days=useMemo(()=>Array.from({length:365},(_,i)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);const key=keyOf(d);const result=getDayRows(devotees,key);return {key,date:d,...result,total:result.morningPlates+result.eveningPlates};}),[devotees]);
+ const filtered=days.filter(row=>new Date(`${row.key}T00:00:00`).getFullYear()===Number(year)&&new Date(`${row.key}T00:00:00`).getMonth()===month&&(!filter||row.key===filter)&&(!search||row.key.includes(search)||dateText(row.key).toLowerCase().includes(search.toLowerCase())));
  const today=days[0];const grand=days.reduce((n,r)=>n+r.total,0);
  const columns=[
   {key:"serial",header:"S.No",sort:false,render:(_,r,i)=>i+1},
@@ -33,14 +34,18 @@ export default function AnnadanaPage(){
  ];
  const people=[...(selectedDay?.morning||[]).map(x=>({...x,session:"Morning"})),...(selectedDay?.evening||[]).map(x=>({...x,session:"Evening"}))];
  return <PageContainer className="annadana-page"><PageHeader title="Annadhana" subtitle="Daily meal plate estimates based on Darshana visits and registered staying devotees."/>
-  <div className="annadana-stats"><StatCard label="Today's Morning Plates" value={today?.morningPlates||0} icon={<i className="bi bi-sunrise"/>}/><StatCard label="Today's Evening Plates" value={today?.eveningPlates||0} icon={<i className="bi bi-moon-stars"/>}/><StatCard label="Today's Total Plates" value={today?.total||0} icon={<i className="bi bi-cup-hot"/>}/><StatCard label="Grand Total (31 days)" value={grand} icon={<i className="bi bi-graph-up"/>}/></div>
-  <div className="annadana-filterbar"><Input type="date" value={filter} onChange={e=>setFilter(e.target.value)} max={keyOf(new Date())}/><Input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search date..."/><Button variant="secondary" onClick={()=>{setFilter("");setSearch("");}}>Reset</Button></div>
+  <div className="annadana-stats"><StatCard label="Today's Morning Plates" value={today?.morningPlates||0} icon={<i className="bi bi-sunrise"/>}/><StatCard label="Today's Evening Plates" value={today?.eveningPlates||0} icon={<i className="bi bi-moon-stars"/>}/><StatCard label="Today's Total Plates" value={today?.total||0} icon={<i className="bi bi-cup-hot"/>}/><StatCard label="Grand Total (Last 365 days)" value={grand} icon={<i className="bi bi-graph-up"/>}/></div>
+  <Accordion items={[{key:"annadana-period",title:"Annadhana Year & Month",content:<div className="devotee-period-filter">
+    <Select value={year} onChange={e=>setYear(e.target.value)} options={[...new Set([String(now.getFullYear()),...days.map(row=>String(new Date(`${row.key}T00:00:00`).getFullYear()))])].sort((a,b)=>Number(b)-Number(a))}/>
+    <div className="devotee-month-tabs">{Array.from({length:12},(_,i)=>({i,label:new Date(2020,i,1).toLocaleString("en-IN",{month:"short"}),count:days.filter(row=>new Date(`${row.key}T00:00:00`).getFullYear()===Number(year)&&new Date(`${row.key}T00:00:00`).getMonth()===i).reduce((n,row)=>n+row.total,0)})).map(item=><button type="button" key={item.i} className={month===item.i?"is-active":""} onClick={()=>setMonth(item.i)}><span>{item.label}</span><strong>{item.count}</strong></button>)}</div>
+  </div>}]}/>
+  <div className="annadana-filterbar"><Input type="date" value={filter} onChange={e=>setFilter(e.target.value)} max={keyOf(new Date())}/><Input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search date..."/><Button variant="secondary" className={`admin-reset-button ${filter||search||year!==String(now.getFullYear())||month!==now.getMonth()?"is-filtered":""}`} onClick={()=>{setFilter("");setSearch("");setYear(String(now.getFullYear()));setMonth(now.getMonth());}}>Reset</Button></div>
   <div className="devotees-result-count">{filtered.length} day(s)</div>
-  <DataTable columns={columns} data={filtered} loading={loading} rowKey="key" onRowClick={setSelectedDay} pageSize={10} emptyTitle="No Annadhana data" emptyDescription="No daily records match your filters."/>
+  <DataTable columns={columns} data={filtered} loading={loading} rowKey="key" onRowClick={setSelectedDay} sortable={false} pageSize={10} emptyTitle="No Annadhana data" emptyDescription="No daily records match your filters."/>
   <Modal open={Boolean(selectedDay)} onClose={()=>setSelectedDay(null)} title={`Annadhana Devotees · ${selectedDay?dateText(selectedDay.key):""}`} size="lg" className="admin-modal-white">
    <div className="annadana-person-list">{people.map((item,index)=><button type="button" key={`${item.person.id}-${item.session}-${index}`} className="annadana-person-card" onClick={()=>setSelectedPerson(item.person)}><strong>{item.person.devoteeId}</strong><span>{item.count} person(s) · {item.session}</span><small>{devoteeName(item.person)}</small></button>)}</div>
    {!people.length&&<p className="text-muted">No devotee IDs recorded for this day.</p>}
   </Modal>
-  <DevoteeInfoModal devotee={selectedPerson} open={Boolean(selectedPerson)} onClose={()=>setSelectedPerson(null)}/>
+  <DevoteeInfoModal devotee={selectedPerson} open={Boolean(selectedPerson)} initialTab="basic" hideDonations onClose={()=>setSelectedPerson(null)}/>
  </PageContainer>;
 }

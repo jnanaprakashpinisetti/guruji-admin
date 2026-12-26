@@ -1,10 +1,11 @@
+import { formatDate } from "../../../utils/dateFormat";
 import React, { useMemo } from "react";
 import { DataTable } from "../../../components/componentRegistry";
 
 export default function LuckyDrawHistoryTable({ rows, onRowClick }) {
   const columns = useMemo(() => [
     { key: "createdAt", header: "Date", sortValue: (row) => row.createdAt || 0,
-      render: (_, row) => new Date(row.createdAt || 0).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) },
+      render: (_, row) => formatDate(row.createdAt) },
     { key: "day", header: "Day", sortValue: (row) => new Date(row.createdAt || 0).getDay(),
       render: (_, row) => new Date(row.createdAt || 0).toLocaleDateString("en-US", { weekday: "long" }) },
     { key: "batches", header: "Batches", sortValue: (row) => Object.keys(row.batches || {}).length,

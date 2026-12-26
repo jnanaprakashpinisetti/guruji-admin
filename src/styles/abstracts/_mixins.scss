@@ -29,3 +29,19 @@
     border-radius: 8px;
     padding: $padding;
 }
+
+@mixin text-style($size: $font-size-base, $weight: 400, $color: $text) {
+    font-family: $font-family-base;
+    font-size: $size;
+    font-weight: $weight;
+    color: $color;
+}
+@mixin field-surface($background: $surface-alt, $foreground: $text, $outline: $border) {
+    background: $background;
+    color: $foreground;
+    border: 1px solid $outline;
+}
+@mixin reset-interaction {
+    transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease;
+    &:hover { transform: translateY(-1px); }
+}

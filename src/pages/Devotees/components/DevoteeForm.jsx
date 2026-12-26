@@ -5,6 +5,7 @@ import {
   FormField,
   Input,
   Select,
+  PhotoCapture,
 } from "../../../components/componentRegistry";
 import { INDIA_STATES, getDistrictsByState } from "../../../data/locations";
 
@@ -16,6 +17,7 @@ const blank = {
   whatsapp: "",
   sameAsMobile: true,
   email: "",
+  darshana: "Sarva Darshana",
   dob: "",
   noOfPersons: "1",
   gender: "",
@@ -44,41 +46,39 @@ export default function DevoteeForm({
         initial.mobileNumber) === (initial.cell || initial.mobileNumber),
   });
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const districts = useMemo(
     () => getDistrictsByState(values.state),
     [values.state]
   );
-  const set = (key, value) => setValues((old) => ({ ...old, [key]: value }));
+  const set = (key, value) => {
+    setValues((old) => ({ ...old, [key]: value }));
+    setFieldErrors((old) => { const next = { ...old }; delete next[key]; return next; });
+  };
   const today = new Date().toISOString().slice(0, 10);
   const minDobDate = new Date();
   minDobDate.setFullYear(minDobDate.getFullYear() - 90);
   const submit = async (event) => {
     event.preventDefault();
     setError("");
-    if (
-      !values.firstName.trim() ||
-      !/^[6-9]\d{9}$/.test(values.cell) ||
-      !values.city.trim()
-    ) {
-      setError(
-        "Enter First Name, a valid 10-digit mobile number and City / Place."
-      );
-      return;
-    }
-    if (
-      values.dob &&
-      (values.dob < minDobDate.toISOString().slice(0, 10) || values.dob > today)
-    ) {
-      setError("Date of birth must be within the last 90 years.");
-      return;
-    }
+    const nextErrors = {};
+    if (!values.firstName.trim()) nextErrors.firstName = "First name is required.";
+    if (!/^[6-9]\d{9}$/.test(values.cell || "")) nextErrors.cell = "Enter a valid 10-digit mobile number.";
+    if (!values.city.trim()) nextErrors.city = "City / Place is required.";
+    if (values.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) nextErrors.email = "Enter a valid email address.";
+    if (values.dob && (values.dob < minDobDate.toISOString().slice(0,10) || values.dob > today)) nextErrors.dob = "Date of birth must be within the last 90 years.";
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
     try {
       await onSubmit({
         ...values,
         whatsapp: values.sameAsMobile ? values.cell : values.whatsapp,
       });
     } catch (e) {
-      setError(e.message || "Unable to save devotee.");
+      const message = e.message || "Unable to save devotee.";
+      if (/mobile/i.test(message)) setFieldErrors((old) => ({ ...old, cell: message }));
+      else if (/email/i.test(message)) setFieldErrors((old) => ({ ...old, email: message }));
+      else setError(message);
     }
   };
   return (
@@ -87,7 +87,7 @@ export default function DevoteeForm({
         <h3>Personal Information</h3>
         <div className="devotee-form__grid">
           {/* <FormField label="Title"><Select value={values.title} onChange={(e) => set("title", e.target.value)} placeholder="Select" options={["Mr.", "Mrs.", "Ms.", "Kum.", "Dr."]} /></FormField> */}
-          <FormField label="First Name" required>
+          <FormField label="First Name" required error={fieldErrors.firstName}>
             <Input
               value={values.firstName}
               onChange={(e) => set("firstName", e.target.value)}
@@ -109,7 +109,7 @@ export default function DevoteeForm({
               options={["Male", "Female", "Other"]}
             />
           </FormField>
-          <FormField label="Date of Birth">
+          <FormField label="Date of Birth" error={fieldErrors.dob}>
             <Input
               type="date"
               min={minDobDate.toISOString().slice(0, 10)}
@@ -136,13 +136,16 @@ export default function DevoteeForm({
               label="Same as mobile number"
             />
           </FormField>
-          <FormField label="Email">
+          <FormField label="Email" error={fieldErrors.email}>
             <Input
               type="email"
               value={values.email}
               onChange={(e) => set("email", e.target.value)}
               placeholder="Email address"
             />
+          </FormField>
+          <FormField label="Darshana">
+            <Select value={values.darshana} onChange={(e) => set("darshana", e.target.value)} options={["Sarva Darshana","Special Darshana","VIP Darshana","Mouna Darshana"]}/>
           </FormField>
           <FormField label="No. of Persons">
             <Input
@@ -167,7 +170,7 @@ export default function DevoteeForm({
                 set("district", "");
               }}
               placeholder="Select state"
-              options={INDIA_STATES}
+              options={INDIA_STATES} searchable
             />
           </FormField>
           <FormField label="District">
@@ -175,7 +178,7 @@ export default function DevoteeForm({
               value={values.district}
               onChange={(e) => set("district", e.target.value)}
               placeholder="Select district"
-              options={districts}
+              options={districts} searchable
             />
           </FormField>
           <FormField label="Mandal">
@@ -185,7 +188,7 @@ export default function DevoteeForm({
               placeholder="Mandal"
             />
           </FormField>
-          <FormField label="City / Place" required>
+          <FormField label="City / Place" required error={fieldErrors.city}>
             <Input
               value={values.city}
               onChange={(e) => set("city", e.target.value)}
@@ -196,21 +199,7 @@ export default function DevoteeForm({
             label="Photo (optional, max 75 KB)"
             hint="Optional image. TODO: Make upload required after Firebase Storage is enabled."
           >
-            <div className="devotee-photo-input">
-              <Input
-                type="file"
-                accept="image/*"
-                onChange={(e) => set("photoFile", e.target.files?.[0] || null)}
-              />
-              <Input
-                type="file"
-                accept="image/*"
-                capture="user"
-                aria-label="Take live photo"
-                onChange={(e) => set("photoFile", e.target.files?.[0] || null)}
-              />
-            </div>
-            {values.photoFile && <small>{values.photoFile.name}</small>}
+            <PhotoCapture value={values.photoFile} onChange={(file) => set("photoFile", file)} label="Upload Photo" />
           </FormField>
         </div>
       </div>

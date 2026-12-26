@@ -32,3 +32,20 @@ $mobile-breakpoint:991px !default;
 $desktop-breakpoint:992px !default;
 $shadow-sm:0 2px 8px rgba(0, 0, 0, .18) !default;
 $shadow-md:0 8px 24px rgba(0, 0, 0, .28) !default;
+
+// Semantic aliases used by reusable components and feature modules.
+$color-background: $bg !default;
+$color-surface: $surface !default;
+$color-surface-raised: $surface-alt !default;
+$color-border: $border !default;
+$color-text: $text !default;
+$color-text-muted: $text-muted !default;
+$color-primary: $primary !default;
+$color-danger: $danger !default;
+$color-success: $success !default;
+$font-family-base: $font-family !default;
+$font-size-small: 12px !default;
+$font-size-medium: 14px !default;
+$font-size-large: 18px !default;
+$breakpoint-mobile: 991px !default;
+$breakpoint-desktop: 992px !default;
