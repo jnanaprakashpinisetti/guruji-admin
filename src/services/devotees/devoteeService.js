@@ -206,6 +206,19 @@ export async function addDonation(devotee, values, currentUser) {
   await update(ref(db()), updates);
   return donation;
 }
+export async function updateDonation80G(devotee, donation, pan, currentUser) {
+  if (!currentUser?.uid) throw new Error("Your session could not be verified. Please sign in again.");
+  const normalizedPan = String(pan || "").toUpperCase();
+  if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(normalizedPan)) throw new Error("Enter a valid PAN number.");
+  if (!devotee?.id || !donation?.id) throw new Error("Donation details are missing.");
+  const updates = {
+    [`${DEVOTEES_PATH}/${devotee.id}/donations/${donation.id}/eightyG`]: true,
+    [`${DEVOTEES_PATH}/${devotee.id}/updatedAtMs`]: Date.now(),
+    [`${DEVOTEES_PATH}/${devotee.id}/DevoteesPrivate/${donation.id}/pan`]: normalizedPan,
+  };
+  await update(ref(db()), updates);
+  return { ...donation, eightyG: true };
+}
 export async function addDarshana(devotee, values, currentUser) {
   if (!values.darshanaType || !Number.isInteger(Number(values.persons)) || Number(values.persons) < 1 || Number(values.persons) > 20) throw new Error("Select Darshana type and enter 1–20 persons.");
   if (values.staying) { const from = new Date(`${values.from}T00:00:00`); const to = new Date(`${values.to}T00:00:00`); const today = new Date(); const todayKey = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`; if (values.from !== todayKey || !values.to || Number.isNaN(to.getTime()) || to < from || (to - from) / 86400000 > 7) throw new Error("Staying must start today and end within 7 days."); }

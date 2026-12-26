@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 import { Avatar, DataTable } from "../../../components/componentRegistry";
 import { devoteeName } from "../../../services/devotees/devoteeService";
 import { formatDate, formatDateTime } from "../../../utils/dateFormat";
-const types = { "One Time": "primary", Monthly: "success", Yearly: "warning" };
+const types = { "One Time": "primary", Monthly: "info", Yearly: "warning" };
 export default function DonationRecordsTable({ records, loading, onRowClick }) {
   const columns = useMemo(
     () => [
@@ -79,6 +79,7 @@ export default function DonationRecordsTable({ records, loading, onRowClick }) {
             }`}
           >
             {r.donation.donationType || "One Time"}
+            {r.donation.reminderDate && <small className="d-block mt-1 text-muted">{formatDate(r.donation.reminderDate)}</small>}
           </span>
         ),
       },

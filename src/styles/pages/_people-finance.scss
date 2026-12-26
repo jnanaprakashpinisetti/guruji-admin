@@ -313,7 +313,7 @@
     background: rgba(92, 150, 205, .08)
 }
 
-@media (max-width: 991px) {
+@include responsive(mobile) {
 
     .devotees-filter-panel,
     .donations-filterbar {
@@ -325,7 +325,7 @@
     }
 }
 
-@media (max-width: 991px) {
+@include responsive(mobile) {
     .devotees-addbar {
         margin: 1rem auto 1.4rem;
         flex-wrap: wrap
@@ -463,15 +463,13 @@
 }
 
 .devotee-wish-template__guruji {
-    width: 110px;
-    height: 110px;
+    width: 150px;
+    height: 180px;
     margin: 0 auto 12px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    background: linear-gradient(135deg, #dce7ef, #b6c8d8);
-    color: #536579;
-    font-size: 48px;
+    display: block;
+    object-fit: contain;
+    object-position: center bottom;
+    background: transparent;
 }
 
 .devotee-wish-template__eyebrow {
@@ -567,7 +565,7 @@
     background: #293c5c;
 }
 
-@media(max-width:991px) {
+@include responsive(mobile) {
     .devotee-period-filter {
         grid-template-columns: 1fr
     }
@@ -657,7 +655,7 @@
     margin-top: 18px;
 }
 
-@media (max-width: 991px) {
+@include responsive(mobile) {
     .donations-page .devotee-inline-form .devotee-form__grid {
         grid-template-columns: 1fr
     }
@@ -707,7 +705,7 @@
     color: #64748b
 }
 
-@media (max-width: 991px) {
+@include responsive(mobile) {
     .annadana-stats {
         grid-template-columns: repeat(2, minmax(0, 1fr))
     }
@@ -751,7 +749,7 @@
     border-color: var(--admin-accent)
 }
 
-@media (max-width: 991px) {
+@include responsive(mobile) {
     .staying-count-cards {
         grid-template-columns: repeat(7, 150px)
     }
@@ -774,7 +772,7 @@
     margin: 16px 0
 }
 
-@media(max-width:991px) {
+@include responsive(mobile) {
     .darshana-stat-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr))
     }

@@ -1,3 +1,4 @@
+@use "../abstracts/mixins" as *;
 @use "../abstracts/variables"as *;
 
 .admin-modal-backdrop {
@@ -206,11 +207,11 @@
   border-color: #d9e0e8;
 }
 .admin-modal-white .devotee-form__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 18px; }
-@media (max-width: 991px) { .admin-modal-white .devotee-form__grid { grid-template-columns: 1fr; } }
+@include responsive(mobile) { .admin-modal-white .devotee-form__grid { grid-template-columns: 1fr; } }
 .admin-modal-white .devotee-form__actions,
 .admin-modal-white .d-flex.justify-content-end { flex-wrap: wrap; }
 .admin-modal-white .admin-modal__body { padding: 22px 26px; }
-@media (max-width: 991px) {
+@include responsive(mobile) {
   .admin-modal-white .admin-modal__body { padding: 16px; }
 }
 

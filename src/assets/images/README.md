@@ -1,5 +1,5 @@
 # Guruji image asset
 
-The uploaded source ZIP did not contain the Guruji photo. Place the supplied image here as
-`guruji-photo.jpg` when it is provided. The app's image compression helper can compress it
-to a maximum of 200 KB before it is committed to the asset folder.
+`guruji-photo.png` is the supplied transparent Guruji portrait used by the Wishes page.
+It is an optimized PNG (1024 × 1024) under 200 KB. The source portrait was already
+background-transparent; transparency has been retained.

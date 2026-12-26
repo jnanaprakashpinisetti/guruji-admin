@@ -1,3 +1,4 @@
+import gurujiPhoto from "../../../assets/images/guruji-photo.png";
 import React, { useMemo, useState } from "react";
 import { Button, FormField, SuccessModal } from "../../../components/componentRegistry";
 import { addDevoteeWish, devoteeName } from "../../../services/devotees/devoteeService";
@@ -22,7 +23,7 @@ export default function Wishes({ devotee, onChanged }) {
     const safeDob = escapeHtml(formatDate(devotee.dob));
     const safeMessage = escapeHtml(latest);
     const devoteePhoto = escapeHtml(devotee.photoUrl || "");
-    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${fileName}</title><style>body{font-family:Arial,sans-serif;background:#fff;color:#263445;padding:40px;text-align:center}.card{max-width:700px;margin:auto;border:2px solid #d9ad35;border-radius:20px;padding:36px}.guruji{width:150px;height:150px;border-radius:50%;background:linear-gradient(135deg,#e6edf4,#c5d2df);display:grid;place-items:center;margin:20px auto;font-size:64px;color:#536579}.devotee-photo{width:96px;height:96px;object-fit:cover;border-radius:50%;border:3px solid #d9ad35}.person{font-size:24px;font-weight:bold}.message{font-size:20px;line-height:1.6;margin-top:24px}</style></head><body><div class="card"><h1>Guruji's Blessings</h1><div class="guruji">🙏</div>${devoteePhoto?`<img class="devotee-photo" src="${devoteePhoto}" alt="Devotee photo">`:""}<div class="person">${safeName}</div><p>${safeCity}</p><p>${safeDob}</p><div class="message">${safeMessage}</div></div></body></html>`;
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${fileName}</title><style>body{font-family:Arial,sans-serif;background:#fff;color:#263445;padding:40px;text-align:center}.card{max-width:700px;margin:auto;border:2px solid #d9ad35;border-radius:20px;padding:36px}.guruji{width:150px;height:150px;object-fit:contain;display:block;margin:20px auto}.devotee-photo{width:96px;height:96px;object-fit:cover;border-radius:50%;border:3px solid #d9ad35}.person{font-size:24px;font-weight:bold}.message{font-size:20px;line-height:1.6;margin-top:24px}</style></head><body><div class="card"><h1>Guruji's Blessings</h1><img class="guruji" src="${gurujiPhoto}" alt="Guruji">${devoteePhoto?`<img class="devotee-photo" src="${devoteePhoto}" alt="Devotee photo">`:""}<div class="person">${safeName}</div><p>${safeCity}</p><p>${safeDob}</p><div class="message">${safeMessage}</div></div></body></html>`;
     const file = new File([html], `${fileName}.html`, { type: "text/html" });
     try {
       if (navigator.share && navigator.canShare?.({ files: [file] })) await navigator.share({ title: "Guruji's Blessings", files: [file] });
@@ -44,7 +45,7 @@ export default function Wishes({ devotee, onChanged }) {
         <Button size="sm" onClick={share}><i className="bi bi-share me-1"/>Share HTML</Button>
         <Button size="sm" variant="secondary" onClick={()=>{const previousTitle=document.title;document.title=fileName;window.print();document.title=previousTitle;}}><i className="bi bi-file-earmark-pdf me-1"/>Save PDF</Button>
       </div>
-      <div className="devotee-wish-template__guruji" aria-label="Guruji placeholder"><i className="bi bi-flower1"/></div>
+      <img className="devotee-wish-template__guruji" src={gurujiPhoto} alt="Guruji" />
       <p className="devotee-wish-template__eyebrow">With divine blessings</p>
       <h2>Guruji's Blessings</h2>
       {devotee.photoUrl && <img className="devotee-wish-template__devotee-photo" src={devotee.photoUrl} alt={`${devoteeName(devotee)} profile`} />}

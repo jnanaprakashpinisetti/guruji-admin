@@ -1,3 +1,4 @@
+@use "../abstracts/mixins" as *;
 @use "../abstracts/variables"as *;
 @use "../abstracts/functions"as *;
 
@@ -101,7 +102,7 @@ small,
     font-weight: 500
 }
 
-@media(max-width:991px) {
+@include responsive(mobile) {
     .page-title {
         font-size: rem(20)
     }
