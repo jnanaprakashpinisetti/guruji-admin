@@ -18,17 +18,11 @@ import ReportsPage from "../pages/Reports/ReportsPage";
 import LoginTrackerPage from "../pages/LoginTracker/LoginTrackerPage";
 import EmployeesPage from "../pages/Employees/EmployeesPage";
 import ExistingPage from "../pages/Existing/ExistingPage";
-import SalariesPage from "../pages/Salaries/SalariesPage";
-import LeavePage from "../pages/Leave/LeavePage";
-import AttendancePage from "../pages/Attendance/AttendancePage";
 import VolunteersPage from "../pages/Volunteers/VolunteersPage";
 import DevoteesPage from "../pages/Devotees/DevoteesPage";
 import VipDevoteesPage from "../pages/VipDevotees/VipDevoteesPage";
 import StayingPage from "../pages/Staying/StayingPage";
-import SarvaDarshanamPage from "../pages/SarvaDarshanam/SarvaDarshanamPage";
-import SpecialDarshanamPage from "../pages/SpecialDarshanam/SpecialDarshanamPage";
-import VipDarshanamPage from "../pages/VipDarshanam/VipDarshanamPage";
-import MounaDarshanamPage from "../pages/MounaDarshanam/MounaDarshanamPage";
+import DarshanaPage from "../pages/Darshana/DarshanaPage";
 import LuckyDrawPage from "../pages/LuckyDraw/LuckyDraw";
 import EventsPage from "../pages/Events/EventsPage";
 import OldEventsPage from "../pages/OldEvents/OldEventsPage";
@@ -76,17 +70,11 @@ function AppRouteContent() {
             <Route path="/login-tracker" element={<LoginTrackerPage />} />
             <Route path="/staff/employees" element={<EmployeesPage />} />
             <Route path="/staff/existing" element={<ExistingPage />} />
-            <Route path="/staff/salaries" element={<SalariesPage />} />
-            <Route path="/staff/leave" element={<LeavePage />} />
-            <Route path="/staff/attendance" element={<AttendancePage />} />
             <Route path="/volunteers" element={<VolunteersPage />} />
             <Route path="/devotees" element={<DevoteesPage />} />
             <Route path="/devotees/vip" element={<VipDevoteesPage />} />
             <Route path="/staying" element={<StayingPage />} />
-            <Route path="/darshana/sarva" element={<SarvaDarshanamPage />} />
-            <Route path="/darshana/special" element={<SpecialDarshanamPage />} />
-            <Route path="/darshana/vip" element={<VipDarshanamPage />} />
-            <Route path="/darshana/mouna" element={<MounaDarshanamPage />} />
+            <Route path="/darshana" element={<DarshanaPage />} />
             <Route path="/darshana/lucky-draw" element={<LuckyDrawPage />} />
             <Route path="/events" element={<EventsPage />} />
             <Route path="/events/old" element={<OldEventsPage />} />

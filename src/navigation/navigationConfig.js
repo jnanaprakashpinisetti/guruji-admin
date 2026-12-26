@@ -38,9 +38,6 @@ export const NAVIGATION = [
     children: [
       { id: "employees", label: "Employees", path: "/staff/employees", icon: "bi-people", roles: MANAGEMENT_ROLES },
       { id: "existing", label: "Existing", path: "/staff/existing", icon: "bi-person-check", roles: STAFF_ROLES },
-      { id: "salaries", label: "Salaries", path: "/staff/salaries", icon: "bi-cash-stack", roles: MANAGEMENT_ROLES },
-      { id: "leave", label: "Leave", path: "/staff/leave", icon: "bi-calendar2-minus", roles: STAFF_ROLES },
-      { id: "attendance", label: "Attendance", path: "/staff/attendance", icon: "bi-calendar-check", roles: STAFF_ROLES },
     ],
   },
   {
@@ -63,10 +60,7 @@ export const NAVIGATION = [
     id: "darshana", label: "Darshana", icon: "bi-ticket-perforated",
     roles: MANAGEMENT_ROLES,
     children: [
-      { id: "sarva-darshanam", label: "Sarva Darshanam", path: "/darshana/sarva", icon: "bi-people", roles: MANAGEMENT_ROLES },
-      { id: "special-darshanam", label: "Special Darshanam", path: "/darshana/special", icon: "bi-ticket", roles: MANAGEMENT_ROLES },
-      { id: "vip-darshanam", label: "VIP Darshanam", path: "/darshana/vip", icon: "bi-star-fill", roles: MANAGEMENT_ROLES },
-      { id: "mouna-darshanam", label: "Mouna Darshanam", path: "/darshana/mouna", icon: "bi-moon-stars", roles: MANAGEMENT_ROLES },
+      { id: "darshana", label: "Darshana", path: "/darshana", icon: "bi-ticket-perforated", roles: MANAGEMENT_ROLES },
       { id: "lucky-draw", label: "Lucky Draw", path: "/darshana/lucky-draw", icon: "bi-ticket-perforated-fill", roles: MANAGEMENT_ROLES },
     ],
   },

@@ -1,5 +1,5 @@
-@use "../abstracts/variables"as *;
-@use "../abstracts/mixins"as *;
+@use "../abstracts/mixins" as *;
+@use "../abstracts/variables" as *;
 @use "sass:color";
 
 .admin-btn {
@@ -94,4 +94,17 @@
     &--block {
         width: 100%
     }
+}
+
+.admin-reset-button {
+  background: linear-gradient(135deg, #fce8e8, #f9caca) !important;
+  border-color: #e7a2a2 !important;
+  color: #8f2020 !important;
+  @include reset-interaction;
+}
+.admin-reset-button:hover { box-shadow: 0 4px 12px rgba(190,50,50,.22); }
+.admin-reset-button.is-filtered { animation: resetPulse 1.6s ease-in-out infinite; }
+@keyframes resetPulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(218,40,57,.18); }
+  50% { box-shadow: 0 0 0 5px rgba(218,40,57,.12); }
 }

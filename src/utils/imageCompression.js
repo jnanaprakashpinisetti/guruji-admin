@@ -19,6 +19,11 @@ export async function compressImageFile(file, maxBytes = 74 * 1024, maxDimension
     quality = Math.max(0.25, quality - 0.1);
     blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
   }
-  if (!blob || blob.size > maxBytes) throw new Error("Image could not be compressed below 75 KB. Please choose a smaller image.");
+  if (!blob || blob.size > maxBytes) throw new Error(`Image could not be compressed below ${Math.round(maxBytes / 1024)} KB. Please choose a smaller image.`);
   return new File([blob], `${Date.now()}.jpg`, { type: "image/jpeg" });
+}
+
+/** Compress the Guruji greeting image to a maximum of 200 KB. */
+export async function compressGurujiImageFile(file) {
+  return compressImageFile(file, 200 * 1024, 1400);
 }

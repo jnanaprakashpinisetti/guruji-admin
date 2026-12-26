@@ -1,3 +1,4 @@
+import { formatDateTime } from "../../utils/dateFormat";
 import React, { useCallback, useEffect, useState } from "react";
 import { PageContainer, PageHeader, DataTable, Alert, StatusBadge, Button } from "../../components/componentRegistry";
 import { listRecentLoginEvents } from "../../services/users/userManagementService";
@@ -14,7 +15,7 @@ export default function LoginTrackerPage() {
   }, []);
   useEffect(() => { load(); }, [load]);
   const columns = [
-    { key: "createdAt", header: "Date & time", render: (v) => v ? new Date(v).toLocaleString() : "—" },
+    { key: "createdAt", header: "Date & time", render: (v) => v ? formatDateTime(v) : "—" },
     { key: "uid", header: "User UID" },
     { key: "device", header: "Device" },
     { key: "browser", header: "Browser" },

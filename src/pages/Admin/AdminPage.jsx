@@ -27,7 +27,9 @@ import {
   StatusBadge,
   DataTable,
   Alert,
+  SuccessModal,
 } from "../../components/componentRegistry";
+import { formatDate, formatDateTime } from "../../utils/dateFormat";
 
 const ROLE_OPTIONS = Object.entries(ROLE_LABELS)
   .map(([value, label]) => ({ value, label }));
@@ -65,9 +67,12 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [successOpen, setSuccessOpen] = useState(false);
+  const [successMessage, setSuccessMessage] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(blankForm);
+  const [formErrors, setFormErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
@@ -127,10 +132,12 @@ export default function AdminPage() {
   const openCreate = () => {
     setEditing(null);
     setForm(blankForm);
+    setFormErrors({});
     setModalOpen(true);
   };
   const openEdit = (row) => {
     setEditing(row);
+    setFormErrors({});
     setForm({
       ...blankForm,
       displayName: row.displayName || "",
@@ -145,6 +152,15 @@ export default function AdminPage() {
   };
   const requestSaveUser = (event) => {
     event.preventDefault();
+    const errors = {};
+    if (!form.displayName.trim()) errors.displayName = "Full name is required.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) errors.email = "Enter a valid email address.";
+    if (!/^[a-z0-9._-]{3,30}$/.test(form.username)) errors.username = "Use 3–30 letters, numbers, dots, underscores or hyphens.";
+    if (!editing && String(form.password || "").length < 6) errors.password = "Password must contain at least 6 characters.";
+    if (form.role !== ROLES.SUPER_ADMIN && !form.superiorId.trim()) errors.superiorId = "Reporting superior is required.";
+    if ([ROLES.VOLUNTEER, ROLES.GUEST].includes(form.role) && !form.accessExpiresAt) errors.accessExpiresAt = "Expiry date is required for this role.";
+    setFormErrors(errors);
+    if (Object.keys(errors).length) return;
     setConfirmAction({ type: "save-user" });
   };
   const requestSavePermissions = () => setConfirmAction({ type: "save-permissions" });
@@ -212,6 +228,8 @@ export default function AdminPage() {
         setNotice(`Account created. User ID: ${created.staffId}`);
       }
       setModalOpen(false);
+      setSuccessMessage(editing ? "User profile updated successfully." : "User account created successfully.");
+      setSuccessOpen(true);
       await load();
     } catch (e) {
       setError(e.message || "Unable to save user.");
@@ -244,6 +262,8 @@ export default function AdminPage() {
       }));
       await writeUserAudit("ROLE_PERMISSIONS_UPDATED", roleId, { roleId, permissions: next });
       setNotice(`${ROLE_LABELS[roleId]} permissions updated.`);
+      setSuccessMessage(`${ROLE_LABELS[roleId]} permissions updated successfully.`);
+      setSuccessOpen(true);
     } catch (e) {
       setError(e.message || "Unable to save role permissions.");
     }
@@ -321,6 +341,8 @@ export default function AdminPage() {
       setDetailsUser((current) => ({ ...current, permissionOverrides: userPermissionOverrides }));
       setPermissionEditorOpen(false);
       setNotice("Individual permissions updated.");
+      setSuccessMessage("Individual permissions updated successfully.");
+      setSuccessOpen(true);
       await load();
     } catch (e) {
       setError(e.message || "Unable to update individual permissions.");
@@ -391,7 +413,7 @@ export default function AdminPage() {
       key: "accessExpiresAt",
       header: "Access expires",
       sortValue: (row) => row.accessExpiresAt || 0,
-      render: (v) => (v ? new Date(v).toLocaleDateString("en-GB") : "No expiry"),
+      render: (v) => (v ? formatDate(v) : "No expiry"),
     },
     {
       key: "actions",
@@ -575,7 +597,7 @@ export default function AdminPage() {
       >
         <form id="managed-user-form" onSubmit={requestSaveUser} className="row g-3">
           <div className="col-md-6">
-            <FormField label="Full name" required>
+            <FormField label="Full name" required error={formErrors.displayName}>
               <Input
                 value={form.displayName}
                 onChange={(e) =>
@@ -587,7 +609,7 @@ export default function AdminPage() {
             </FormField>
           </div>
           <div className="col-md-6">
-            <FormField label="Email address" required>
+            <FormField label="Email address" required error={formErrors.email}>
               <Input
                 type="email"
                 value={form.email}
@@ -602,6 +624,7 @@ export default function AdminPage() {
             <FormField
               label="Username"
               required
+              error={formErrors.username}
               hint="3–30 letters, numbers, dots, underscores or hyphens."
             >
               <Input
@@ -620,6 +643,7 @@ export default function AdminPage() {
               <FormField
                 label="Temporary password"
                 required
+                error={formErrors.password}
                 hint="At least 6 characters. Share securely and ask the user to change it."
               >
                 <Input
@@ -659,6 +683,7 @@ export default function AdminPage() {
             <FormField
               label="Superior ID / Reporting to"
               required={form.role !== ROLES.SUPER_ADMIN}
+              error={formErrors.superiorId}
               hint={form.role === ROLES.SUPER_ADMIN ? "Super Admin is the top-level role and has no superior." : "Enter an active supervisor's unique ID."}
             >
               <Input
@@ -674,6 +699,7 @@ export default function AdminPage() {
 <div className="col-md-6">
             <FormField
               label="Access expires"
+              error={formErrors.accessExpiresAt}
               hint={
                 [ROLES.VOLUNTEER, ROLES.GUEST].includes(form.role)
                   ? "Required for Volunteer and Guest accounts."
@@ -755,16 +781,16 @@ export default function AdminPage() {
             <dl className="row small mb-0">
               <dt className="col-5">Role</dt><dd className="col-7">{ROLE_LABELS[normalizeRoleId(detailsUser.role)] || detailsUser.role || "—"}</dd>
               <dt className="col-5">Status</dt><dd className="col-7">{detailsUser.status || "active"}</dd>
-              <dt className="col-5">Created</dt><dd className="col-7">{detailsUser.createdAt ? new Date(detailsUser.createdAt).toLocaleString("en-GB") : "—"}</dd>
-              <dt className="col-5">Expiry</dt><dd className="col-7">{detailsUser.accessExpiresAt ? new Date(detailsUser.accessExpiresAt).toLocaleDateString("en-GB") : "No expiry"}</dd>
-              <dt className="col-5">Last login</dt><dd className="col-7">{detailsUser.lastLoginAt ? new Date(detailsUser.lastLoginAt).toLocaleString("en-GB") : "Not recorded"}</dd>
+              <dt className="col-5">Created</dt><dd className="col-7">{detailsUser.createdAt ? formatDateTime(detailsUser.createdAt) : "—"}</dd>
+              <dt className="col-5">Expiry</dt><dd className="col-7">{detailsUser.accessExpiresAt ? formatDate(detailsUser.accessExpiresAt) : "No expiry"}</dd>
+              <dt className="col-5">Last login</dt><dd className="col-7">{detailsUser.lastLoginAt ? formatDateTime(detailsUser.lastLoginAt) : "Not recorded"}</dd>
               <dt className="col-5">Created by</dt><dd className="col-7">{detailsUser.createdBy || "—"}</dd>
               <dt className="col-5">Superior</dt><dd className="col-7">{detailsUser.superiorUid || "—"}</dd>
             </dl></div></div>
           <div className="col-md-6"><div className="admin-card p-3 h-100"><h4 className="h6">Personal information</h4>
-            <dl className="row small mb-0"><dt className="col-5">Mobile</dt><dd className="col-7">{detailsUser.mobile || detailsUser.phone || "—"}</dd><dt className="col-5">Address</dt><dd className="col-7">{detailsUser.address || "—"}</dd><dt className="col-5">Updated</dt><dd className="col-7">{detailsUser.updatedAt ? new Date(detailsUser.updatedAt).toLocaleString("en-GB") : "—"}</dd><dt className="col-5">Updated by</dt><dd className="col-7">{detailsUser.updatedBy || "—"}</dd></dl></div></div>
+            <dl className="row small mb-0"><dt className="col-5">Mobile</dt><dd className="col-7">{detailsUser.mobile || detailsUser.phone || "—"}</dd><dt className="col-5">Address</dt><dd className="col-7">{detailsUser.address || "—"}</dd><dt className="col-5">Updated</dt><dd className="col-7">{detailsUser.updatedAt ? formatDateTime(detailsUser.updatedAt) : "—"}</dd><dt className="col-5">Updated by</dt><dd className="col-7">{detailsUser.updatedBy || "—"}</dd></dl></div></div>
           <div className="col-12"><h4 className="h6">Activity history</h4>
-            {!canManageRoles && access.role !== ROLES.ADMIN ? <p className="small text-muted">You do not have permission to view activity history.</p> : historyLoading ? <p className="small text-muted">Loading history…</p> : history.length ? <ol className="admin-user-timeline">{history.map((item)=><li key={item.id}><strong>{String(item.action || "Activity").replaceAll("_"," ")}</strong><div className="small text-muted">{item.actorId || "Unknown actor"} · {item.createdAt ? new Date(item.createdAt).toLocaleString("en-GB") : "—"}</div><pre className="small text-muted text-wrap mb-0">{JSON.stringify(item.details || {}, null, 2)}</pre></li>)}</ol> : <p className="small text-muted">No audit events are recorded for this account yet.</p>}
+            {!canManageRoles && access.role !== ROLES.ADMIN ? <p className="small text-muted">You do not have permission to view activity history.</p> : historyLoading ? <p className="small text-muted">Loading history…</p> : history.length ? <ol className="admin-user-timeline">{history.map((item)=><li key={item.id}><strong>{String(item.action || "Activity").replaceAll("_"," ")}</strong><div className="small text-muted">{item.actorId || "Unknown actor"} · {item.createdAt ? formatDateTime(item.createdAt) : "—"}</div><pre className="small text-muted text-wrap mb-0">{JSON.stringify(item.details || {}, null, 2)}</pre></li>)}</ol> : <p className="small text-muted">No audit events are recorded for this account yet.</p>}
           </div>
           <div className="col-12 d-flex gap-2 flex-wrap">
             <Button variant="primary" onClick={()=>{setDetailsUser(null);openEdit(detailsUser);}}>Edit user</Button>
@@ -778,6 +804,7 @@ export default function AdminPage() {
         <p className="small text-muted">Allow grants a permission beyond the role template. Deny explicitly removes it. Super Admin always retains full access.</p>
         {PERMISSION_GROUPS.map((group) => <section className="mb-3" key={group.label}><h3 className="h6">{group.label}</h3><div className="row g-2">{group.permissions.map((permission) => <div className="col-12 col-md-6 col-xl-4 admin-permission-cell" key={permission}><div className="small fw-semibold text-break">{permission}</div><div className="d-flex gap-3 mt-2 small"><label className="text-success"><input type="checkbox" checked={userPermissionOverrides.allow.includes(permission)} onChange={(e)=>setUserPermissionOverrides((old)=>({allow:e.target.checked?[...new Set([...old.allow,permission])]:old.allow.filter((v)=>v!==permission),deny:old.deny.filter((v)=>v!==permission)}))}/> Allow</label><label className="text-danger"><input type="checkbox" checked={userPermissionOverrides.deny.includes(permission)} onChange={(e)=>setUserPermissionOverrides((old)=>({deny:e.target.checked?[...new Set([...old.deny,permission])]:old.deny.filter((v)=>v!==permission),allow:old.allow.filter((v)=>v!==permission)}))}/> Deny</label></div></div>)}</div></section>)}
       </Modal>
+      <SuccessModal open={successOpen} title="Saved Successfully" message={successMessage} onClose={()=>setSuccessOpen(false)}/>
       <Modal open={Boolean(confirmAction)} onClose={()=>setConfirmAction(null)} title={["save-user", "save-permissions", "discard-user"].includes(confirmAction?.type) ? "Confirm action" : "Confirm account action"} footer={<><Button variant="secondary" onClick={()=>setConfirmAction(null)}>Cancel</Button><Button variant={confirmAction?.type === "remove" ? "danger" : "primary"} loading={saving} onClick={performConfirmedAction}>Confirm</Button></>}>
         {confirmAction && (confirmAction.type === "save-user" ? <p>Confirm that you want to {editing ? "save changes to" : "create"} this user account?</p> : confirmAction.type === "save-permissions" ? <p>Confirm that you want to save these individual permission changes?</p> : confirmAction.type === "discard-user" ? <p>Discard the current form and lose unsaved changes?</p> : <p>Are you sure you want to {confirmAction.type === "remove" ? "remove" : confirmAction.type === "reset" ? "send a password reset email to" : String(confirmAction.row.status || "active").toLowerCase() === "active" ? "deactivate" : "activate"} <strong>{confirmAction.type === "reset" ? confirmAction.row.email : confirmAction.row.displayName || confirmAction.row.email}</strong>?</p>)}
       </Modal>

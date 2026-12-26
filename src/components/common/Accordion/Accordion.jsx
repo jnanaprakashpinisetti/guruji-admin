@@ -14,7 +14,7 @@ export default function Accordion({
         : [key]
     );
   return (
-    <div className="admin-accordion">
+    <div className="admin-accordion mt-2">
       {items.map((item) => (
         <section className="admin-accordion__item" key={item.key}>
           <h3 className="m-0">

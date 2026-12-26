@@ -1,9 +1,7 @@
 import React, { useMemo } from "react";
 import { Avatar, DataTable } from "../../../components/componentRegistry";
-import {
-  devoteeName,
-  getVisitCount,
-} from "../../../services/devotees/devoteeService";
+import { devoteeName, getVisitCount } from "../../../services/devotees/devoteeService";
+import { formatDate, formatDateTime } from "../../../utils/dateFormat";
 export default function DevoteeTable({ devotees, loading, onRowClick }) {
   const columns = useMemo(
     () => [
@@ -31,9 +29,10 @@ export default function DevoteeTable({ devotees, loading, onRowClick }) {
         key: "name",
         header: "Name",
         sortValue: (row) => devoteeName(row),
-        render: (_, row) => <strong>{devoteeName(row) || "—"}</strong>,
+        render: (_, row) => <><strong>{devoteeName(row) || "—"}</strong><small className="d-block text-muted">{formatDateTime(row.createdAtMs)}</small></>,
       },
       { key: "gender", header: "Gender" },
+      { key: "dob", header: "DOB", render: (value) => formatDate(value) },
       { key: "state", header: "State" },
       { key: "city", header: "City" },
       {
@@ -82,6 +81,7 @@ export default function DevoteeTable({ devotees, loading, onRowClick }) {
       onRowClick={onRowClick}
       rowKey="id"
       pageSize={10}
+      sortable={false}
       emptyTitle="No devotees found"
       emptyDescription="Add a devotee using their mobile number to get started."
     />

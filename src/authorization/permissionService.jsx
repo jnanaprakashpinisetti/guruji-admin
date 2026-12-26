@@ -5,7 +5,7 @@ const ROLE_MODULES = {
   [ROLES.SUPER_ADMIN]: MODULE_IDS,
   [ROLES.ADMIN]: MODULE_IDS,
   [ROLES.MANAGER]: MODULE_IDS.filter((id) => !["admin", "login-tracker", "website-management", "asset-disposal"].includes(id)),
-  [ROLES.EMPLOYEE]: ["dashboard", "existing", "leave", "attendance", "tasks", "qr-tools"],
+  [ROLES.EMPLOYEE]: ["dashboard", "existing", "tasks", "qr-tools"],
   [ROLES.VOLUNTEER]: ["dashboard", "volunteers-list", "tasks", "qr-tools"],
   [ROLES.GUEST]: ["dashboard"],
 };

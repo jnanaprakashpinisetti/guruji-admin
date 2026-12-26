@@ -9,6 +9,8 @@ import {
   RadioGroup,
   Select,
   Tabs,
+  PhotoCapture,
+  SuccessModal,
 } from "../../../components/componentRegistry";
 import {
   addDarshana,
@@ -16,6 +18,9 @@ import {
   addDevoteeWish,
   addDonation,
   addStay,
+  saveVolunteer,
+  addDakshina,
+  getAdminUserNames,
   readDevotee,
   devoteeName,
   getVisitCount,
@@ -27,6 +32,7 @@ import { usePermissions } from "../../../hooks/usePermissions";
 import { ROLES } from "../../../authorization/roles";
 import Wishes from "./Wishes";
 import { createDonationReceipt } from "../../components/DonationReceipt";
+import { formatDate, formatDateTime } from "../../../utils/dateFormat";
 
 const money = (n) =>
   new Intl.NumberFormat("en-IN", {
@@ -40,6 +46,7 @@ function DonationPanel({ devotee, onChanged }) {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [confirmation, setConfirmation] = useState(null);
   const [receiptPreview, setReceiptPreview] = useState("");
   const [v, setV] = useState({
@@ -58,8 +65,16 @@ function DonationPanel({ devotee, onChanged }) {
   );
   const save = async (e) => {
     e.preventDefault();
-    setBusy(true);
     setMessage("");
+    const nextErrors = {};
+    if (!Number.isInteger(Number(v.amount)) || Number(v.amount) < 10) nextErrors.amount = "Enter a valid donation amount (minimum ₹10).";
+    if (!v.paymentType) nextErrors.paymentType = "Select payment type.";
+    if (!v.donationFor) nextErrors.donationFor = "Select donation purpose.";
+    if (v.donationType !== "One Time" && !v.reminderDate) nextErrors.reminderDate = "Select the next reminder date.";
+    if (v.eightyG && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test((v.pan||"").toUpperCase())) nextErrors.pan = "Enter a valid PAN number.";
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
+    setBusy(true);
     try {
       const item = await addDonation(devotee, v, user);
       setV({
@@ -126,7 +141,7 @@ function DonationPanel({ devotee, onChanged }) {
             />
           </FormField>
           <div className="devotee-form__grid">
-            <FormField label="Donation Amount (₹)" required>
+            <FormField label="Donation Amount (₹)" required error={fieldErrors.amount}>
               <Input
                 type="number"
                 min="10"
@@ -135,7 +150,7 @@ function DonationPanel({ devotee, onChanged }) {
                 onChange={(e) => setV({ ...v, amount: e.target.value })}
               />
             </FormField>
-            <FormField label="Payment Type" required>
+            <FormField label="Payment Type" required error={fieldErrors.paymentType}>
               <Select
                 value={v.paymentType}
                 onChange={(e) => setV({ ...v, paymentType: e.target.value })}
@@ -143,7 +158,7 @@ function DonationPanel({ devotee, onChanged }) {
                 options={["Cash", "UPI", "Online", "Check", "Others"]}
               />
             </FormField>
-            <FormField label="Donation For" required>
+            <FormField label="Donation For" required error={fieldErrors.donationFor}>
               <Select
                 value={v.donationFor}
                 onChange={(e) => setV({ ...v, donationFor: e.target.value })}
@@ -157,7 +172,7 @@ function DonationPanel({ devotee, onChanged }) {
               />
             </FormField>
             {v.donationType !== "One Time" && (
-              <FormField label="Next reminder date" required>
+              <FormField label="Next reminder date" required error={fieldErrors.reminderDate}>
                 <Input
                   type="date"
                   value={v.reminderDate}
@@ -165,15 +180,8 @@ function DonationPanel({ devotee, onChanged }) {
                 />
               </FormField>
             )}
-            <FormField label="Receipt (optional, max 75 KB)">
-              <Input
-                type="file"
-                accept="image/*"
-                capture="environment"
-                onChange={(e) =>
-                  setV({ ...v, receiptFile: e.target.files?.[0] || null })
-                }
-              />
+            <FormField label="Receipt (optional)">
+              <PhotoCapture value={v.receiptFile} onChange={(file) => setV({ ...v, receiptFile: file })} label="Upload Receipt"/>
             </FormField>
           </div>
           <FormField label="Comments">
@@ -189,7 +197,7 @@ function DonationPanel({ devotee, onChanged }) {
             label="I would like to receive an 80G certificate"
           />
           {v.eightyG && (
-            <FormField label="PAN Card Number" required>
+            <FormField label="PAN Card Number" required error={fieldErrors.pan}>
               <Input
                 maxLength={10}
                 value={v.pan}
@@ -259,7 +267,7 @@ function DonationPanel({ devotee, onChanged }) {
             {donations.map((d) => (
               <tr key={d.id}>
                 <td>
-                  {new Date(d.createdAtMs).toLocaleDateString("en-IN")}
+                  {formatDate(d.createdAtMs)}
                   <small className="d-block text-muted">
                     By {d.createdBy?.name || "—"}
                   </small>
@@ -318,6 +326,8 @@ function StayingPanel({ devotee, onChanged }) {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [success, setSuccess] = useState("");
   const [v, setV] = useState({
     from: new Date().toISOString().slice(0, 10),
     to: "",
@@ -340,11 +350,18 @@ function StayingPanel({ devotee, onChanged }) {
     }));
   const save = async (e) => {
     e.preventDefault();
-    setBusy(true);
     setError("");
+    const errors = {};
+    if (!v.from) errors.from = "Select the arrival date.";
+    if (!v.to || v.to < v.from) errors.to = "Select a valid departure date.";
+    if (!Number.isInteger(Number(v.persons)) || Number(v.persons) < 1) errors.persons = "Enter at least one person.";
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) return;
+    setBusy(true);
     try {
       await addStay(devotee, v, user);
       setShow(false);
+      setSuccess("Staying record saved successfully.");
       onChanged();
     } catch (x) {
       setError(x.message);
@@ -366,7 +383,7 @@ function StayingPanel({ devotee, onChanged }) {
       {show && (
         <form className="devotee-inline-form" onSubmit={save}>
           <div className="devotee-form__grid">
-            <FormField label="No. of Persons" required>
+            <FormField label="No. of Persons" required error={fieldErrors.persons}>
               <Input
                 type="number"
                 min="1"
@@ -379,14 +396,14 @@ function StayingPanel({ devotee, onChanged }) {
                 }
               />
             </FormField>
-            <FormField label="From" required>
+            <FormField label="From" required error={fieldErrors.from}>
               <Input
                 type="date"
                 value={v.from}
                 onChange={(e) => setV({ ...v, from: e.target.value })}
               />
             </FormField>
-            <FormField label="To" required>
+            <FormField label="To" required error={fieldErrors.to}>
               <Input
                 type="date"
                 min={v.from}
@@ -524,12 +541,13 @@ function StayingPanel({ devotee, onChanged }) {
                     : "—"}
                 </td>
                 <td>{row.persons || 1}</td>
-                <td>{row.createdBy?.name || "—"}</td>
+                <td>{row.createdBy?.name || "—"}<small className="d-block text-muted">{formatDateTime(row.createdAtMs)}</small></td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      <SuccessModal open={Boolean(success)} title="Staying Saved" message={success} onClose={()=>setSuccess("")}/>
     </div>
   );
 }
@@ -539,6 +557,8 @@ function DarshanaPanel({ devotee, onChanged }) {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [success, setSuccess] = useState("");
   const [v, setV] = useState({
     darshanaType: "Sarva Darshana",
     persons: 1,
@@ -570,11 +590,18 @@ function DarshanaPanel({ devotee, onChanged }) {
     }));
   const save = async (e) => {
     e.preventDefault();
-    setBusy(true);
     setError("");
+    const errors = {};
+    if (!v.darshanaType) errors.darshanaType = "Select Darshana type.";
+    if (!Number.isInteger(Number(v.persons)) || Number(v.persons) < 1) errors.persons = "Enter at least one person.";
+    if (v.staying && !v.to) errors.to = "Select the departure date.";
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) return;
+    setBusy(true);
     try {
       await addDarshana(devotee, v, user);
       setShow(false);
+      setSuccess("Darshana record saved successfully.");
       onChanged();
     } catch (x) {
       setError(x.message);
@@ -598,7 +625,7 @@ function DarshanaPanel({ devotee, onChanged }) {
       {show && (
         <form className="devotee-inline-form" onSubmit={save}>
           <div className="devotee-form__grid">
-            <FormField label="Darshana Type">
+            <FormField label="Darshana Type" required error={fieldErrors.darshanaType}>
               <Select
                 value={v.darshanaType}
                 onChange={(e) => setV({ ...v, darshanaType: e.target.value })}
@@ -610,7 +637,7 @@ function DarshanaPanel({ devotee, onChanged }) {
                 ]}
               />
             </FormField>
-            <FormField label="No. of Persons">
+            <FormField label="No. of Persons" required error={fieldErrors.persons}>
               <Input
                 type="number"
                 min="1"
@@ -694,7 +721,7 @@ function DarshanaPanel({ devotee, onChanged }) {
               <FormField label="From">
                 <Input type="date" value={v.from} readOnly disabled />
               </FormField>
-              <FormField label="To (within 7 days)">
+              <FormField label="To (within 7 days)" required error={fieldErrors.to}>
                 <Input
                   type="date"
                   min={v.from}
@@ -745,9 +772,9 @@ function DarshanaPanel({ devotee, onChanged }) {
             {rows.map((r) => (
               <tr key={r.id}>
                 <td>
-                  {new Date(r.createdAtMs).toLocaleDateString("en-IN")}
+                  {formatDate(r.createdAtMs)}
                   <small className="d-block text-muted">
-                    By: {r.createdBy?.name || "—"}
+                    By: {r.createdBy?.name || "—"} · {formatDateTime(r.createdAtMs)}
                   </small>
                 </td>
                 <td>{r.darshanaType}</td>
@@ -764,9 +791,110 @@ function DarshanaPanel({ devotee, onChanged }) {
         <strong>Total Persons: {getVisits(devotee)}</strong>
         <strong>Total Visits: {getVisitCount(devotee)}</strong>
       </div>
+      <SuccessModal open={Boolean(success)} title="Darshana Saved" message={success} onClose={()=>setSuccess("")}/>
     </div>
   );
 }
+function VolunteerPanel({ devotee, onChanged }) {
+  const { user } = useAuth();
+  const { can } = usePermissions();
+  const [showVolunteer, setShowVolunteer] = useState(false);
+  const [showDakshina, setShowDakshina] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [success, setSuccess] = useState("");
+  const [people, setPeople] = useState([]);
+  const [volunteer, setVolunteer] = useState({
+    profession: devotee.volunteer?.profession || "",
+    otherProfession: devotee.volunteer?.otherProfession || "",
+    availability: devotee.volunteer?.availability || "Any time",
+    comments: devotee.volunteer?.comments || "",
+  });
+  const [dakshina, setDakshina] = useState({
+    date: new Date().toISOString().slice(0,10), for: "", type: "Money",
+    amount: "", through: "Cash", dressType: "", itemName: "", givenBy: "",
+    receiptFile: null, comments: "",
+  });
+  useEffect(() => { getAdminUserNames().then(setPeople).catch(() => setPeople([])); }, []);
+  const entries = Object.values(devotee.dakshina || {}).sort((a,b)=>(b.createdAtMs||0)-(a.createdAtMs||0));
+  const totalMoney = entries.reduce((sum,item)=>sum+Number(item.amount||0),0);
+  const itemCount = entries.filter(item=>item.type!=="Money").length;
+  const saveVolunteerProfile = async (event) => {
+    event.preventDefault(); setError("");
+    const errors = {};
+    if (!volunteer.profession) errors.profession = "Select a profession.";
+    if (volunteer.profession === "Others" && !volunteer.otherProfession.trim()) errors.otherProfession = "Enter the profession.";
+    if (!volunteer.availability) errors.availability = "Select availability.";
+    setFieldErrors(errors); if (Object.keys(errors).length) return;
+    setBusy(true);
+    try {
+      await saveVolunteer(devotee, volunteer, user);
+      setSuccess("Volunteer details saved successfully.");
+      setShowVolunteer(false); onChanged?.();
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  };
+  const saveDakshina = async (event) => {
+    event.preventDefault(); setError("");
+    const errors = {};
+    if (!dakshina.date) errors.date = "Select a date.";
+    if (!dakshina.for.trim()) errors.for = "Enter the purpose.";
+    if (!dakshina.type) errors.type = "Select Dakshina type.";
+    if (!dakshina.givenBy) errors.givenBy = "Select the user who gave it.";
+    if (dakshina.type === "Money" && (!dakshina.amount || Number(dakshina.amount) <= 0)) errors.amount = "Enter a valid amount.";
+    if (dakshina.type === "Money" && !dakshina.through) errors.through = "Select payment method.";
+    if (dakshina.type === "Dress" && !dakshina.dressType.trim()) errors.dressType = "Enter dress type.";
+    if (dakshina.type === "Gift" && !dakshina.itemName.trim()) errors.itemName = "Enter item name.";
+    setFieldErrors(errors); if (Object.keys(errors).length) return;
+    setBusy(true);
+    try {
+      await addDakshina(devotee, dakshina, user);
+      setDakshina({date:new Date().toISOString().slice(0,10),for:"",type:"Money",amount:"",through:"Cash",dressType:"",itemName:"",givenBy:"",receiptFile:null,comments:""});
+      setShowDakshina(false); setSuccess("Dakshina record saved successfully."); onChanged?.();
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  };
+  return <div className="devotee-tab-content">
+    <div className="d-flex justify-content-between align-items-center mb-3">
+      <div><strong>{devotee.volunteer ? "Registered Volunteer" : "Not registered as a volunteer"}</strong><small className="d-block text-muted">{devotee.volunteer?.profession || ""}</small></div>
+      {can("volunteers-list.create") && <Button onClick={()=>setShowVolunteer(v=>!v)}>{devotee.volunteer?"Edit Volunteer":"Volunteer"}</Button>}
+    </div>
+    {showVolunteer && <form className="devotee-inline-form" onSubmit={saveVolunteerProfile}>
+      <div className="devotee-form__grid">
+        <FormField label="Profession" required error={fieldErrors.profession}><Select searchable value={volunteer.profession} onChange={e=>setVolunteer({...volunteer,profession:e.target.value})} placeholder="Search profession" options={["Teacher","Doctor","Engineer","Student","Farmer","Business","Retired","Housewife","IT Professional","Others"]}/></FormField>
+        {volunteer.profession==="Others"&&<FormField label="Other Profession" required error={fieldErrors.otherProfession}><Input value={volunteer.otherProfession} onChange={e=>setVolunteer({...volunteer,otherProfession:e.target.value})}/></FormField>}
+        <FormField label="Availability" required error={fieldErrors.availability}><Select value={volunteer.availability} onChange={e=>setVolunteer({...volunteer,availability:e.target.value})} options={["Any time","Weekends","Holidays","Evenings"]}/></FormField>
+      </div>
+      <FormField label="Comments"><textarea className="admin-textarea" value={volunteer.comments} onChange={e=>setVolunteer({...volunteer,comments:e.target.value})}/></FormField>
+      <div className="d-flex justify-content-end"><Button type="submit" loading={busy}>Save Volunteer</Button></div>
+    </form>}
+    <div className="d-flex justify-content-between align-items-center mt-4 mb-3">
+      <div><strong>Dakshina & Contributions</strong><small className="d-block text-muted">Money and in-kind offerings</small></div>
+      {can("volunteers-list.create")&&<Button onClick={()=>setShowDakshina(v=>!v)}>Add Dakshina</Button>}
+    </div>
+    {showDakshina&&<form className="devotee-inline-form" onSubmit={saveDakshina}>
+      <div className="devotee-form__grid">
+        <FormField label="Date" required error={fieldErrors.date}><Input type="date" value={dakshina.date} onChange={e=>setDakshina({...dakshina,date:e.target.value})}/></FormField>
+        <FormField label="For" required error={fieldErrors.for}><Input value={dakshina.for} onChange={e=>setDakshina({...dakshina,for:e.target.value})} placeholder="Purpose / activity"/></FormField>
+        <FormField label="Dakshina" required error={fieldErrors.type}><Select value={dakshina.type} onChange={e=>setDakshina({...dakshina,type:e.target.value})} options={["Money","Dress","Gift"]}/></FormField>
+        {dakshina.type==="Money"&&<><FormField label="Amount (₹)" required error={fieldErrors.amount}><Input type="number" min="1" value={dakshina.amount} onChange={e=>setDakshina({...dakshina,amount:e.target.value})}/></FormField><FormField label="Through" required error={fieldErrors.through}><Select value={dakshina.through} onChange={e=>setDakshina({...dakshina,through:e.target.value})} options={["Cash","UPI","Bank Transfer","Cheque","Other"]}/></FormField></>}
+        {dakshina.type==="Dress"&&<FormField label="Dress Type" required error={fieldErrors.dressType}><Input value={dakshina.dressType} onChange={e=>setDakshina({...dakshina,dressType:e.target.value})}/></FormField>}
+        {dakshina.type==="Gift"&&<FormField label="Item Name" required error={fieldErrors.itemName}><Input value={dakshina.itemName} onChange={e=>setDakshina({...dakshina,itemName:e.target.value})}/></FormField>}
+        <FormField label="Given By" required error={fieldErrors.givenBy}><Select searchable value={dakshina.givenBy} onChange={e=>setDakshina({...dakshina,givenBy:e.target.value})} placeholder="Select user" options={people}/></FormField>
+        <FormField label="Receipt (optional)"><PhotoCapture value={dakshina.receiptFile} onChange={file=>setDakshina({...dakshina,receiptFile:file})} label="Upload Receipt"/></FormField>
+      </div>
+      <FormField label="Comments"><textarea className="admin-textarea" value={dakshina.comments} onChange={e=>setDakshina({...dakshina,comments:e.target.value})}/></FormField>
+      <div className="d-flex justify-content-end gap-2"><Button type="button" variant="secondary" onClick={()=>setShowDakshina(false)}>Cancel</Button><Button type="submit" loading={busy}>Save Dakshina</Button></div>
+    </form>}
+    {error&&<p className="admin-error">{error}</p>}
+    <div className="table-responsive mt-3"><table className="admin-table"><thead><tr><th>Date / User</th><th>For</th><th>Dakshina</th><th>Through</th><th>Given By</th><th>Receipt</th><th>Comments</th></tr></thead>
+      <tbody>{entries.map(item=><tr key={item.id}><td>{formatDate(item.date)}<small className="d-block text-muted">{item.createdBy?.name||"—"}</small></td><td>{item.for}</td><td>{item.type==="Money"?money(item.amount):item.type==="Dress"?item.dressType:item.itemName}</td><td>{item.through||"—"}</td><td>{people.find(person=>person.value===item.givenBy)?.label||item.givenBy||"—"}</td><td>{item.receipt?<a href={item.receipt} target="_blank" rel="noreferrer">View</a>:"—"}</td><td>{item.comments||"—"}</td></tr>)}</tbody></table></div>
+    <div className="devotee-admin-summary"><div><small>Total Amount</small><strong>{money(totalMoney)}</strong></div><div><small>Total Items</small><strong>{itemCount}</strong></div></div>
+    <SuccessModal open={Boolean(success)} title="Saved Successfully" message={success} onClose={()=>setSuccess("")}/>
+  </div>;
+}
+
 export default function DevoteeInfoModal({
   devotee: source,
   open,
@@ -774,6 +902,7 @@ export default function DevoteeInfoModal({
   initialTab = "basic",
   onChanged,
   onEdit,
+  hideDonations = false,
 }) {
   const { user } = useAuth();
   const { can } = usePermissions();
@@ -783,6 +912,7 @@ export default function DevoteeInfoModal({
   const [wish, setWish] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [commentSuccess, setCommentSuccess] = useState(false);
   useEffect(() => {
     setDevotee(source);
     setTab(initialTab);
@@ -801,6 +931,8 @@ export default function DevoteeInfoModal({
   const basic = (
     <div className="devotee-basic">
       <div className="devotee-profile">
+        {devotee.volunteer && <span className="devotee-profile__volunteer-badge">Volunteer</span>}
+        {Object.values(devotee.donations || {}).length > 0 && <span className="devotee-profile__donor-badge">Donor</span>}
         <Avatar src={devotee.photoUrl} name={devoteeName(devotee)} size={104} />
         <h3>{devoteeName(devotee)}</h3>
         <span>{devotee.devoteeId}</span>
@@ -817,9 +949,6 @@ export default function DevoteeInfoModal({
           <span className="badge bg-warning text-dark">
             {devotee.flags?.vip ? "VIP" : "Regular"}
           </span>
-          {Object.values(devotee.donations || {}).length > 0 && (
-            <span className="badge bg-success">Donor</span>
-          )}
           {[
             ...new Set(
               Object.values(devotee.donations || {}).map((d) => d.donationType)
@@ -876,7 +1005,7 @@ export default function DevoteeInfoModal({
       <div className="devotee-details-grid">
         {[
           ["Gender", devotee.gender],
-          ["Date of Birth", devotee.dob],
+          ["Date of Birth", formatDate(devotee.dob)],
           ["Mobile", devotee.cell],
           ["WhatsApp", devotee.whatsapp],
           ["Email", devotee.email],
@@ -896,11 +1025,11 @@ export default function DevoteeInfoModal({
   );
   const tabs = [
     { key: "basic", label: "Basic Details", content: basic },
-    {
+    ...(!hideDonations ? [{
       key: "donations",
       label: "Donations",
       content: <DonationPanel devotee={devotee} onChanged={refresh} />,
-    },
+    }] : []),
     {
       key: "darshana",
       label: "Darshana",
@@ -917,6 +1046,11 @@ export default function DevoteeInfoModal({
       content: <Wishes devotee={devotee} onChanged={refresh} />,
     },
     {
+      key: "volunteer",
+      label: "Volunteer",
+      content: <VolunteerPanel devotee={devotee} onChanged={refresh} />,
+    },
+    {
       key: "comments",
       label: "Comments",
       content: (
@@ -928,6 +1062,7 @@ export default function DevoteeInfoModal({
               try {
                 await addDevoteeComment(devotee, comment, user);
                 setComment("");
+                setCommentSuccess(true);
                 refresh();
               } catch (x) {
                 setMessage(x.message);
@@ -954,7 +1089,7 @@ export default function DevoteeInfoModal({
             .map((x) => (
               <div className="devotee-list-row" key={x.id}>
                 <strong>{x.createdBy?.name || "User"}</strong>
-                <small>{new Date(x.createdAtMs).toLocaleString("en-IN")}</small>
+                <small>{formatDateTime(x.createdAtMs)}</small>
                 <p>{x.message}</p>
               </div>
             ))}

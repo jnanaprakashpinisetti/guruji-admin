@@ -4,6 +4,7 @@ import { get, orderByChild, query, ref, equalTo, update } from "firebase/databas
 import { auth, database } from "../../firebase/firebaseConfig";
 import { databasePath } from "../../config/databasePaths";
 import { ROLES, normalizeRoleId } from "../../authorization/roles";
+import { formatDateTime } from "../../utils/dateFormat";
 
 export const AuthContext = createContext(null);
 
@@ -97,7 +98,7 @@ export function AuthProvider({ children }) {
       setAuthError(expiresAt && now >= expiresAt
         ? "Your account access has expired. Contact your administrator."
         : startsAt && now < startsAt
-          ? `Your access starts on ${new Date(startsAt).toLocaleString()}.`
+          ? `Your access starts on ${formatDateTime(startsAt)}.`
           : "Your account is inactive. Contact your administrator.");
       setUser(null);
       await signOut(auth);

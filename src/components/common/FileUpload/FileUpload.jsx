@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import PhotoCapture from "../PhotoCapture/PhotoCapture";
 export default function FileUpload({
   accept,
   multiple = false,
@@ -48,6 +49,7 @@ export default function FileUpload({
           Browse
         </button>
       </div>
+      {accept?.includes("image") && !multiple && <PhotoCapture showUpload={false} label="Take Photo" onChange={(file)=>handle([file])} maxSizeMB={maxSizeMB}/>}
       {error && (
         <div className="admin-error mt-1" role="alert">
           {error}

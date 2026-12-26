@@ -1,15 +1,17 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Avatar, Button, DataTable, Input, Modal, PageContainer, PageHeader, StatCard } from "../../components/componentRegistry";
+import { Avatar, Button, DataTable, Input, Modal, PageContainer, PageHeader, SuccessModal } from "../../components/componentRegistry";
 import { useAuth } from "../../hooks/useAuth";
 import { usePermissions } from "../../hooks/usePermissions";
 import AccessDenied from "../../authorization/AccessDenied/AccessDenied";
 import { findDevoteeByMobile, saveDevotee, subscribeToDevotees, devoteeName } from "../../services/devotees/devoteeService";
 import DevoteeForm from "../Devotees/components/DevoteeForm";
 import DevoteeInfoModal from "../Devotees/components/DevoteeInfoModal";
-import "./Staying.scss";
+import StayingCountCards from "./components/StayingCountCards";
+
+
 
 const dayKey=(date)=>`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
-const dateLabel=(date)=>date.toLocaleDateString("en-IN",{day:"2-digit",month:"short"});
+const dateLabel=(date)=>`${date.toLocaleString("en-IN",{month:"short"})}-${String(date.getDate()).padStart(2,"0")}`;
 function stayRows(devotees,date) {
  const key=dayKey(date);
  return devotees.flatMap(person=>Object.values(person.stays||{}).filter(stay=>stay.from<=key&&stay.to>=key).map(stay=>({rowId:`${person.id}-${stay.id}`,person,stay})));
@@ -17,15 +19,15 @@ function stayRows(devotees,date) {
 export default function StayingPage(){
  const {user}=useAuth(); const {can}=usePermissions();
  const [devotees,setDevotees]=useState([]); const [loading,setLoading]=useState(true);
- const [mobile,setMobile]=useState(""); const [formOpen,setFormOpen]=useState(false); const [submitting,setSubmitting]=useState(false); const [pending,setPending]=useState(null); const [selected,setSelected]=useState(null); const [active,setActive]=useState("today"); const [error,setError]=useState("");
+ const [mobile,setMobile]=useState(""); const [formOpen,setFormOpen]=useState(false); const [successOpen,setSuccessOpen]=useState(false); const [successMessage,setSuccessMessage]=useState(""); const [submitting,setSubmitting]=useState(false); const [pending,setPending]=useState(null); const [selected,setSelected]=useState(null); const [active,setActive]=useState("today"); const [error,setError]=useState("");
  useEffect(()=>subscribeToDevotees(data=>{setDevotees(data);setLoading(false);},e=>{setError(e.message);setLoading(false);}),[]);
  const dates=useMemo(()=>Array.from({length:7},(_,i)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+i);return d;}),[]);
  const tabs=[{key:"today",label:"Today",date:dates[0]},{key:"tomorrow",label:"Tomorrow",date:dates[1]},...dates.slice(2).map((date,i)=>({key:`day-${i+2}`,label:dateLabel(date),date})),{key:"all",label:"All",date:null}];
  const activeTab=tabs.find(t=>t.key===active)||tabs[0];
  const rows=useMemo(()=>active==="all"?devotees.flatMap(person=>Object.values(person.stays||{}).map(stay=>({rowId:`${person.id}-${stay.id}`,person,stay}))).sort((a,b)=>a.stay.from.localeCompare(b.stay.from)):stayRows(devotees,activeTab.date),[devotees,active,activeTab]);
- const counts=dates.map(date=>({date,count:stayRows(devotees,date).length,people:stayRows(devotees,date).length}));
+ const counts=dates.map(date=>{const dayRows=stayRows(devotees,date);return {date,count:new Set(dayRows.map(row=>row.person.id)).size,people:dayRows.reduce((sum,row)=>sum+Number(row.stay.persons||1),0)};});
  const add=async()=>{setError("");if(!/^[6-9]\d{9}$/.test(mobile)){setError("Enter a valid 10-digit mobile number.");return;}try{const found=await findDevoteeByMobile(mobile);if(found){setSelected(found);setActive("today");}else{setPending({cell:mobile});setFormOpen(true);}}catch(e){setError(e.message);}};
- const save=async(values)=>{setSubmitting(true);try{const saved=await saveDevotee(values,user);setFormOpen(false);setPending(null);setMobile("");setSelected(saved);}catch(e){setError(e.message);throw e;}finally{setSubmitting(false);}};
+ const save=async(values)=>{setSubmitting(true);try{const saved=await saveDevotee(values,user);setFormOpen(false);setPending(null);setMobile("");setSelected(saved);setSuccessMessage(`${saved.devoteeId} was registered successfully.`);setSuccessOpen(true);}catch(e){setError(e.message);throw e;}finally{setSubmitting(false);}};
  const columns=[
   {key:"id",header:"ID No",render:(_,r)=><strong className="devotee-id">{r.person.devoteeId}</strong>},
   {key:"photo",header:"Photo",sort:false,render:(_,r)=><Avatar src={r.person.photoUrl} name={devoteeName(r.person)} size={40}/>},
@@ -39,11 +41,12 @@ export default function StayingPage(){
  return <PageContainer className="staying-page"><PageHeader title="Staying" subtitle="Manage devotee accommodation and daily staying counts."/>
   <div className="devotees-addbar"><Input type="tel" maxLength={10} value={mobile} onChange={e=>setMobile(e.target.value.replace(/\D/g,"").slice(0,10))} placeholder="10-digit mobile number"/><Button variant="action" onClick={add}><i className="bi bi-plus-lg me-2"/>Add Stay</Button></div>
   {error&&<div className="devotee-inline-error">{error}</div>}
-  <div className="staying-count-cards">{counts.map((c,i)=><StatCard key={dayKey(c.date)} label={i===0?"Today":i===1?"Tomorrow":dateLabel(c.date)} value={c.count} icon={<i className="bi bi-house-heart"/>}/>)}</div>
+  <StayingCountCards counts={counts.map((item,index)=>({...item,label:dateLabel(item.date)}))}/>
   <div className="staying-tabs">{tabs.map(t=><button key={t.key} type="button" className={active===t.key?"is-active":""} onClick={()=>setActive(t.key)}>{t.label}</button>)}</div>
   <div className="devotees-result-count">{rows.length} staying record(s)</div>
   <DataTable columns={columns} data={rows} loading={loading} rowKey="rowId" onRowClick={row=>setSelected(row.person)} pageSize={10} emptyTitle="No staying devotees" emptyDescription="No staying records found for this date."/>
   <Modal open={formOpen} onClose={()=>!submitting&&setFormOpen(false)} title="Register Devotee" size="lg" className="admin-modal-white"><DevoteeForm initial={pending||{}} onSubmit={save} onCancel={()=>setFormOpen(false)} submitting={submitting}/></Modal>
-  <DevoteeInfoModal devotee={selected} open={Boolean(selected)} initialTab="stays" onClose={()=>setSelected(null)} onChanged={()=>{}}/>
+  <DevoteeInfoModal devotee={selected} open={Boolean(selected)} initialTab="stays" hideDonations onClose={()=>setSelected(null)} onChanged={()=>{}}/>
+  <SuccessModal open={successOpen} title="Devotee Registered" message={successMessage} onClose={()=>setSuccessOpen(false)}/>
  </PageContainer>;
 }

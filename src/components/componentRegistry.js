@@ -47,3 +47,6 @@ export { default as ShareButton } from "./common/ShareButton/ShareButton.jsx";
 export { default as QrCodeGenerator } from "./common/QrCodeGenerator/QrCodeGenerator.jsx";
 export { default as QrCodeScanner } from "./common/QrCodeScanner/QrCodeScanner.jsx";
 export { default as FormBuilder } from "./common/FormBuilder/FormBuilder.jsx";
+
+export { default as SuccessModal } from "./common/SuccessModal/SuccessModal.jsx";
+export { default as PhotoCapture } from "./common/PhotoCapture/PhotoCapture.jsx";

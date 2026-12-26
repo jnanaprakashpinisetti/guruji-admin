@@ -9,6 +9,7 @@ import {
   PageHeader,
   Select,
   Toast,
+  SuccessModal,
 } from "../../components/componentRegistry";
 import { useAuth } from "../../hooks/useAuth";
 import { usePermissions } from "../../hooks/usePermissions";
@@ -24,7 +25,7 @@ import DevoteeTable from "./components/DevoteeTable";
 import DevoteeInfoModal from "./components/DevoteeInfoModal";
 import { INDIA_STATES, getDistrictsByState } from "../../data/locations";
 import { exportDevoteesExcel } from "../../services/devotees/devoteeExport";
-import "./Devotees.scss";
+
 
 export default function DevoteesPage() {
   const { user } = useAuth();
@@ -43,8 +44,12 @@ export default function DevoteesPage() {
     district: "",
     city: "",
     gender: "",
-    visits: "",
   });
+  const currentDate = new Date();
+  const [year, setYear] = useState(String(currentDate.getFullYear()));
+  const [month, setMonth] = useState(currentDate.getMonth());
+  const [successOpen, setSuccessOpen] = useState(false);
+  const [successMessage, setSuccessMessage] = useState("");
   const [toast, setToast] = useState({
     open: false,
     title: "",
@@ -100,10 +105,11 @@ export default function DevoteesPage() {
               .toLowerCase()
               .includes(filters.city.toLowerCase())) &&
           (!filters.gender || r.gender === filters.gender) &&
-          (!filters.visits || String(getVisitCount(r)) === filters.visits)
+          new Date(r.createdAtMs || 0).getFullYear() === Number(year) &&
+          new Date(r.createdAtMs || 0).getMonth() === month
         );
       }),
-    [rows, search, filters]
+    [rows, search, filters, year, month]
   );
   const openAdd = async () => {
     setError("");
@@ -129,14 +135,8 @@ export default function DevoteesPage() {
       setFormOpen(false);
       setEditing(null);
       setMobile("");
-      setToast({
-        open: true,
-        title: "Devotee saved",
-        message: `${saved.devoteeId} · ${saved.firstName} ${
-          saved.lastName || ""
-        }`,
-        variant: "success",
-      });
+      setSuccessMessage(`${saved.devoteeId} · ${saved.firstName} ${saved.lastName || ""} has been saved successfully.`);
+      setSuccessOpen(true);
     } catch (e) {
       setError(e.message);
       throw e;
@@ -203,7 +203,7 @@ export default function DevoteesPage() {
                     })
                   }
                   placeholder="All States"
-                  options={INDIA_STATES}
+                  options={INDIA_STATES} searchable
                 />
                 <Select
                   value={filters.district}
@@ -211,7 +211,7 @@ export default function DevoteesPage() {
                     setFilters({ ...filters, district: e.target.value })
                   }
                   placeholder="All Districts"
-                  options={getDistrictsByState(filters.state)}
+                  options={getDistrictsByState(filters.state)} searchable
                 />
                 <Input
                   value={filters.city}
@@ -228,24 +228,18 @@ export default function DevoteesPage() {
                   placeholder="All Genders"
                   options={["Male", "Female", "Other"]}
                 />
-                <Select
-                  value={filters.visits}
-                  onChange={(e) =>
-                    setFilters({ ...filters, visits: e.target.value })
-                  }
-                  placeholder="All Visits"
-                  options={["0", "1", "2", "3", "4", "5"]}
-                />
                 <Button
                   variant="secondary"
+                  className={`admin-reset-button ${search || Object.values(filters).some(Boolean) || year !== String(currentDate.getFullYear()) || month !== currentDate.getMonth() ? "is-filtered" : ""}`}
                   onClick={() => {
                     setSearch("");
+                    setYear(String(currentDate.getFullYear()));
+                    setMonth(currentDate.getMonth());
                     setFilters({
                       state: "",
                       district: "",
                       city: "",
                       gender: "",
-                      visits: "",
                     });
                   }}
                 >
@@ -255,6 +249,28 @@ export default function DevoteesPage() {
             ),
           },
         ]}
+      />
+      <Accordion
+        items={[{
+          key: "devotee-registration-period",
+          title: "Registration Year & Month",
+          content: (
+            <div className="devotee-period-filter">
+              <Select value={year} onChange={(e) => setYear(e.target.value)} options={[...new Set([String(currentDate.getFullYear()), ...rows.map((row) => String(new Date(row.createdAtMs || 0).getFullYear()))])].sort((a,b)=>Number(b)-Number(a))} />
+              <div className="devotee-month-tabs">
+                {Array.from({length:12},(_,index)=>({
+                  index,
+                  label:new Date(2020,index,1).toLocaleString("en-IN",{month:"short"}),
+                  count:rows.filter((row)=>new Date(row.createdAtMs||0).getFullYear()===Number(year)&&new Date(row.createdAtMs||0).getMonth()===index).length
+                })).map((item)=>(
+                  <button type="button" key={item.index} className={month===item.index?"is-active":""} onClick={()=>setMonth(item.index)}>
+                    <span>{item.label}</span><strong>{item.count}</strong>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )
+        }]}
       />
       <div className="devotees-result-count">{filtered.length} devotee(s)</div>
       <DevoteeTable
@@ -339,7 +355,7 @@ export default function DevoteesPage() {
                 })
               }
               placeholder="All States"
-              options={INDIA_STATES}
+              options={INDIA_STATES} searchable
             />
           </FormField>
 
@@ -350,7 +366,7 @@ export default function DevoteesPage() {
                 setExportRange({ ...exportRange, district: e.target.value })
               }
               placeholder="All Districts"
-              options={getDistrictsByState(exportRange.state)}
+              options={getDistrictsByState(exportRange.state)} searchable
             />
           </FormField>
 
@@ -398,6 +414,7 @@ export default function DevoteesPage() {
           </Button>
         </div>
       </Modal>
+      <SuccessModal open={successOpen} title="Devotee Saved" message={successMessage} onClose={() => setSuccessOpen(false)} />
       <Toast {...toast} onClose={() => setToast({ ...toast, open: false })} />
     </PageContainer>
   );
