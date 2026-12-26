@@ -237,13 +237,13 @@
     font-weight: 500;
 }
 
-@media (max-width: 991px) {
+@include responsive(mobile) {
     .lucky-draw-numbers {
         grid-template-columns: repeat(5, minmax(0, 1fr));
     }
 }
 
-@media (max-width: 991px) {
+@include responsive(mobile) {
     .lucky-draw-top {
         padding: 1.2rem .4rem 1.5rem;
     }
@@ -342,7 +342,7 @@
   &__event>div:nth-child(2) { min-width:0; } &__event>div>b,&__event>div>small { display:block; } &__event>div>b { font-size:.73rem; } &__event>div>small { color:var(--ov-muted);font-size:.65rem;margin-top:.15rem; }
   &__event em { color:#e6bd61;font-size:.6rem;font-style:normal;white-space:nowrap; } &__event em.confirmed { color:#5ed3a0; }
   &__disclaimer { display:flex;gap:.5rem; }
-  @media (max-width: 991px) {
+  @include responsive(mobile) {
     &__banner { align-items:flex-start;padding:.85rem;gap:.7rem;position:relative; }
     &__banner-icon { width:36px;height:36px;flex-basis:36px; }
     &__banner>div { padding-right:3.8rem; }

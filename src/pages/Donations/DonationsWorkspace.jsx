@@ -36,6 +36,17 @@ const dateKey = (d) => {
     "0"
   )}-${String(x.getDate()).padStart(2, "0")}`;
 };
+function reminderStatus(value) {
+  if (!value) return null;
+  const target = new Date(`${value}T00:00:00`);
+  const today = new Date(); today.setHours(0,0,0,0);
+  const diff = Math.round((target - today) / 86400000);
+  if (diff < 0) return "Overdue";
+  if (diff === 0) return "Today";
+  if (diff === 1) return "Tomorrow";
+  if (diff <= 30) return "Upcoming";
+  return null;
+}
 function birthdayStatus(dob) {
   if (!dob) return null;
   const [, month, day] = dob.split("-").map(Number);
@@ -135,8 +146,8 @@ export default function DonationsWorkspace({ history = false }) {
     [
       ...new Map(records.map((r) => [r.devotee.id, r.devotee])).values(),
     ].forEach((d) => {
-      const s = birthdayStatus(d.dob);
-      if (s) counts[s]++;
+      const statuses = Object.values(d.donations || {}).map((donation) => reminderStatus(donation.reminderDate)).filter(Boolean);
+      statuses.forEach((status) => { counts[status]++; });
     });
     return counts;
   }, [records]);
@@ -157,7 +168,7 @@ export default function DonationsWorkspace({ history = false }) {
             new Date(r.createdAtMs).getMonth() !== month)
         )
           return false;
-        if (birthday && birthdayStatus(r.devotee.dob) !== birthday)
+        if (birthday && reminderStatus(r.donation.reminderDate) !== birthday)
           return false;
         if (filters.type && r.donation.donationType !== filters.type)
           return false;

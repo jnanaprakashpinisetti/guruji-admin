@@ -17,6 +17,7 @@ import {
   addDevoteeComment,
   addDevoteeWish,
   addDonation,
+  updateDonation80G,
   addStay,
   saveVolunteer,
   addDakshina,
@@ -49,6 +50,7 @@ function DonationPanel({ devotee, onChanged }) {
   const [fieldErrors, setFieldErrors] = useState({});
   const [confirmation, setConfirmation] = useState(null);
   const [receiptPreview, setReceiptPreview] = useState("");
+  const [requestedDonation, setRequestedDonation] = useState(null);
   const [v, setV] = useState({
     donationType: "One Time",
     amount: "",
@@ -82,7 +84,9 @@ function DonationPanel({ devotee, onChanged }) {
     if (Object.keys(nextErrors).length) return;
     setBusy(true);
     try {
-      const item = await addDonation(devotee, v, user);
+      const item = requestedDonation
+        ? await updateDonation80G(devotee, requestedDonation, v.pan, user)
+        : await addDonation(devotee, v, user);
       setV({
         donationType: "One Time",
         amount: "",
@@ -94,6 +98,7 @@ function DonationPanel({ devotee, onChanged }) {
         receiptFile: null,
       });
       setShow(false);
+      setRequestedDonation(null);
       setConfirmation(item);
       onChanged();
     } catch (err) {
@@ -102,6 +107,24 @@ function DonationPanel({ devotee, onChanged }) {
       setBusy(false);
     }
   };
+  const request80G = (donation) => {
+    setRequestedDonation(donation);
+    setV({
+      donationType: donation.donationType || "One Time",
+      amount: String(donation.amount || ""),
+      paymentType: donation.paymentType || "",
+      donationFor: donation.donationFor || "",
+      comments: donation.comments || "",
+      eightyG: false,
+      pan: "",
+      receiptFile: null,
+      reminderDate: donation.reminderDate || "",
+    });
+    setFieldErrors({});
+    setMessage("");
+    setShow(true);
+  };
+  const todayKey = new Date().toISOString().slice(0, 10);
   return (
     <div className="devotee-tab-content">
       <div className="d-flex justify-content-between align-items-center mb-3">
@@ -113,16 +136,17 @@ function DonationPanel({ devotee, onChanged }) {
           </div>
         </div>
         {can("donations.create") && (
-          <Button onClick={() => setShow((x) => !x)}>
+          <Button onClick={() => { setRequestedDonation(null); setShow((x) => !x); }}>
             <i className="bi bi-plus-lg me-1" /> Donate
           </Button>
         )}
       </div>
       {message && <div className="devotee-inline-message">{message}</div>}
       {show && (
-        <form className="devotee-inline-form" onSubmit={save}>
+        <form className="devotee-inline-form" onSubmit={save}>{requestedDonation && <h4 className="h6">Request 80G certificate · {requestedDonation.id}</h4>}
           <FormField label="Donation Type">
             <RadioGroup
+              disabled={Boolean(requestedDonation)}
               value={v.donationType}
               onChange={(x) => {
                 const d = new Date();
@@ -153,6 +177,7 @@ function DonationPanel({ devotee, onChanged }) {
               error={fieldErrors.amount}
             >
               <Input
+                disabled={Boolean(requestedDonation)}
                 type="number"
                 min="10"
                 max="99999999"
@@ -166,6 +191,7 @@ function DonationPanel({ devotee, onChanged }) {
               error={fieldErrors.paymentType}
             >
               <Select
+                disabled={Boolean(requestedDonation)}
                 value={v.paymentType}
                 onChange={(e) => setV({ ...v, paymentType: e.target.value })}
                 placeholder="Select"
@@ -178,6 +204,7 @@ function DonationPanel({ devotee, onChanged }) {
               error={fieldErrors.donationFor}
             >
               <Select
+                disabled={Boolean(requestedDonation)}
                 value={v.donationFor}
                 onChange={(e) => setV({ ...v, donationFor: e.target.value })}
                 placeholder="Select"
@@ -191,27 +218,29 @@ function DonationPanel({ devotee, onChanged }) {
                 error={fieldErrors.reminderDate}
               >
                 <Input
+                  disabled={Boolean(requestedDonation)}
                   type="date"
+                  min={todayKey}
                   value={v.reminderDate}
                   onChange={(e) => setV({ ...v, reminderDate: e.target.value })}
                 />
               </FormField>
             )}
-            <FormField label="Receipt (optional)">
+            {!requestedDonation && <FormField label="Receipt (optional)">
               <PhotoCapture
                 value={v.receiptFile}
                 onChange={(file) => setV({ ...v, receiptFile: file })}
                 label="Upload Receipt"
               />
-            </FormField>
+            </FormField>}
           </div>
-          <FormField label="Comments">
+          {!requestedDonation && <FormField label="Comments">
             <textarea
               className="admin-textarea"
               value={v.comments}
               onChange={(e) => setV({ ...v, comments: e.target.value })}
             />
-          </FormField>
+          </FormField>}
           <Checkbox
             checked={v.eightyG}
             onChange={(e) => setV({ ...v, eightyG: e.target.checked })}
@@ -233,12 +262,12 @@ function DonationPanel({ devotee, onChanged }) {
             <Button
               type="button"
               variant="secondary"
-              onClick={() => setShow(false)}
+              onClick={() => { setShow(false); setRequestedDonation(null); }}
             >
               Cancel
             </Button>
             <Button type="submit" loading={busy}>
-              Save Donation
+              {requestedDonation ? "Submit 80G Request" : "Save Donation"}
             </Button>
           </div>
         </form>
@@ -321,7 +350,9 @@ function DonationPanel({ devotee, onChanged }) {
                       Share 80G
                     </Button>
                   ) : (
-                    "—"
+                    <Button size="sm" variant="secondary" onClick={() => request80G(d)}>
+                      Req 80G
+                    </Button>
                   )}
                 </td>
               </tr>
