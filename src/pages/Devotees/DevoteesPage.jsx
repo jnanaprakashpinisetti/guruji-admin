@@ -26,7 +26,6 @@ import DevoteeInfoModal from "./components/DevoteeInfoModal";
 import { INDIA_STATES, getDistrictsByState } from "../../data/locations";
 import { exportDevoteesExcel } from "../../services/devotees/devoteeExport";
 
-
 export default function DevoteesPage() {
   const { user } = useAuth();
   const { can } = usePermissions();
@@ -135,7 +134,11 @@ export default function DevoteesPage() {
       setFormOpen(false);
       setEditing(null);
       setMobile("");
-      setSuccessMessage(`${saved.devoteeId} · ${saved.firstName} ${saved.lastName || ""} has been saved successfully.`);
+      setSuccessMessage(
+        `${saved.devoteeId} · ${saved.firstName} ${
+          saved.lastName || ""
+        } has been saved successfully.`
+      );
       setSuccessOpen(true);
     } catch (e) {
       setError(e.message);
@@ -203,7 +206,8 @@ export default function DevoteesPage() {
                     })
                   }
                   placeholder="All States"
-                  options={INDIA_STATES} searchable
+                  options={INDIA_STATES}
+                  searchable
                 />
                 <Select
                   value={filters.district}
@@ -211,7 +215,8 @@ export default function DevoteesPage() {
                     setFilters({ ...filters, district: e.target.value })
                   }
                   placeholder="All Districts"
-                  options={getDistrictsByState(filters.state)} searchable
+                  options={getDistrictsByState(filters.state)}
+                  searchable
                 />
                 <Input
                   value={filters.city}
@@ -230,7 +235,14 @@ export default function DevoteesPage() {
                 />
                 <Button
                   variant="secondary"
-                  className={`admin-reset-button ${search || Object.values(filters).some(Boolean) || year !== String(currentDate.getFullYear()) || month !== currentDate.getMonth() ? "is-filtered" : ""}`}
+                  className={`admin-reset-button ${
+                    search ||
+                    Object.values(filters).some(Boolean) ||
+                    year !== String(currentDate.getFullYear()) ||
+                    month !== currentDate.getMonth()
+                      ? "is-filtered"
+                      : ""
+                  }`}
                   onClick={() => {
                     setSearch("");
                     setYear(String(currentDate.getFullYear()));
@@ -251,26 +263,52 @@ export default function DevoteesPage() {
         ]}
       />
       <Accordion
-        items={[{
-          key: "devotee-registration-period",
-          title: "Registration Year & Month",
-          content: (
-            <div className="devotee-period-filter">
-              <Select value={year} onChange={(e) => setYear(e.target.value)} options={[...new Set([String(currentDate.getFullYear()), ...rows.map((row) => String(new Date(row.createdAtMs || 0).getFullYear()))])].sort((a,b)=>Number(b)-Number(a))} />
-              <div className="devotee-month-tabs">
-                {Array.from({length:12},(_,index)=>({
-                  index,
-                  label:new Date(2020,index,1).toLocaleString("en-IN",{month:"short"}),
-                  count:rows.filter((row)=>new Date(row.createdAtMs||0).getFullYear()===Number(year)&&new Date(row.createdAtMs||0).getMonth()===index).length
-                })).map((item)=>(
-                  <button type="button" key={item.index} className={month===item.index?"is-active":""} onClick={()=>setMonth(item.index)}>
-                    <span>{item.label}</span><strong>{item.count}</strong>
-                  </button>
-                ))}
+        items={[
+          {
+            key: "devotee-registration-period",
+            title: "Registration Year & Month",
+            content: (
+              <div className="devotee-period-filter">
+                <Select
+                  value={year}
+                  onChange={(e) => setYear(e.target.value)}
+                  options={[
+                    ...new Set([
+                      String(currentDate.getFullYear()),
+                      ...rows.map((row) =>
+                        String(new Date(row.createdAtMs || 0).getFullYear())
+                      ),
+                    ]),
+                  ].sort((a, b) => Number(b) - Number(a))}
+                />
+                <div className="devotee-month-tabs">
+                  {Array.from({ length: 12 }, (_, index) => ({
+                    index,
+                    label: new Date(2020, index, 1).toLocaleString("en-IN", {
+                      month: "short",
+                    }),
+                    count: rows.filter(
+                      (row) =>
+                        new Date(row.createdAtMs || 0).getFullYear() ===
+                          Number(year) &&
+                        new Date(row.createdAtMs || 0).getMonth() === index
+                    ).length,
+                  })).map((item) => (
+                    <button
+                      type="button"
+                      key={item.index}
+                      className={month === item.index ? "is-active" : ""}
+                      onClick={() => setMonth(item.index)}
+                    >
+                      <span>{item.label}</span>
+                      {/* <strong>{item.count}</strong> */}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-          )
-        }]}
+            ),
+          },
+        ]}
       />
       <div className="devotees-result-count">{filtered.length} devotee(s)</div>
       <DevoteeTable
@@ -355,7 +393,8 @@ export default function DevoteesPage() {
                 })
               }
               placeholder="All States"
-              options={INDIA_STATES} searchable
+              options={INDIA_STATES}
+              searchable
             />
           </FormField>
 
@@ -366,7 +405,8 @@ export default function DevoteesPage() {
                 setExportRange({ ...exportRange, district: e.target.value })
               }
               placeholder="All Districts"
-              options={getDistrictsByState(exportRange.state)} searchable
+              options={getDistrictsByState(exportRange.state)}
+              searchable
             />
           </FormField>
 
@@ -414,7 +454,12 @@ export default function DevoteesPage() {
           </Button>
         </div>
       </Modal>
-      <SuccessModal open={successOpen} title="Devotee Saved" message={successMessage} onClose={() => setSuccessOpen(false)} />
+      <SuccessModal
+        open={successOpen}
+        title="Devotee Saved"
+        message={successMessage}
+        onClose={() => setSuccessOpen(false)}
+      />
       <Toast {...toast} onClose={() => setToast({ ...toast, open: false })} />
     </PageContainer>
   );
