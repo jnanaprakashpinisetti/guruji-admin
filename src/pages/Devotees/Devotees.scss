@@ -1,20 +1,535 @@
-.devotees-page{min-width:0}.devotees-addbar{display:flex;justify-content:center;align-items:center;gap:1rem;margin:1.5rem auto 2rem;max-width:560px}.devotees-addbar .admin-control{max-width:230px}.devotees-filter-panel,.donations-filterbar{display:grid;grid-template-columns:minmax(220px,2fr) repeat(5,minmax(120px,1fr)) auto;gap:.65rem;align-items:center;margin:1.25rem 0}.devotees-result-count,.donations-record-count{color:var(--admin-text-muted,#9aa5b3);font-size:.82rem;margin:.75rem 0}.devotee-id{color:#8fc9ff}.devotee-contact{display:flex;align-items:center;gap:.55rem;white-space:nowrap}.devotee-contact a{color:var(--admin-text-muted,#aab4c0);font-size:1rem}.devotee-contact a:hover{color:#46c98b}.devotee-form{display:flex;flex-direction:column;gap:1.3rem}.devotee-form__section{padding:1rem;border:1px solid var(--admin-border,rgba(255,255,255,.12));border-radius:12px;background:var(--admin-surface,#252b32)}.devotee-form__section h3{font-size:1rem;font-weight:750;margin:0 0 1rem}.devotee-form__grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem 1rem}.devote-photo-input{display:flex;flex-direction:column;gap:.5rem}.devotee-form__actions{display:flex;justify-content:flex-end;gap:.65rem}.devotee-inline-error{padding:.75rem 1rem;border-radius:8px;background:rgba(220,65,65,.12);color:#ff9d9d;margin:.75rem 0}.devotee-inline-message{padding:.75rem 1rem;border-radius:8px;background:rgba(40,170,110,.12);color:#70d7a6;margin:.75rem 0}.devotee-info-modal{color:#24303b;background:#f5f7fa;border-radius:10px;padding:.75rem}.devotee-info-modal .admin-tabs{border-bottom:1px solid #dce3ea;overflow-x:auto;flex-wrap:nowrap}.devotee-info-modal .admin-tab{color:#657384;white-space:nowrap}.devotee-info-modal .admin-tab.is-active{color:#1769aa;border-color:#1769aa}.devotee-basic{display:grid;grid-template-columns:220px 1fr;gap:1.5rem;padding:1rem}.devotee-profile{display:flex;align-items:center;flex-direction:column;gap:.45rem;padding:1rem;background:#eaf0f5;border-radius:12px;text-align:center}.devotee-profile h3{font-size:1.05rem;margin:.5rem 0 0;color:#24303b}.devote-profile>span{color:#657384;font-size:.82rem}.devote-badges{display:flex;gap:.35rem;flex-wrap:wrap}.devotee-details-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}.devotee-details-grid>div{padding:.8rem;background:#fff;border:1px solid #e0e6ec;border-radius:9px;min-width:0}.devotee-details-grid small{display:block;color:#748294;margin-bottom:.25rem}.devotee-details-grid strong{display:block;color:#253343;overflow-wrap:anywhere}.devotee-tab-content{padding:.5rem;color:#283544}.devotee-tab-content .admin-table{color:#263544}.devotee-tab-content .admin-table td,.devotee-tab-content .admin-table th{color:#344454;border-color:#e0e6ec;background:transparent}.devotee-inline-form{padding:1rem;margin:.75rem 0 1rem;border:1px solid #dce3ea;border-radius:10px;background:#fff}.devotee-list-row{padding:.75rem 0;border-bottom:1px solid #e0e6ec;color:#344454}.devotee-list-row small{display:block;color:#8390a0}.donation-history-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9rem;margin:1.2rem 0}.donation-birthday-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem;padding:.9rem;border-radius:12px;background:var(--admin-surface,#252b32);margin:1rem 0}.donation-birthday-card{border:1px solid transparent;border-radius:999px;padding:.85rem 1rem;font-weight:650;background:#e9f2fa;color:#21628f}.donation-birthday-card--overdue{background:#fbe8e8;color:#ad3838}.donation-birthday-card--today{background:#fff3d7;color:#92630c}.donation-birthday-card--tomorrow{background:#e5f0fb;color:#28658f}.donation-birthday-card--upcoming{background:#e4f4e9;color:#28764a}.donation-birthday-card.is-active{outline:3px solid rgba(242,185,61,.55);outline-offset:2px}.donations-filterbar{grid-template-columns:minmax(220px,2fr) repeat(5,minmax(130px,1fr)) auto}.donations-type-tabs{margin-top:.5rem}.donations-type-tabs .admin-tabs{border-bottom:1px solid var(--admin-border,rgba(255,255,255,.12))}.donations-type-tabs .admin-tab{padding:.65rem 1rem}.donations-page .admin-table-wrap{overflow-x:auto}.donations-page .admin-table{min-width:1120px}.donations-page .admin-table tbody tr{cursor:pointer}.donations-page .admin-table tbody tr:hover td{background:rgba(92,150,205,.08)}
-@media(max-width:1100px){.devotees-filter-panel,.donations-filterbar{grid-template-columns:repeat(3,minmax(0,1fr))}.donation-birthday-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:700px){.devotees-addbar{margin:1rem auto 1.4rem;flex-wrap:wrap}.devotees-addbar .admin-control{max-width:none;flex:1 1 100%}.devotees-filter-panel,.donations-filterbar{grid-template-columns:repeat(2,minmax(0,1fr))}.devotee-form__grid{grid-template-columns:1fr}.devotee-basic{grid-template-columns:1fr}.devotee-details-grid{grid-template-columns:1fr}.donation-history-stats{grid-template-columns:1fr}.donation-birthday-cards{grid-template-columns:1fr 1fr;padding:.6rem;gap:.55rem}.donation-birthday-card{padding:.7rem .5rem;font-size:.82rem}}
-.donation-confirmation{text-align:center;padding:1rem;color:#263544}.donation-confirmation>i{font-size:2.7rem;color:#27a66a}.donation-confirmation h3{font-size:1.05rem;margin:1rem 0 .35rem}.donation-confirmation strong{display:block;font-size:1.7rem;color:#1769aa}.devotee-receipt-preview{display:block;max-width:100%;max-height:75vh;margin:auto;object-fit:contain}.devotee-member-list{display:grid;gap:.6rem;margin:.8rem 0}
-.devotee-darshana-totals{display:flex;justify-content:flex-end;gap:1.5rem;padding:.9rem 0;color:#263544;border-top:1px solid #dce3ea;margin-top:.5rem}
+.devotees-page {
+    min-width: 0
+}
 
-.devotee-admin-summary { display:flex; gap:12px; margin-top:12px; flex-wrap:wrap; }
-.devotee-admin-summary > div { min-width:130px; padding:10px 14px; border:1px solid var(--admin-border); border-radius:10px; }
-.devotee-admin-summary small,.devotee-admin-summary strong { display:block; }
-.devotee-member-card { border:1px solid var(--admin-border); border-radius:10px; padding:14px; margin:12px 0; background:var(--admin-surface); }
-.devotee-member-card h4 { font-size:.9rem; margin-bottom:12px; }
-.devotee-wish-template { position:relative; overflow:hidden; text-align:center; padding:28px; border:2px solid #d9ad35; border-radius:18px; background:linear-gradient(145deg,#fffdf7,#f2f6fb); color:#27364a; }
-.devotee-wish-template__guruji { width:110px;height:110px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#dce7ef,#b6c8d8);color:#536579;font-size:48px; }
-.devotee-wish-template__eyebrow { text-transform:uppercase;letter-spacing:.12em;color:#9b7928;font-size:.72rem;font-weight:700; }
-.devotee-wish-template h2 { color:#334155;font-size:1.5rem; }
-.devotee-wish-template h3 { color:#a47718;font-size:1.2rem; }
-.devotee-wish-template blockquote { max-width:620px;margin:20px auto;color:#475569;font-size:1rem;line-height:1.7; }
-.devotee-contact span { display:none !important; }
+.devotees-addbar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    margin: 1.5rem auto 2rem;
+    max-width: 560px
+}
 
-.devotee-wish-template__actions{position:absolute;top:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.devotee-wish-template{padding-top:62px}@media print{body *{visibility:hidden}.devotee-wish-template,.devotee-wish-template *{visibility:visible}.devotee-wish-template{position:absolute;inset:0;width:100%;border:0}}
+.devotees-addbar .admin-control {
+    max-width: 230px
+}
+
+.devotees-filter-panel,
+.donations-filterbar {
+    display: grid;
+    grid-template-columns: minmax(220px, 2fr) repeat(5, minmax(120px, 1fr)) auto;
+    gap: .65rem;
+    align-items: center;
+    margin: 1.25rem 0
+}
+
+.devotees-result-count,
+.donations-record-count {
+    color: var(--admin-text-muted, #9aa5b3);
+    font-size: .82rem;
+    margin: .75rem 0
+}
+
+.devotee-id {
+    color: #8fc9ff
+}
+
+.devotee-contact {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    white-space: nowrap
+}
+
+.devotee-contact a {
+    color: var(--admin-text-muted, #aab4c0);
+    font-size: 1rem
+}
+
+.devotee-contact a:hover {
+    color: #46c98b
+}
+
+.devotee-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.3rem
+}
+
+.devotee-form__section {
+    padding: 1rem;
+    border: 1px solid var(--admin-border, rgba(255, 255, 255, .12));
+    border-radius: 12px;
+    background: var(--admin-surface, #252b32)
+}
+
+.devotee-form__section h3 {
+    font-size: 1rem;
+    font-weight: 750;
+    margin: 0 0 1rem
+}
+
+.devotee-form__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .9rem 1rem
+}
+
+.devote-photo-input {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem
+}
+
+.devotee-form__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: .65rem
+}
+
+.devotee-inline-error {
+    padding: .75rem 1rem;
+    border-radius: 8px;
+    background: rgba(220, 65, 65, .12);
+    color: #ff9d9d;
+    margin: .75rem 0
+}
+
+.devotee-inline-message {
+    padding: .75rem 1rem;
+    border-radius: 8px;
+    background: rgba(40, 170, 110, .12);
+    color: #70d7a6;
+    margin: .75rem 0
+}
+
+.devotee-info-modal {
+    color: #24303b;
+    background: #f5f7fa;
+    border-radius: 10px;
+    padding: .75rem
+}
+
+.devotee-info-modal .admin-tabs {
+    border-bottom: 1px solid #dce3ea;
+    overflow-x: auto;
+    flex-wrap: nowrap
+}
+
+.devotee-info-modal .admin-tab {
+    color: #657384;
+    white-space: nowrap
+}
+
+.devotee-info-modal .admin-tab.is-active {
+    color: #1769aa;
+    border-color: #1769aa
+}
+
+.devotee-basic {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 1.5rem;
+    padding: 1rem
+}
+
+.devotee-profile {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    gap: .45rem;
+    padding: 1rem;
+    background: #eaf0f5;
+    border-radius: 12px;
+    text-align: center
+}
+
+.devotee-profile h3 {
+    font-size: 1.05rem;
+    margin: .5rem 0 0;
+    color: #24303b
+}
+
+.devote-profile>span {
+    color: #657384;
+    font-size: .82rem
+}
+
+.devote-badges {
+    display: flex;
+    gap: .35rem;
+    flex-wrap: wrap
+}
+.devotee-badges {
+    display: flex;
+    gap: .35rem;
+    flex-wrap: wrap
+}
+
+.devotee-details-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .7rem
+}
+
+.devotee-details-grid>div {
+    padding: .8rem;
+    background: #fff;
+    border: 1px solid #e0e6ec;
+    border-radius: 9px;
+    min-width: 0
+}
+
+.devotee-details-grid small {
+    display: block;
+    color: #748294;
+    margin-bottom: .25rem
+}
+
+.devotee-details-grid strong {
+    display: block;
+    color: #253343;
+    overflow-wrap: anywhere
+}
+
+.devotee-tab-content {
+    padding: .5rem;
+    color: #283544
+}
+
+.devotee-tab-content .admin-table {
+    color: #263544
+}
+
+.devotee-tab-content .admin-table td,
+.devotee-tab-content .admin-table th {
+    color: #344454;
+    border-color: #e0e6ec;
+    background: transparent
+}
+
+.devotee-inline-form {
+    padding: 1rem;
+    margin: .75rem 0 1rem;
+    border: 1px solid #dce3ea;
+    border-radius: 10px;
+    background: #fff
+}
+
+.devotee-list-row {
+    padding: .75rem 0;
+    border-bottom: 1px solid #e0e6ec;
+    color: #344454
+}
+
+.devotee-list-row small {
+    display: block;
+    color: #8390a0
+}
+
+.donation-history-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .9rem;
+    margin: 1.2rem 0
+}
+
+.donation-birthday-cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .8rem;
+    padding: .9rem;
+    border-radius: 12px;
+    background: var(--admin-surface, #252b32);
+    margin: 1rem 0
+}
+
+.donation-birthday-card {
+    border: 1px solid transparent;
+    border-radius: 999px;
+    padding: .85rem 1rem;
+    font-weight: 650;
+    background: #e9f2fa;
+    color: #21628f
+}
+
+.donation-birthday-card--overdue {
+    background: #fbe8e8;
+    color: #ad3838
+}
+
+.donation-birthday-card--today {
+    background: #fff3d7;
+    color: #92630c
+}
+
+.donation-birthday-card--tomorrow {
+    background: #e5f0fb;
+    color: #28658f
+}
+
+.donation-birthday-card--upcoming {
+    background: #e4f4e9;
+    color: #28764a
+}
+
+.donation-birthday-card.is-active {
+    outline: 3px solid rgba(242, 185, 61, .55);
+    outline-offset: 2px
+}
+
+.donations-filterbar {
+    grid-template-columns: minmax(220px, 2fr) repeat(5, minmax(130px, 1fr)) auto
+}
+
+.donations-type-tabs {
+    margin-top: .5rem
+}
+
+.donations-type-tabs .admin-tabs {
+    border-bottom: 1px solid var(--admin-border, rgba(255, 255, 255, .12))
+}
+
+.donations-type-tabs .admin-tab {
+    padding: .65rem 1rem
+}
+
+.donations-page .admin-table-wrap {
+    overflow-x: auto
+}
+
+.donations-page .admin-table {
+    min-width: 1120px
+}
+
+.donations-page .admin-table tbody tr {
+    cursor: pointer
+}
+
+.donations-page .admin-table tbody tr:hover td {
+    background: rgba(92, 150, 205, .08)
+}
+
+@media(max-width:1100px) {
+
+    .devotees-filter-panel,
+    .donations-filterbar {
+        grid-template-columns: repeat(3, minmax(0, 1fr))
+    }
+
+    .donation-birthday-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+    }
+}
+
+@media(max-width:700px) {
+    .devotees-addbar {
+        margin: 1rem auto 1.4rem;
+        flex-wrap: wrap
+    }
+
+    .devotees-addbar .admin-control {
+        max-width: none;
+        flex: 1 1 100%
+    }
+
+    .devotees-filter-panel,
+    .donations-filterbar {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+    }
+
+    .devotee-form__grid {
+        grid-template-columns: 1fr
+    }
+
+    .devotee-basic {
+        grid-template-columns: 1fr
+    }
+
+    .devotee-details-grid {
+        grid-template-columns: 1fr
+    }
+
+    .donation-history-stats {
+        grid-template-columns: 1fr
+    }
+
+    .donation-birthday-cards {
+        grid-template-columns: 1fr 1fr;
+        padding: .6rem;
+        gap: .55rem
+    }
+
+    .donation-birthday-card {
+        padding: .7rem .5rem;
+        font-size: .82rem
+    }
+}
+
+.donation-confirmation {
+    text-align: center;
+    padding: 1rem;
+    color: #263544
+}
+
+.donation-confirmation>i {
+    font-size: 2.7rem;
+    color: #27a66a
+}
+
+.donation-confirmation h3 {
+    font-size: 1.05rem;
+    margin: 1rem 0 .35rem
+}
+
+.donation-confirmation strong {
+    display: block;
+    font-size: 1.7rem;
+    color: #1769aa
+}
+
+.devotee-receipt-preview {
+    display: block;
+    max-width: 100%;
+    max-height: 75vh;
+    margin: auto;
+    object-fit: contain
+}
+
+.devotee-member-list {
+    display: grid;
+    gap: .6rem;
+    margin: .8rem 0
+}
+
+.devotee-darshana-totals {
+    display: flex;
+    justify-content: flex-end;
+    gap: 1.5rem;
+    padding: .9rem 0;
+    color: #263544;
+    border-top: 1px solid #dce3ea;
+    margin-top: .5rem
+}
+
+.devotee-admin-summary {
+    display: flex;
+    gap: 12px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+}
+
+.devotee-admin-summary>div {
+    min-width: 130px;
+    padding: 10px 14px;
+    border: 1px solid var(--admin-border);
+    border-radius: 10px;
+    width: 100%;
+    background-color: #fff;
+    border-radius: 5px;
+}
+
+.devotee-admin-summary small,
+.devotee-admin-summary strong {
+    display: block;
+}
+
+.devotee-member-card {
+    border: 1px solid var(--admin-border);
+    border-color: #d9e0e8;
+    border-radius: 10px;
+    padding: 14px;
+    margin: 12px 0;
+    background: var(--admin-surface);
+}
+
+.devotee-member-card h4 {
+    font-size: .9rem;
+    margin-bottom: 12px;
+}
+
+.devotee-wish-template {
+    position: relative;
+    overflow: hidden;
+    text-align: center;
+    padding: 28px;
+    border: 2px solid #d9ad35;
+    border-radius: 18px;
+    background: linear-gradient(145deg, #fffdf7, #f2f6fb);
+    color: #27364a;
+}
+
+.devotee-wish-template__guruji {
+    width: 110px;
+    height: 110px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, #dce7ef, #b6c8d8);
+    color: #536579;
+    font-size: 48px;
+}
+
+.devotee-wish-template__eyebrow {
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    color: #9b7928;
+    font-size: .72rem;
+    font-weight: 700;
+}
+
+.devotee-wish-template h2 {
+    color: #334155;
+    font-size: 1.5rem;
+}
+
+.devotee-wish-template h3 {
+    color: #a47718;
+    font-size: 1.2rem;
+}
+
+.devotee-wish-template blockquote {
+    max-width: 620px;
+    margin: 20px auto;
+    color: #475569;
+    font-size: 1rem;
+    line-height: 1.7;
+}
+
+.devotee-contact span {
+    display: none !important;
+}
+
+.devotee-wish-template__actions {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end
+}
+
+.devotee-wish-template {
+    padding-top: 62px
+}
+
+@media print {
+    body * {
+        visibility: hidden
+    }
+
+    .devotee-wish-template,
+    .devotee-wish-template * {
+        visibility: visible
+    }
+
+    .devotee-wish-template {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        border: 0
+    }
+}

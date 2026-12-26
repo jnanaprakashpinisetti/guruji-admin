@@ -49,7 +49,7 @@ export default function Wishes({ devotee, onChanged }) {
     {can("devotees-list.create") && <form className="devotee-inline-form mt-3" onSubmit={save}>
       <FormField label="Add greeting / blessing message"><textarea className="admin-textarea" value={message} onChange={e=>setMessage(e.target.value)} placeholder="Enter a personal blessing message..."/></FormField>
       {error && <p className="text-danger">{error}</p>}
-      <div className="d-flex justify-content-end"><Button type="submit" disabled={!message.trim()} loading={busy}>Save Wish</Button></div>
+      <div className="d-flex justify-content-end mt-2"><Button type="submit" disabled={!message.trim()} loading={busy}>Save Wish</Button></div>
     </form>}
     {wishes.length>1 && <div className="mt-3"><h4 className="h6">Previous wishes</h4>{wishes.slice(1).map(item=><div className="devotee-list-row" key={item.id}>{item.message}</div>)}</div>}
   </div>;

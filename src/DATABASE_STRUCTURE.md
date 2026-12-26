@@ -85,9 +85,10 @@ Guruji-1982/
     │       ├── stays/{...}/
     │       ├── wishes/{...}/
     │       ├── comments/{...}/
-    │       └── flags/vip
-    ├── DevoteesPrivate/{DOV-001}/{DON-...}/pan
-    ├── DonationIndex/{DON-...}  (devoteeId, donationId, createdAtMs; query index only)
+    │       ├── flags/vip
+    │       ├── DevoteesPrivate/{DON-NN}
+    │       ├── DonationIndex/{DON-IN-NN}  (devoteeId, donationId, createdAtMs; query index only)
+    │
     └── Sequences/Devotees/lastId
 ```
 

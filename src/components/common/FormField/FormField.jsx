@@ -9,7 +9,7 @@ export default function FormField({
   className = "",
 }) {
   return (
-    <div className={["admin-field", className].filter(Boolean).join(" ")}>
+    <div className={["admin-field mt-2", className].filter(Boolean).join(" ")}>
       {label && (
         <label className="admin-label" htmlFor={id}>
           {label}

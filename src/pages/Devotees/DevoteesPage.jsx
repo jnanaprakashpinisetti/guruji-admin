@@ -1,9 +1,24 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Accordion, Button, FormField, Input, Modal, PageContainer, PageHeader, Select, Toast } from "../../components/componentRegistry";
+import {
+  Accordion,
+  Button,
+  FormField,
+  Input,
+  Modal,
+  PageContainer,
+  PageHeader,
+  Select,
+  Toast,
+} from "../../components/componentRegistry";
 import { useAuth } from "../../hooks/useAuth";
 import { usePermissions } from "../../hooks/usePermissions";
 import AccessDenied from "../../authorization/AccessDenied/AccessDenied";
-import { findDevoteeByMobile, getVisitCount, saveDevotee, subscribeToDevotees } from "../../services/devotees/devoteeService";
+import {
+  findDevoteeByMobile,
+  getVisitCount,
+  saveDevotee,
+  subscribeToDevotees,
+} from "../../services/devotees/devoteeService";
 import DevoteeForm from "./components/DevoteeForm";
 import DevoteeTable from "./components/DevoteeTable";
 import DevoteeInfoModal from "./components/DevoteeInfoModal";
@@ -12,132 +27,378 @@ import { exportDevoteesExcel } from "../../services/devotees/devoteeExport";
 import "./Devotees.scss";
 
 export default function DevoteesPage() {
- const {user}=useAuth(); const {can}=usePermissions(); const [rows,setRows]=useState([]); const [loading,setLoading]=useState(true); const [error,setError]=useState(""); const [mobile,setMobile]=useState(""); const [formOpen,setFormOpen]=useState(false); const [submitting,setSubmitting]=useState(false); const [editing,setEditing]=useState(null); const [selected,setSelected]=useState(null); const [search,setSearch]=useState(""); const [filters,setFilters]=useState({state:"",district:"",city:"",gender:"",visits:""}); const [toast,setToast]=useState({open:false,title:"",message:"",variant:"success"}); const [exportOpen,setExportOpen]=useState(false); const [exportRange,setExportRange]=useState({from:"",to:"",state:"",district:"",city:""});
- useEffect(()=>subscribeToDevotees((data)=>{setRows(data);setLoading(false);setError("");},(e)=>{setError(e.message||"Unable to load devotees.");setLoading(false);}),[]);
- useEffect(()=>{if(selected){const fresh=rows.find(r=>r.id===selected.id);if(fresh)setSelected(fresh);}},[rows,selected]);
- const filtered=useMemo(()=>rows.filter(r=>{const q=search.trim().toLowerCase();if(q&&!`${r.firstName||""} ${r.lastName||""}`.toLowerCase().includes(q)&&!String(r.cell||"").includes(q))return false;return(!filters.state||r.state===filters.state)&&(!filters.district||r.district===filters.district)&&(!filters.city||String(r.city||"").toLowerCase().includes(filters.city.toLowerCase()))&&(!filters.gender||r.gender===filters.gender)&&(!filters.visits||String(getVisitCount(r))===filters.visits);}),[rows,search,filters]);
- const openAdd=async()=>{setError("");if(!/^[6-9]\d{9}$/.test(mobile)){setError("Enter a valid 10-digit mobile number first.");return;}try{const found=await findDevoteeByMobile(mobile);if(found)setSelected(found);else{setEditing({cell:mobile});setFormOpen(true);}}catch(e){setError(e.message);}};
- const save=async(values)=>{setSubmitting(true);try{const saved=await saveDevotee(values,user,editing?.id||null);setFormOpen(false);setEditing(null);setMobile("");setToast({open:true,title:"Devotee saved",message:`${saved.devoteeId} · ${saved.firstName} ${saved.lastName||""}`,variant:"success"});}catch(e){setError(e.message);throw e;}finally{setSubmitting(false);}};
- if(!can("devotees-list.view"))return <AccessDenied/>;
- return <PageContainer className="devotees-page"><PageHeader title="Devotees" subtitle="Maintain devotee profiles, donations and Darshana visits." actions={can("devotees-list.export")?<Button variant="secondary" onClick={()=>setExportOpen(true)}><i className="bi bi-file-earmark-excel me-2"/>Export Excel</Button>:null}/>
-  <div className="devotees-addbar"><Input aria-label="10-digit mobile number" type="tel" maxLength={10} value={mobile} onChange={e=>setMobile(e.target.value.replace(/\D/g,"").slice(0,10))} placeholder="10-digit mobile number"/><Button variant="action" onClick={openAdd} disabled={!can("devotees-list.create")}><i className="bi bi-plus-lg me-2"/>Add Devotee</Button></div>
-  {error&&<div className="devotee-inline-error">{error}</div>}
-  <Accordion defaultOpen={["devotee-filters"]} items={[{key:"devotee-filters",title:"Search & Filters",content:<div className="devotees-filter-panel"><Input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by name or mobile number..."/><Select value={filters.state} onChange={e=>setFilters({...filters,state:e.target.value,district:""})} placeholder="All States" options={INDIA_STATES}/><Select value={filters.district} onChange={e=>setFilters({...filters,district:e.target.value})} placeholder="All Districts" options={getDistrictsByState(filters.state)}/><Input value={filters.city} onChange={e=>setFilters({...filters,city:e.target.value})} placeholder="City / Place"/><Select value={filters.gender} onChange={e=>setFilters({...filters,gender:e.target.value})} placeholder="All Genders" options={["Male","Female","Other"]}/><Select value={filters.visits} onChange={e=>setFilters({...filters,visits:e.target.value})} placeholder="All Visits" options={["0","1","2","3","4","5"]}/><Button variant="secondary" onClick={()=>{setSearch("");setFilters({state:"",district:"",city:"",gender:"",visits:""});}}>Reset</Button></div>}]}/>
-  <div className="devotees-result-count">{filtered.length} devotee(s)</div><DevoteeTable devotees={filtered} loading={loading} onRowClick={setSelected}/>
-  <Modal open={formOpen} onClose={()=>!submitting&&setFormOpen(false)} title={editing?.id?"Edit Devotee":"Add Devotee"} size="lg" className="admin-modal-white"><DevoteeForm initial={editing||{}} onSubmit={save} onCancel={()=>setFormOpen(false)} submitting={submitting}/></Modal>
-  <DevoteeInfoModal devotee={selected} open={Boolean(selected)} onClose={()=>setSelected(null)} onChanged={()=>{}} onEdit={(person)=>{setEditing(person);setFormOpen(true);setSelected(null);}}/>
-  <Modal
-  open={exportOpen}
-  onClose={() => setExportOpen(false)}
-  title="Export devotees"
-  size="md"
-  className="admin-modal-white"
->
-  <div className="devotee-form__grid">
-    <FormField label="From date">
-      <Input
-        type="date"
-        min={new Date(
-          new Date().setFullYear(new Date().getFullYear() - 10)
-        ).toISOString().slice(0, 10)}
-        max={new Date().toISOString().slice(0, 10)}
-        value={exportRange.from}
-        onChange={(e) =>
-          setExportRange({ ...exportRange, from: e.target.value })
+  const { user } = useAuth();
+  const { can } = usePermissions();
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [mobile, setMobile] = useState("");
+  const [formOpen, setFormOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [selected, setSelected] = useState(null);
+  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState({
+    state: "",
+    district: "",
+    city: "",
+    gender: "",
+    visits: "",
+  });
+  const [toast, setToast] = useState({
+    open: false,
+    title: "",
+    message: "",
+    variant: "success",
+  });
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exportRange, setExportRange] = useState({
+    from: "",
+    to: "",
+    state: "",
+    district: "",
+    city: "",
+  });
+  useEffect(
+    () =>
+      subscribeToDevotees(
+        (data) => {
+          setRows(data);
+          setLoading(false);
+          setError("");
+        },
+        (e) => {
+          setError(e.message || "Unable to load devotees.");
+          setLoading(false);
+        }
+      ),
+    []
+  );
+  useEffect(() => {
+    if (selected) {
+      const fresh = rows.find((r) => r.id === selected.id);
+      if (fresh) setSelected(fresh);
+    }
+  }, [rows, selected]);
+  const filtered = useMemo(
+    () =>
+      rows.filter((r) => {
+        const q = search.trim().toLowerCase();
+        if (
+          q &&
+          !`${r.firstName || ""} ${r.lastName || ""}`
+            .toLowerCase()
+            .includes(q) &&
+          !String(r.cell || "").includes(q)
+        )
+          return false;
+        return (
+          (!filters.state || r.state === filters.state) &&
+          (!filters.district || r.district === filters.district) &&
+          (!filters.city ||
+            String(r.city || "")
+              .toLowerCase()
+              .includes(filters.city.toLowerCase())) &&
+          (!filters.gender || r.gender === filters.gender) &&
+          (!filters.visits || String(getVisitCount(r)) === filters.visits)
+        );
+      }),
+    [rows, search, filters]
+  );
+  const openAdd = async () => {
+    setError("");
+    if (!/^[6-9]\d{9}$/.test(mobile)) {
+      setError("Enter a valid 10-digit mobile number first.");
+      return;
+    }
+    try {
+      const found = await findDevoteeByMobile(mobile);
+      if (found) setSelected(found);
+      else {
+        setEditing({ cell: mobile });
+        setFormOpen(true);
+      }
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+  const save = async (values) => {
+    setSubmitting(true);
+    try {
+      const saved = await saveDevotee(values, user, editing?.id || null);
+      setFormOpen(false);
+      setEditing(null);
+      setMobile("");
+      setToast({
+        open: true,
+        title: "Devotee saved",
+        message: `${saved.devoteeId} · ${saved.firstName} ${
+          saved.lastName || ""
+        }`,
+        variant: "success",
+      });
+    } catch (e) {
+      setError(e.message);
+      throw e;
+    } finally {
+      setSubmitting(false);
+    }
+  };
+  if (!can("devotees-list.view")) return <AccessDenied />;
+  return (
+    <PageContainer className="devotees-page">
+      <PageHeader
+        title="Devotees"
+        subtitle="Maintain devotee profiles, donations and Darshana visits."
+        actions={
+          can("devotees-list.export") ? (
+            <Button variant="secondary" onClick={() => setExportOpen(true)}>
+              <i className="bi bi-file-earmark-excel me-2" />
+              Export Excel
+            </Button>
+          ) : null
         }
       />
-    </FormField>
-
-    <FormField label="To date">
-      <Input
-        type="date"
-        min={
-          exportRange.from ||
-          new Date(
-            new Date().setFullYear(new Date().getFullYear() - 10)
-          ).toISOString().slice(0, 10)
-        }
-        max={new Date().toISOString().slice(0, 10)}
-        value={exportRange.to}
-        onChange={(e) =>
-          setExportRange({ ...exportRange, to: e.target.value })
-        }
+      <div className="devotees-addbar">
+        <Input
+          aria-label="10-digit mobile number"
+          type="tel"
+          maxLength={10}
+          value={mobile}
+          onChange={(e) =>
+            setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))
+          }
+          placeholder="10-digit mobile number"
+        />
+        <Button
+          variant="action"
+          onClick={openAdd}
+          disabled={!can("devotees-list.create")}
+        >
+          <i className="bi bi-plus-lg me-2" />
+          Add Devotee
+        </Button>
+      </div>
+      {error && <div className="devotee-inline-error">{error}</div>}
+      <Accordion
+        defaultOpen={["devotee-filters"]}
+        items={[
+          {
+            key: "devotee-filters",
+            title: "Search & Filters",
+            content: (
+              <div className="devotees-filter-panel">
+                <Input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search by name or mobile number..."
+                />
+                <Select
+                  value={filters.state}
+                  onChange={(e) =>
+                    setFilters({
+                      ...filters,
+                      state: e.target.value,
+                      district: "",
+                    })
+                  }
+                  placeholder="All States"
+                  options={INDIA_STATES}
+                />
+                <Select
+                  value={filters.district}
+                  onChange={(e) =>
+                    setFilters({ ...filters, district: e.target.value })
+                  }
+                  placeholder="All Districts"
+                  options={getDistrictsByState(filters.state)}
+                />
+                <Input
+                  value={filters.city}
+                  onChange={(e) =>
+                    setFilters({ ...filters, city: e.target.value })
+                  }
+                  placeholder="City / Place"
+                />
+                <Select
+                  value={filters.gender}
+                  onChange={(e) =>
+                    setFilters({ ...filters, gender: e.target.value })
+                  }
+                  placeholder="All Genders"
+                  options={["Male", "Female", "Other"]}
+                />
+                <Select
+                  value={filters.visits}
+                  onChange={(e) =>
+                    setFilters({ ...filters, visits: e.target.value })
+                  }
+                  placeholder="All Visits"
+                  options={["0", "1", "2", "3", "4", "5"]}
+                />
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setSearch("");
+                    setFilters({
+                      state: "",
+                      district: "",
+                      city: "",
+                      gender: "",
+                      visits: "",
+                    });
+                  }}
+                >
+                  Reset
+                </Button>
+              </div>
+            ),
+          },
+        ]}
       />
-    </FormField>
-
-    <FormField label="State">
-      <Select
-        value={exportRange.state}
-        onChange={(e) =>
-          setExportRange({
-            ...exportRange,
-            state: e.target.value,
-            district: "",
-          })
-        }
-        placeholder="All States"
-        options={INDIA_STATES}
+      <div className="devotees-result-count">{filtered.length} devotee(s)</div>
+      <DevoteeTable
+        devotees={filtered}
+        loading={loading}
+        onRowClick={setSelected}
       />
-    </FormField>
-
-    <FormField label="District">
-      <Select
-        value={exportRange.district}
-        onChange={(e) =>
-          setExportRange({ ...exportRange, district: e.target.value })
-        }
-        placeholder="All Districts"
-        options={getDistrictsByState(exportRange.state)}
+      <Modal
+        open={formOpen}
+        onClose={() => !submitting && setFormOpen(false)}
+        title={editing?.id ? "Edit Devotee" : "Add Devotee"}
+        size="lg"
+        className="admin-modal-white"
+      >
+        <DevoteeForm
+          initial={editing || {}}
+          onSubmit={save}
+          onCancel={() => setFormOpen(false)}
+          submitting={submitting}
+        />
+      </Modal>
+      <DevoteeInfoModal
+        devotee={selected}
+        open={Boolean(selected)}
+        onClose={() => setSelected(null)}
+        onChanged={() => {}}
+        onEdit={(person) => {
+          setEditing(person);
+          setFormOpen(true);
+          setSelected(null);
+        }}
       />
-    </FormField>
+      <Modal
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+        title="Export devotees"
+        size="md"
+        className="admin-modal-white"
+      >
+        <div className="devotee-form__grid">
+          <FormField label="From date">
+            <Input
+              type="date"
+              min={new Date(
+                new Date().setFullYear(new Date().getFullYear() - 10)
+              )
+                .toISOString()
+                .slice(0, 10)}
+              max={new Date().toISOString().slice(0, 10)}
+              value={exportRange.from}
+              onChange={(e) =>
+                setExportRange({ ...exportRange, from: e.target.value })
+              }
+            />
+          </FormField>
 
-    <FormField label="City">
-      <Input
-        value={exportRange.city}
-        onChange={(e) =>
-          setExportRange({ ...exportRange, city: e.target.value })
-        }
-        placeholder="Any city"
-      />
-    </FormField>
-  </div>
+          <FormField label="To date">
+            <Input
+              type="date"
+              min={
+                exportRange.from ||
+                new Date(new Date().setFullYear(new Date().getFullYear() - 10))
+                  .toISOString()
+                  .slice(0, 10)
+              }
+              max={new Date().toISOString().slice(0, 10)}
+              value={exportRange.to}
+              onChange={(e) =>
+                setExportRange({ ...exportRange, to: e.target.value })
+              }
+            />
+          </FormField>
 
-  <div className="d-flex justify-content-end gap-2 mt-4">
-    <Button
-      variant="secondary"
-      onClick={() => setExportOpen(false)}
-    >
-      Cancel
-    </Button>
+          <FormField label="State">
+            <Select
+              value={exportRange.state}
+              onChange={(e) =>
+                setExportRange({
+                  ...exportRange,
+                  state: e.target.value,
+                  district: "",
+                })
+              }
+              placeholder="All States"
+              options={INDIA_STATES}
+            />
+          </FormField>
 
-    <Button
-      onClick={() => {
-        const data = filtered.filter((r) => {
-          const recordDate = new Date(
-            r.createdAtMs || 0
-          ).toISOString().slice(0, 10);
+          <FormField label="District">
+            <Select
+              value={exportRange.district}
+              onChange={(e) =>
+                setExportRange({ ...exportRange, district: e.target.value })
+              }
+              placeholder="All Districts"
+              options={getDistrictsByState(exportRange.state)}
+            />
+          </FormField>
 
-          return (
-            (!exportRange.from || recordDate >= exportRange.from) &&
-            (!exportRange.to || recordDate <= exportRange.to) &&
-            (!exportRange.state || r.state === exportRange.state) &&
-            (!exportRange.district ||
-              r.district === exportRange.district) &&
-            (!exportRange.city ||
-              String(r.city || "")
-                .toLowerCase()
-                .includes(exportRange.city.toLowerCase()))
-          );
-        });
+          <FormField label="City">
+            <Input
+              value={exportRange.city}
+              onChange={(e) =>
+                setExportRange({ ...exportRange, city: e.target.value })
+              }
+              placeholder="Any city"
+            />
+          </FormField>
+        </div>
 
-        exportDevoteesExcel(data);
-        setExportOpen(false);
-      }}
-    >
-      Download Excel
-    </Button>
-  </div>
-</Modal>
-  <Toast {...toast} onClose={()=>setToast({...toast,open:false})}/>
- </PageContainer>;
+        <div className="d-flex justify-content-end gap-2 mt-4">
+          <Button variant="secondary" onClick={() => setExportOpen(false)}>
+            Cancel
+          </Button>
+
+          <Button
+            onClick={() => {
+              const data = filtered.filter((r) => {
+                const recordDate = new Date(r.createdAtMs || 0)
+                  .toISOString()
+                  .slice(0, 10);
+
+                return (
+                  (!exportRange.from || recordDate >= exportRange.from) &&
+                  (!exportRange.to || recordDate <= exportRange.to) &&
+                  (!exportRange.state || r.state === exportRange.state) &&
+                  (!exportRange.district ||
+                    r.district === exportRange.district) &&
+                  (!exportRange.city ||
+                    String(r.city || "")
+                      .toLowerCase()
+                      .includes(exportRange.city.toLowerCase()))
+                );
+              });
+
+              exportDevoteesExcel(data);
+              setExportOpen(false);
+            }}
+          >
+            Download Excel
+          </Button>
+        </div>
+      </Modal>
+      <Toast {...toast} onClose={() => setToast({ ...toast, open: false })} />
+    </PageContainer>
+  );
 }
