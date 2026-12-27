@@ -6,18 +6,6 @@ export default function DevoteeTable({ devotees, loading, onRowClick }) {
   const columns = useMemo(
     () => [
       {
-        key: "devoteeId",
-        header: "ID No",
-        render: (value, row) => (
-          <>
-            <strong className="devotee-id">{value}</strong>
-            <small className="d-block text-muted">
-              By: {row.createdBy?.name || "—"}
-            </small>
-          </>
-        ),
-      },
-      {
         key: "photoUrl",
         header: "Photo",
         sort: false,
@@ -25,6 +13,19 @@ export default function DevoteeTable({ devotees, loading, onRowClick }) {
           <Avatar src={value || undefined} name={devoteeName(row)} size={42} />
         ),
       },
+      {
+        key: "devoteeId",
+        header: "ID No",
+        render: (value, row) => (
+          <>
+            <strong className="devotee-id">{value}</strong>
+            <small className="d-block text-muted">
+              Added by: {row.createdBy?.name || "—"}
+            </small>
+          </>
+        ),
+      },
+      
       {
         key: "name",
         header: "Name",

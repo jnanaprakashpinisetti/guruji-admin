@@ -82,16 +82,17 @@ export default function VolunteersPage() {
   );
   const columns = [
     {
-      key: "devoteeId",
-      header: "ID No",
-      render: (v) => <strong className="devotee-id">{v}</strong>,
-    },
-    {
       key: "photoUrl",
       header: "Photo",
       sort: false,
       render: (v, row) => <Avatar src={v} name={devoteeName(row)} size={40} />,
     },
+    {
+      key: "devoteeId",
+      header: "ID No",
+      render: (v) => <strong className="devotee-id">{v}</strong>,
+    },
+    
     {
       key: "name",
       header: "Name",

@@ -162,16 +162,6 @@ export default function StayingPage() {
   };
   const columns = [
     {
-      key: "id",
-      header: "ID No",
-      render: (_, r) => (
-        <>
-          <strong className="devotee-id">{r.person.devoteeId}</strong>
-        </>
-      ),
-    },
-    
-    {
       key: "photo",
       header: "Photo",
       sort: false,
@@ -183,6 +173,17 @@ export default function StayingPage() {
         />
       ),
     },
+    {
+      key: "id",
+      header: "ID No",
+      render: (_, r) => (
+        <>
+          <strong className="devotee-id">{r.person.devoteeId}</strong>
+        </>
+      ),
+    },
+    
+    
     {
       key: "name",
       header: "Name",

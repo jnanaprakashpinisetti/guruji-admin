@@ -120,16 +120,6 @@ export default function DarshanaPage() {
   });
   const columns = [
     {
-      key: "devoteeId",
-      header: "ID No",
-      render: (_, r) => (
-        <>
-          <strong className="devotee-id">{r.person.devoteeId}</strong>
-          <small className="d-block text-muted">{devoteeName(r.person)}</small>
-        </>
-      ),
-    },
-    {
       key: "photo",
       header: "Photo",
       sort: false,
@@ -142,11 +132,22 @@ export default function DarshanaPage() {
       ),
     },
     {
+      key: "devoteeId",
+      header: "ID No",
+      render: (_, r) => (
+        <>
+          <strong className="devotee-id">{r.person.devoteeId}</strong>
+        </>
+      ),
+    },
+    
+    {
       key: "devoteeName",
       header: "Name",
       render: (_, r) => (
         <>
           <strong>{devoteeName(r.person)}</strong>
+          <small className="d-block text-muted">{formatDateTime(r.createdAtMs)}</small>
         </>
       ),
     },
