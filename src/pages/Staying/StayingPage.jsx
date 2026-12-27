@@ -23,6 +23,7 @@ import {
 import DevoteeForm from "../Devotees/components/DevoteeForm";
 import DevoteeInfoModal from "../Devotees/components/DevoteeInfoModal";
 import StayingCountCards from "./components/StayingCountCards";
+import { formatDateTime } from "../../utils/dateFormat";
 
 const dayKey = (date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(
@@ -166,12 +167,10 @@ export default function StayingPage() {
       render: (_, r) => (
         <>
           <strong className="devotee-id">{r.person.devoteeId}</strong>
-          <small className="d-block text-muted">
-            {[r.person.gender, r.person.age ? `${r.person.age} yrs` : "", r.person.city, r.person.state].filter(Boolean).join(" · ") || "Devotee details"}
-          </small>
         </>
       ),
     },
+    
     {
       key: "photo",
       header: "Photo",
@@ -187,7 +186,12 @@ export default function StayingPage() {
     {
       key: "name",
       header: "Name",
-      render: (_, r) => <strong>{devoteeName(r.person)}</strong>,
+      render: (_, r) => (
+        <>
+          <strong>{devoteeName(r.person)}</strong>
+          <small className="d-block text-muted">{formatDateTime(r.stay.createdAtMs)}</small>
+        </>
+      ),
     },
     {
       key: "gender",
@@ -334,7 +338,7 @@ export default function StayingPage() {
         data={rows}
         loading={loading}
         rowKey="rowId"
-        onRowClick={(row) => setSelected({ person: row.person, record: row.stay })}
+        onRowClick={(row) => setSelected(row.person)}
         sortable={false}
         pageSize={10}
         emptyTitle="No staying devotees"
@@ -355,9 +359,7 @@ export default function StayingPage() {
         />
       </Modal>
       <DevoteeInfoModal
-        devotee={selected?.person || selected}
-        contextRecord={selected?.record}
-        contextType="stay"
+        devotee={selected}
         open={Boolean(selected)}
         initialTab="stays"
         hideDonations

@@ -402,6 +402,7 @@ function StayingPanel({ devotee, onChanged }) {
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
   const [success, setSuccess] = useState("");
+  const [selectedStay, setSelectedStay] = useState(null);
   const [v, setV] = useState({
     from: new Date().toISOString().slice(0, 10),
     to: "",
@@ -604,7 +605,18 @@ function StayingPanel({ devotee, onChanged }) {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.id}>
+              <tr
+                key={row.id}
+                className="admin-table__clickable"
+                onClick={() => setSelectedStay(row)}
+                tabIndex={0}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    setSelectedStay(row);
+                  }
+                }}
+              >
                 <td>{formatDDMMYY(row.from)}</td>
                 <td>{formatDDMMYY(row.to)}</td>
                 <td>
@@ -631,6 +643,13 @@ function StayingPanel({ devotee, onChanged }) {
           </tbody>
         </table>
       </div>
+      <PersonRecordModal
+        open={Boolean(selectedStay)}
+        onClose={() => setSelectedStay(null)}
+        title="Staying Details"
+        devotee={devotee}
+        record={selectedStay}
+      />
       <SuccessModal
         open={Boolean(success)}
         title="Staying Saved"
@@ -648,6 +667,7 @@ function DarshanaPanel({ devotee, onChanged }) {
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
   const [success, setSuccess] = useState("");
+  const [selectedDarshana, setSelectedDarshana] = useState(null);
   const [v, setV] = useState({
     darshanaType: "Sarva Darshana",
     persons: 1,
@@ -866,14 +886,23 @@ function DarshanaPanel({ devotee, onChanged }) {
               <th>Date</th>
               <th>Type</th>
               <th>Total Persons</th>
-              {/* <th>Staying From</th> */}
-              {/* <th>To</th> */}
-              <th>Comments</th>
+              <th>Added By</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.id}>
+              <tr
+                key={r.id}
+                className="admin-table__clickable"
+                onClick={() => setSelectedDarshana(r)}
+                tabIndex={0}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    setSelectedDarshana(r);
+                  }
+                }}
+              >
                 <td>
                   {formatDate(r.createdAtMs)}
                   <small className="d-block text-muted">
@@ -883,14 +912,19 @@ function DarshanaPanel({ devotee, onChanged }) {
                 </td>
                 <td>{r.darshanaType}</td>
                 <td>{r.persons}</td>
-                {/* <td>{r.from || "—"}</td> */}
-                {/* <td>{r.to || "—"}</td> */}
-                <td>{r.comments || "—"}</td>
+                <td>{r.createdBy?.name || "—"}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      <PersonRecordModal
+        open={Boolean(selectedDarshana)}
+        onClose={() => setSelectedDarshana(null)}
+        title="Darshana Details"
+        devotee={devotee}
+        record={selectedDarshana}
+      />
       <div className="devotee-darshana-totals">
         <strong>Total Persons: {getVisits(devotee)}</strong>
         <strong>Total Visits: {getVisitCount(devotee)}</strong>
@@ -904,6 +938,53 @@ function DarshanaPanel({ devotee, onChanged }) {
     </div>
   );
 }
+function PersonRecordModal({ open, onClose, title, devotee, record }) {
+  if (!record) return null;
+  const people = [
+    {
+      name: devoteeName(devotee),
+      gender: devotee.gender,
+      age: devotee.age,
+      relation: "Self",
+    },
+    ...(record.members || []).map((member, index) => ({
+      name: member.name || `Person ${index + 2}`,
+      gender: member.gender,
+      age: member.age,
+      relation: member.relation,
+    })),
+  ];
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={title}
+      size="lg"
+      className="admin-modal-white"
+    >
+      <div className="devotee-record-people">
+        <div className="devotee-record-people__heading">
+          <strong>{title}</strong>
+          <span>Total Persons: {Number(record.persons || 1)}</span>
+        </div>
+        <div className="devotee-record-people__list">
+          {people.map((person, index) => (
+            <div
+              className="devotee-record-people__row"
+              key={`${index}-${person.name}`}
+            >
+              <strong>{person.name || "—"}</strong>
+              <span>{person.gender || "—"}</span>
+              <span>{person.age ? `${person.age} yrs` : "—"}</span>
+              <span>{person.relation || "—"}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 function VolunteerPanel({ devotee, onChanged }) {
   const { user } = useAuth();
   const { can } = usePermissions();
@@ -914,6 +995,7 @@ function VolunteerPanel({ devotee, onChanged }) {
   const [fieldErrors, setFieldErrors] = useState({});
   const [success, setSuccess] = useState("");
   const [people, setPeople] = useState([]);
+  const [givenByOther, setGivenByOther] = useState("");
   const [volunteer, setVolunteer] = useState({
     profession: devotee.volunteer?.profession || "",
     otherProfession: devotee.volunteer?.otherProfession || "",
@@ -975,6 +1057,8 @@ function VolunteerPanel({ devotee, onChanged }) {
     if (!dakshina.for.trim()) errors.for = "Enter the purpose.";
     if (!dakshina.type) errors.type = "Select Dakshina type.";
     if (!dakshina.givenBy) errors.givenBy = "Select the user who gave it.";
+    if (dakshina.givenBy === "Others" && !givenByOther.trim())
+      errors.givenBy = "Enter the name.";
     if (
       dakshina.type === "Money" &&
       (!dakshina.amount || Number(dakshina.amount) <= 0)
@@ -990,7 +1074,17 @@ function VolunteerPanel({ devotee, onChanged }) {
     if (Object.keys(errors).length) return;
     setBusy(true);
     try {
-      await addDakshina(devotee, dakshina, user);
+      await addDakshina(
+        devotee,
+        {
+          ...dakshina,
+          givenBy:
+            dakshina.givenBy === "Others"
+              ? givenByOther.trim()
+              : dakshina.givenBy,
+        },
+        user
+      );
       setDakshina({
         date: new Date().toISOString().slice(0, 10),
         for: "",
@@ -1004,6 +1098,7 @@ function VolunteerPanel({ devotee, onChanged }) {
         comments: "",
       });
       setShowDakshina(false);
+      setGivenByOther("");
       setSuccess("Dakshina record saved successfully.");
       onChanged?.();
     } catch (e) {
@@ -1094,7 +1189,7 @@ function VolunteerPanel({ devotee, onChanged }) {
         <table className="admin-table">
           <thead>
             <tr>
-              <th>Date / User</th>
+              <th>Date</th>
               <th>For</th>
               <th>Dakshina</th>
               <th>Through</th>
@@ -1109,7 +1204,8 @@ function VolunteerPanel({ devotee, onChanged }) {
                 <td>
                   {formatDate(item.date)}
                   <small className="d-block text-muted">
-                    {item.createdBy?.name || "—"}
+                    By: {item.createdBy?.name || "—"} &nbsp;
+                    {formatDateTime(item.date)}
                   </small>
                 </td>
                 <td>{item.for}</td>
@@ -1143,7 +1239,7 @@ function VolunteerPanel({ devotee, onChanged }) {
         </table>
       </div>
       <div className="d-flex justify-content-center align-items-center mt-4 mb-3">
-        {can("volunteers-list.create") && (
+        {devotee.volunteer && can("volunteers-list.create") && (
           <Button onClick={() => setShowDakshina((v) => !v)}>
             Add Dakshina
           </Button>
@@ -1248,9 +1344,22 @@ function VolunteerPanel({ devotee, onChanged }) {
                   setDakshina({ ...dakshina, givenBy: e.target.value })
                 }
                 placeholder="Select user"
-                options={people}
+                options={[...people, { value: "Others", label: "Others" }]}
               />
             </FormField>
+            {dakshina.givenBy === "Others" && (
+              <FormField
+                label="Given By Name"
+                required
+                error={fieldErrors.givenBy}
+              >
+                <Input
+                  value={givenByOther}
+                  onChange={(e) => setGivenByOther(e.target.value)}
+                  placeholder="Enter name"
+                />
+              </FormField>
+            )}
             <FormField label="Receipt (optional)">
               <PhotoCapture
                 value={dakshina.receiptFile}
@@ -1287,11 +1396,11 @@ function VolunteerPanel({ devotee, onChanged }) {
       {error && <p className="admin-error">{error}</p>}
       <div className="devotee-admin-summary">
         <div className="row">
-          <div className="col-md-6">
+          <div className="col-md-6 bg-white">
             <small>Total Amount</small>
             <strong>{money(totalMoney)}</strong>
           </div>
-          <div className="col-md-6">
+          <div className="col-md-6 bg-white">
             <small>Total Items</small>
             <strong>{itemCount}</strong>
           </div>
@@ -1316,8 +1425,6 @@ export default function DevoteeInfoModal({
   onEdit,
   hideDonations = false,
   allowProfileEdit = false,
-  contextRecord = null,
-  contextType = "",
 }) {
   const { user } = useAuth();
   const { can } = usePermissions();
@@ -1328,6 +1435,9 @@ export default function DevoteeInfoModal({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [commentSuccess, setCommentSuccess] = useState(false);
+  const [vipConfirmation, setVipConfirmation] = useState(null);
+  const [vipComment, setVipComment] = useState("");
+  const [vipBusy, setVipBusy] = useState(false);
   useEffect(() => {
     setDevotee(source);
     setTab(initialTab);
@@ -1344,103 +1454,154 @@ export default function DevoteeInfoModal({
     onChanged?.();
   };
   const basic = (
-    <div className="devotee-basic">
-      <div className="devotee-profile">
-        {devotee.volunteer && (
-          <span className="devotee-profile__volunteer-badge">Volunteer</span>
-        )}
-        {Object.values(devotee.donations || {}).length > 0 && (
-          <span className="devotee-profile__donor-badge">Donor</span>
-        )}
-        <Avatar src={devotee.photoUrl} name={devoteeName(devotee)} size={104} />
-        <h3>{devoteeName(devotee)}</h3>
-        <span>{devotee.devoteeId}</span>
-        {can("devotees-list.edit") && (
-          <Button
-            size="sm"
-            variant="warning"
-            onClick={() => onEdit?.(devotee)}
-          >
-            Edit Profile
-          </Button>
-        )}
-        <div className="devotee-badges">
-          <span className="badge bg-info text-dark">
-            {devotee.flags?.vip ? "VIP" : "Regular"}
-          </span>
-          {[
-            ...new Set(
-              Object.values(devotee.donations || {}).map((d) => d.donationType)
-            ),
-          ].map((type) => (
-            <span
-              key={type}
-              className={`badge ${
-                type === "Monthly"
-                  ? "bg-info"
-                  : type === "Yearly"
-                  ? "bg-primary"
-                  : "bg-secondary"
-              }`}
+    <>
+      <div className="devotee-basic">
+        <div className="devotee-profile">
+          {devotee.volunteer && (
+            <span className="devotee-profile__volunteer-badge">Volunteer</span>
+          )}
+          {Object.values(devotee.donations || {}).length > 0 && (
+            <span className="devotee-profile__donor-badge">Donor</span>
+          )}
+          <Avatar
+            src={devotee.photoUrl}
+            name={devoteeName(devotee)}
+            size={104}
+          />
+          <h3>{devoteeName(devotee)}</h3>
+          <span>{devotee.devoteeId}</span>
+          {can("devotees-list.edit") && (
+            <Button
+              size="sm"
+              variant="warning"
+              disabled={!allowProfileEdit}
+              className={!allowProfileEdit ? "profile-edit-disabled" : ""}
+              onClick={() => allowProfileEdit && onEdit?.(devotee)}
             >
-              {type} Donor
+              Edit Profile
+            </Button>
+          )}
+          <div className="devotee-badges">
+            <span className="badge bg-info text-dark">
+              {devotee.flags?.vip ? "VIP" : "Regular"}
             </span>
+            {[
+              ...new Set(
+                Object.values(devotee.donations || {}).map(
+                  (d) => d.donationType
+                )
+              ),
+            ].map((type) => (
+              <span
+                key={type}
+                className={`badge ${
+                  type === "Monthly"
+                    ? "bg-info"
+                    : type === "Yearly"
+                    ? "bg-primary"
+                    : "bg-secondary"
+                }`}
+              >
+                {type} Donor
+              </span>
+            ))}
+          </div>
+          {can("devotees-list.edit") && (
+            <Checkbox
+              checked={Boolean(devotee.flags?.vip)}
+              onChange={(e) => {
+                setVipComment("");
+                setVipConfirmation({ nextValue: e.target.checked });
+              }}
+              label="VIP Devotee"
+            />
+          )}
+          {[ROLES.ADMIN, ROLES.SUPER_ADMIN].includes(user?.role) && (
+            <div className="devotee-admin-summary">
+              <div>
+                <small>Total Donations</small>
+                <strong>
+                  {money(
+                    Object.values(devotee.donations || {}).reduce(
+                      (sum, item) => sum + Number(item.amount || 0),
+                      0
+                    )
+                  )}
+                </strong>
+              </div>
+              <div>
+                <small>Total Visits</small>
+                <strong>{getVisitCount(devotee)}</strong>
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="devotee-details-grid">
+          {[
+            ["Gender", devotee.gender],
+            ["Date of Birth", formatDate(devotee.dob)],
+            ["Mobile", devotee.cell],
+            ["WhatsApp", devotee.whatsapp],
+            ["Email", devotee.email],
+            ["State", devotee.state],
+            ["District", devotee.district],
+            ["Mandal", devotee.mandal],
+            ["City / Place", devotee.city],
+            ["No. of Persons", devotee.noOfPersons],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <small>{label}</small>
+              <strong>{value || "—"}</strong>
+            </div>
           ))}
         </div>
-        {can("devotees-list.edit") && (
-          <Checkbox
-            checked={Boolean(devotee.flags?.vip)}
-            onChange={async (e) => {
-              await updateDevoteeFlag(devotee, "vip", e.target.checked);
-              setDevotee({
-                ...devotee,
-                flags: { ...devotee.flags, vip: e.target.checked },
-              });
-              refresh();
-            }}
-            label="VIP Devotee"
-          />
-        )}
-        {[ROLES.ADMIN, ROLES.SUPER_ADMIN].includes(user?.role) && (
-          <div className="devotee-admin-summary">
-            <div>
-              <small>Total Donations</small>
-              <strong>
-                {money(
-                  Object.values(devotee.donations || {}).reduce(
-                    (sum, item) => sum + Number(item.amount || 0),
-                    0
-                  )
-                )}
-              </strong>
-            </div>
-            <div>
-              <small>Total Visits</small>
-              <strong>{getVisitCount(devotee)}</strong>
-            </div>
-          </div>
+      </div>
+      <div>
+        {Object.values(devotee.profileHistory || {}).length > 0 && (
+          <section className="devotee-profile-history">
+            <h4>Profile & VIP History</h4>
+            {Object.values(devotee.profileHistory || {})
+              .sort(
+                (a, b) =>
+                  Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0)
+              )
+              .map((entry) => (
+                <article
+                  className="devotee-profile-history__item"
+                  key={entry.id}
+                >
+                  <div>
+                    <strong>{entry.action || "Profile Updated"}</strong>
+                    <small>
+                      Edit By: {entry.createdBy?.name || "User"} ·{" "}
+                      {formatDateTime(entry.createdAtMs)}
+                    </small>
+                  </div>
+                  {entry.comments && <p>{entry.comments}</p>}
+                  {entry.changedFields && (
+                    <div className="devotee-profile-history__changes">
+                      {Object.entries(entry.changedFields).map(
+                        ([field, change]) => (
+                          <small key={field}>
+                            {field === "vip" ? "VIP status" : field}:{" "}
+                            {change?.from === "" || change?.from == null
+                              ? "—"
+                              : String(change.from)}{" "}
+                            →{" "}
+                            {change?.to === "" || change?.to == null
+                              ? "—"
+                              : String(change.to)}
+                          </small>
+                        )
+                      )}
+                    </div>
+                  )}
+                </article>
+              ))}
+          </section>
         )}
       </div>
-      <div className="devotee-details-grid">
-        {[
-          ["Gender", devotee.gender],
-          ["Date of Birth", formatDate(devotee.dob)],
-          ["Mobile", devotee.cell],
-          ["WhatsApp", devotee.whatsapp],
-          ["Email", devotee.email],
-          ["State", devotee.state],
-          ["District", devotee.district],
-          ["Mandal", devotee.mandal],
-          ["City / Place", devotee.city],
-          ["No. of Persons", devotee.noOfPersons],
-        ].map(([label, value]) => (
-          <div key={label}>
-            <small>{label}</small>
-            <strong>{value || "—"}</strong>
-          </div>
-        ))}
-      </div>
-    </div>
+    </>
   );
   const tabs = [
     { key: "basic", label: "Basic Details", content: basic },
@@ -1535,31 +1696,77 @@ export default function DevoteeInfoModal({
     >
       <div className="devotee-info-modal">
         {message && <div className="devotee-inline-error">{message}</div>}
-        {contextRecord && (
-          <section className="devotee-record-people">
-            <div className="devotee-record-people__heading">
-              <strong>{contextType === "stay" ? "Staying Details" : "Darshana Details"}</strong>
-              <span>Total Persons: {Number(contextRecord.persons || 1)}</span>
-            </div>
-            <div className="devotee-record-people__list">
-              <div className="devotee-record-people__row">
-                <strong>{devoteeName(devotee)}</strong>
-                <span>{devotee.gender || "—"}</span>
-                <span>{devotee.age ? `${devotee.age} yrs` : "—"}</span>
-                <span>Self</span>
-              </div>
-              {(contextRecord.members || []).map((member, index) => (
-                <div className="devotee-record-people__row" key={member.id || index}>
-                  <strong>{member.name || `Person ${index + 2}`}</strong>
-                  <span>{member.gender || "—"}</span>
-                  <span>{member.age ? `${member.age} yrs` : "—"}</span>
-                  <span>{member.relation || "—"}</span>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
         <Tabs tabs={tabs} activeKey={tab} onChange={setTab} />
+        <Modal
+          open={Boolean(vipConfirmation)}
+          onClose={() => !vipBusy && setVipConfirmation(null)}
+          title={
+            vipConfirmation?.nextValue
+              ? "Confirm VIP Status"
+              : "Remove VIP Status"
+          }
+          size="md"
+          className="admin-modal-white"
+        >
+          <form
+            onSubmit={async (event) => {
+              event.preventDefault();
+              setVipBusy(true);
+              try {
+                await updateDevoteeFlag(
+                  devotee,
+                  "vip",
+                  vipConfirmation.nextValue,
+                  user,
+                  vipComment
+                );
+                setDevotee((current) => ({
+                  ...current,
+                  flags: { ...current.flags, vip: vipConfirmation.nextValue },
+                }));
+                setVipConfirmation(null);
+                setVipComment("");
+                await refresh();
+              } catch (error) {
+                setMessage(error.message || "Unable to update VIP status.");
+              } finally {
+                setVipBusy(false);
+              }
+            }}
+          >
+            <p>
+              {vipConfirmation?.nextValue
+                ? "Are you sure you want to mark this devotee as VIP?"
+                : "Are you sure you want to remove VIP status from this devotee?"}
+            </p>
+            <FormField label="Comments" required>
+              <textarea
+                className="admin-textarea"
+                value={vipComment}
+                onChange={(event) => setVipComment(event.target.value)}
+                required
+                placeholder="Enter the reason for this change..."
+              />
+            </FormField>
+            <div className="d-flex justify-content-end gap-2 mt-3">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={vipBusy}
+                onClick={() => setVipConfirmation(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                loading={vipBusy}
+                disabled={!vipComment.trim()}
+              >
+                {vipConfirmation?.nextValue ? "Confirm VIP" : "Confirm Removal"}
+              </Button>
+            </div>
+          </form>
+        </Modal>
       </div>
     </Modal>
   );
