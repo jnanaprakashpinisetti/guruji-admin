@@ -179,6 +179,7 @@ export default function StayingPage() {
       render: (_, r) => (
         <>
           <strong className="devotee-id">{r.person.devoteeId}</strong>
+          <small className="d-block text-muted">{r.stay.createdBy?.name || "—"}</small>
         </>
       ),
     },

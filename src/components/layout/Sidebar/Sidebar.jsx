@@ -35,10 +35,10 @@ function SidebarGroup({ group, expanded, onToggle, onNavigate }) {
             <NavLink
               key={item.id}
               to={item.path}
+              end
               onClick={onNavigate}
               className={({ isActive }) => {
-                const parentActive = item.id === "devotees-list" && location.pathname.startsWith("/devotees");
-                return `admin-sidebar__link ${isActive || parentActive ? "is-active" : ""}`;
+                return `admin-sidebar__link ${isActive ? "is-active" : ""}`;
               }}
             >
               <i className={`bi ${item.icon}`} aria-hidden="true" />

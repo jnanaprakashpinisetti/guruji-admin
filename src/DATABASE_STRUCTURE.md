@@ -104,3 +104,27 @@ Devotee child records are stored only under their owning devotee. Their keys use
 with a Realtime Database transaction to avoid duplicate IDs when multiple users add
 records concurrently. The global devotee ID counter remains at
 `Guruji-1982/Admin-Data/Sequences/Devotees/lastId`.
+
+
+## Employees and Existing Employees
+
+```text
+Guruji-1982/
+└── Admin-Data/
+    ├── EmployeesData/
+    │   └── EMP-01/
+    │       ├── employeeId, department, role, joiningDate
+    │       ├── supervisorId, supervisorName
+    │       ├── firstName, lastName, gender, dob, mobile1, mobile2, aadhar
+    │       ├── permanentAddress, presentAddress, maritalStatus
+    │       ├── qualification, primarySkill, healthIssues
+    │       ├── emergency1, emergency2, emergency3
+    │       ├── bank, basicSalary, allowance, about
+    │       ├── photo, idProof, createdBy, updatedBy
+    │       └── status
+    ├── ExistingEmployeesData/
+    │   └── EMP-01/ (archived employee snapshot, reason, archivedBy, archivedAtMs)
+    └── Sequences/Employees/lastId
+```
+
+Employee IDs are generated transactionally as `EMP-01`, `EMP-02`, and so on. Deleting an active employee moves the full record to `ExistingEmployeesData/{employeeId}` with a required reason; it does not permanently erase the employee history.

@@ -938,13 +938,23 @@ function DarshanaPanel({ devotee, onChanged }) {
     </div>
   );
 }
+function calculateAge(dob) {
+  if (!dob) return "";
+  const birth = new Date(`${dob}T00:00:00`);
+  if (Number.isNaN(birth.getTime())) return "";
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+  if (today.getMonth() < birth.getMonth() || (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate())) age -= 1;
+  return age >= 0 ? age : "";
+}
 function PersonRecordModal({ open, onClose, title, devotee, record }) {
   if (!record) return null;
+  const recordDate = record.from || record.date || record.createdAtMs;
   const people = [
     {
       name: devoteeName(devotee),
       gender: devotee.gender,
-      age: devotee.age,
+      age: calculateAge(devotee.dob),
       relation: "Self",
     },
     ...(record.members || []).map((member, index) => ({
@@ -965,6 +975,7 @@ function PersonRecordModal({ open, onClose, title, devotee, record }) {
       <div className="devotee-record-people">
         <div className="devotee-record-people__heading">
           <strong>{title}</strong>
+          <span>{recordDate ? `Date: ${typeof recordDate === "number" ? formatDate(recordDate) : formatDate(recordDate)}` : ""}</span>
           <span>Total Persons: {Number(record.persons || 1)}</span>
         </div>
         <div className="devotee-record-people__list">
@@ -975,7 +986,7 @@ function PersonRecordModal({ open, onClose, title, devotee, record }) {
             >
               <strong>{person.name || "—"}</strong>
               <span>{person.gender || "—"}</span>
-              <span>{person.age ? `${person.age} yrs` : "—"}</span>
+              <span>{person.age !== "" && person.age != null ? `${person.age} yrs` : "—"}</span>
               <span>{person.relation || "—"}</span>
             </div>
           ))}
@@ -1440,9 +1451,11 @@ export default function DevoteeInfoModal({
   const [vipBusy, setVipBusy] = useState(false);
   useEffect(() => {
     setDevotee(source);
-    setTab(initialTab);
     setMessage("");
-  }, [source, initialTab, open]);
+  }, [source]);
+  useEffect(() => {
+    if (open) setTab(initialTab);
+  }, [source?.id, initialTab, open]);
   if (!open || !devotee) return null;
   const refresh = async () => {
     try {
@@ -1559,45 +1572,35 @@ export default function DevoteeInfoModal({
       <div>
         {Object.values(devotee.profileHistory || {}).length > 0 && (
           <section className="devotee-profile-history">
-            <h4>Profile & VIP History</h4>
-            {Object.values(devotee.profileHistory || {})
-              .sort(
-                (a, b) =>
-                  Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0)
-              )
-              .map((entry) => (
-                <article
-                  className="devotee-profile-history__item"
-                  key={entry.id}
-                >
-                  <div>
-                    <strong>{entry.action || "Profile Updated"}</strong>
-                    <small>
-                      Edit By: {entry.createdBy?.name || "User"} ·{" "}
-                      {formatDateTime(entry.createdAtMs)}
-                    </small>
-                  </div>
-                  {entry.comments && <p>{entry.comments}</p>}
-                  {entry.changedFields && (
-                    <div className="devotee-profile-history__changes">
-                      {Object.entries(entry.changedFields).map(
-                        ([field, change]) => (
-                          <small key={field}>
-                            {field === "vip" ? "VIP status" : field}:{" "}
-                            {change?.from === "" || change?.from == null
-                              ? "—"
-                              : String(change.from)}{" "}
-                            →{" "}
-                            {change?.to === "" || change?.to == null
-                              ? "—"
-                              : String(change.to)}
-                          </small>
-                        )
-                      )}
+            <header className="devotee-profile-history__header">
+              <div><h4>Activity History</h4><small>Profile and VIP changes</small></div>
+              <span>{Object.keys(devotee.profileHistory || {}).length} events</span>
+            </header>
+            <div className="devotee-profile-history__timeline">
+              {Object.values(devotee.profileHistory || {})
+                .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0))
+                .map((entry) => (
+                  <details className="devotee-profile-history__event" key={entry.id}>
+                    <summary>
+                      <span className="devotee-profile-history__dot" />
+                      <span className="devotee-profile-history__summary">
+                        <strong>{entry.action || "Profile Updated"}</strong>
+                        <small>{entry.createdBy?.name || "User"} · {formatDateTime(entry.createdAtMs)}</small>
+                      </span>
+                      <i className="bi bi-chevron-down" aria-hidden="true" />
+                    </summary>
+                    <div className="devotee-profile-history__body">
+                      {entry.comments && <p>{entry.comments}</p>}
+                      {entry.changedFields && Object.entries(entry.changedFields).map(([field, change]) => (
+                        <div className="devotee-profile-history__change" key={field}>
+                          <span>{field === "vip" ? "VIP status" : field.replace(/([A-Z])/g, " $1")}</span>
+                          <strong>{change?.from === "" || change?.from == null ? "—" : String(change.from)} <i className="bi bi-arrow-right" /> {change?.to === "" || change?.to == null ? "—" : String(change.to)}</strong>
+                        </div>
+                      ))}
                     </div>
-                  )}
-                </article>
-              ))}
+                  </details>
+                ))}
+            </div>
           </section>
         )}
       </div>

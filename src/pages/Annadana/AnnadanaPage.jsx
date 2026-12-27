@@ -14,7 +14,6 @@ import {
   subscribeToDevotees,
   devoteeName,
 } from "../../services/devotees/devoteeService";
-import DevoteeInfoModal from "../Devotees/components/DevoteeInfoModal";
 
 const keyOf = (d) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
@@ -58,7 +57,6 @@ export default function AnnadanaPage() {
   const [filter, setFilter] = useState("");
   const [search, setSearch] = useState("");
   const [selectedDay, setSelectedDay] = useState(null);
-  const [selectedPerson, setSelectedPerson] = useState(null);
   const now = new Date();
   const [year, setYear] = useState(String(now.getFullYear()));
   const [month, setMonth] = useState(now.getMonth());
@@ -264,32 +262,39 @@ export default function AnnadanaPage() {
         className="admin-modal-white"
       >
         <div className="annadana-person-list">
-          {people.map((item, index) => (
-            <button
-              type="button"
-              key={`${item.person.id}-${item.session}-${index}`}
-              className="annadana-person-card"
-              onClick={() => setSelectedPerson(item.person)}
-            >
-              <strong>{item.person.devoteeId}</strong>
-              <span>
-                {item.count} person(s) · {item.session}
-              </span>
-              <small>{devoteeName(item.person)}</small>
-            </button>
-          ))}
+          {people.map((item, index) => {
+            const records = item.session === "Morning"
+              ? Object.values(item.person.darshanas || {}).filter((r) => keyOf(new Date(r.createdAtMs || 0)) === selectedDay.key)
+              : Object.values(item.person.stays || {}).filter((r) => r.from <= selectedDay.key && r.to >= selectedDay.key);
+            return (
+              <section className="annadana-person-detail-card" key={`${item.person.id}-${item.session}-${index}`}>
+                <header><strong>{item.person.devoteeId} · {devoteeName(item.person)}</strong><span>{item.session} · {item.count} person(s)</span></header>
+                {records.map((record, recordIndex) => (
+                  <section className="devotee-record-people" key={record.id || recordIndex}>
+                    <div className="devotee-record-people__heading">
+                      <strong>{item.session} Details</strong>
+                      <span>Date: {dateText(selectedDay.key)}</span>
+                      <span>Total Persons: {record.persons || 1}</span>
+                    </div>
+                    <div className="devotee-record-people__list">
+                      {[{ name: devoteeName(item.person), gender: item.person.gender, dob: item.person.dob, relation: "Self" }, ...(record.members || [])].map((person, personIndex) => {
+                        const dob = person.dob || "";
+                        let age = "";
+                        if (dob) { const birth = new Date(`${dob}T00:00:00`); const today = new Date(); age = today.getFullYear() - birth.getFullYear() - ((today.getMonth() < birth.getMonth() || (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate())) ? 1 : 0); }
+                        return <div className="devotee-record-people__row" key={personIndex}><strong>{person.name || `Person ${personIndex + 1}`}</strong><span>{person.gender || "—"}</span><span>{age !== "" ? `${age} yrs` : "—"}</span><span>{person.relation || "—"}</span></div>;
+                      })}
+                    </div>
+                  </section>
+                ))}
+              </section>
+            );
+          })}
         </div>
         {!people.length && (
           <p className="text-muted">No devotee IDs recorded for this day.</p>
         )}
       </Modal>
-      <DevoteeInfoModal
-        devotee={selectedPerson}
-        open={Boolean(selectedPerson)}
-        initialTab="basic"
-        hideDonations
-        onClose={() => setSelectedPerson(null)}
-      />
+
     </PageContainer>
   );
 }
