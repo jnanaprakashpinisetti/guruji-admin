@@ -331,6 +331,7 @@ export default function DevoteesPage() {
         />
       </Modal>
       <DevoteeInfoModal
+        allowProfileEdit
         devotee={selected}
         open={Boolean(selected)}
         onClose={() => setSelected(null)}

@@ -352,3 +352,77 @@
   }
 }
 
+
+
+.staying-overall-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 14px 18px;
+  border: 1px solid rgba(65, 153, 224, .35);
+  border-radius: 12px;
+  background: linear-gradient(120deg, rgba(38, 82, 125, .28), rgba(27, 34, 43, .92));
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .12);
+
+  span { color: var(--text-secondary, #aab5c3); }
+  strong { color: var(--text-primary, #fff); font-size: 1.55rem; line-height: 1; }
+  small { margin-left: auto; color: var(--text-muted, #94a0ad); }
+}
+
+.darshana-today-breakdown {
+  display: grid;
+  gap: 2px;
+  margin-top: 10px;
+
+  &__item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border: 1px solid var(--border-color, #3a4654);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, .035);
+    color: var(--text-secondary, #b8c2cf);
+
+    strong { color: var(--text-primary, #fff); }
+  }
+}
+
+.devotee-record-people {
+  margin-bottom: 14px;
+  padding: 14px;
+  border: 1px solid var(--border-color, #d8dee7);
+  border-radius: 12px;
+  background: var(--surface-muted, rgba(0, 0, 0, .025));
+
+  &__heading {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+    color: var(--text-primary, #202936);
+  }
+
+  &__list { display: grid; gap: 6px; }
+  &__row {
+    display: grid;
+    grid-template-columns: minmax(130px, 2fr) repeat(3, minmax(70px, 1fr));
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    background: rgba(128, 145, 164, .09);
+    color: var(--text-secondary, #536171);
+    font-size: .9rem;
+
+    strong { color: var(--text-primary, #263445); }
+  }
+}
+
+@media (max-width: 991px) {
+  .staying-overall-card { flex-wrap: wrap; }
+  .staying-overall-card small { width: 100%; margin-left: 0; }
+  .darshana-today-breakdown { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .devotee-record-people__row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

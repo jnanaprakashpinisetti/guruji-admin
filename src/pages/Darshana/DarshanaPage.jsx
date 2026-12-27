@@ -294,14 +294,16 @@ export default function DarshanaPage() {
         data={filtered}
         loading={loading}
         rowKey="rowId"
-        onRowClick={(row) => setSelected(row.person)}
+        onRowClick={(row) => setSelected({ person: row.person, record: row.visit })}
         sortable={false}
         pageSize={10}
         emptyTitle={`No ${tab} records`}
         emptyDescription="Darshana records will appear after they are added to devotee profiles."
       />
       <DevoteeInfoModal
-        devotee={selected}
+        devotee={selected?.person}
+        contextRecord={selected?.record}
+        contextType="darshana"
         open={Boolean(selected)}
         initialTab="darshana"
         hideDonations
