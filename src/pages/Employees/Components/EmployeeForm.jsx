@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import professions from "../../../data/professions.json";
 import { INDIA_STATES, getDistrictsByState } from "../../../data/locations";
 import {
@@ -215,7 +215,11 @@ function AddressFields({ value, onChange, prefix, errors }) {
           onChange={(e) => set("mandal", e.target.value)}
         />
       </Field>
-      <Field label="State" required error={errors?.[`${prefix}.state`]}>
+      <Field
+        label="State"
+        required
+        error={errors?.[`${prefix}.state`]}
+      >
         <Select
           searchable
           value={value.state}
@@ -224,7 +228,11 @@ function AddressFields({ value, onChange, prefix, errors }) {
           placeholder="Select state"
         />
       </Field>
-      <Field label="District" required error={errors?.[`${prefix}.district`]}>
+      <Field
+        label="District"
+        required
+        error={errors?.[`${prefix}.district`]}
+      >
         <Select
           searchable
           value={value.district}
@@ -285,7 +293,11 @@ function EmergencyFields({ value, onChange, number, errors = {} }) {
           onChange={(e) => set("village", e.target.value)}
         />
       </Field>
-      <Field label="State" required error={errors?.[`${prefix}.state`]}>
+      <Field
+        label="State"
+        required
+        error={errors?.[`emergency${number}.state`]}
+      >
         <Select
           searchable
           value={value.state}
@@ -293,7 +305,11 @@ function EmergencyFields({ value, onChange, number, errors = {} }) {
           onChange={(e) => set("state", e.target.value)}
         />
       </Field>
-      <Field label="District" required error={errors?.[`${prefix}.district`]}>
+      <Field
+        label="District"
+        required
+        error={errors?.[`emergency${number}.district`]}
+      >
         <Select
           searchable
           value={value.district}
@@ -319,6 +335,7 @@ function EmergencyFields({ value, onChange, number, errors = {} }) {
 export default function EmployeeForm({
   initial = {},
   supervisors = [],
+  users = [], // TODO: Parent page should load active users from Guruji-1982/Admin/Users and pass them here.
   onSubmit,
   onCancel,
   submitting = false,
@@ -344,14 +361,52 @@ export default function EmployeeForm({
   const set = (key, value) => setV((old) => ({ ...old, [key]: value }));
   const setAddress = (key, value) => set(key, value);
   const age = ageOf(v.dob);
-  const supervisorOptions = supervisors
-    .filter((x) => x.employeeId !== initial.employeeId)
-    .map((x) => ({
-      value: x.employeeId,
-      label: `${x.employeeId} · ${x.firstName || ""} ${
-        x.lastName || ""
-      }`.trim(),
-    }));
+  // TODO: Move user loading to the Employees page/data service and pass the
+  // active Admin/Users records through the users prop.
+  // TODO: Restrict supervisor choices by approved reporting roles when the
+  // organisation finalises its reporting hierarchy. Current list includes all active, unexpired users.
+  // Support both employee records and Admin/Users records. User schemas may
+  // expose the identifier/name under different keys depending on the module.
+  const supervisorRecords = useMemo(() => {
+    const records = [...(Array.isArray(supervisors) ? supervisors : []),
+      ...(Array.isArray(users) ? users : [])];
+    const seen = new Set();
+    return records.filter((record) => {
+      if (!record || typeof record !== "object") return false;
+      const id = record.staffId || record.employeeId || record.userId ||
+        record.idNo || record.uid || record.id;
+      if (!id || String(id) === String(initial.employeeId || "")) return false;
+      const key = String(id);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [supervisors, users, initial.employeeId]);
+
+  const getSupervisorId = (record) =>
+    String(record.staffId || record.employeeId || record.userId ||
+      record.idNo || record.uid || record.id || "");
+  const getSupervisorName = (record) => {
+    const profile = record.profile || record.userDetails || record.employeeDetails || {};
+    const first = record.firstName || profile.firstName || "";
+    const last = record.lastName || profile.lastName || "";
+    return (record.displayName || record.name || record.fullName ||
+      profile.displayName || profile.name || profile.fullName ||
+      `${first} ${last}`.trim() || record.email || getSupervisorId(record));
+  };
+  const supervisorOptions = supervisorRecords.map((record) => ({
+    value: getSupervisorId(record),
+    label: `${getSupervisorId(record)} · ${getSupervisorName(record)}`,
+  }));
+
+  // Resolve the supervisor name when user records arrive asynchronously.
+  useEffect(() => {
+    if (!v.supervisorId || v.supervisorName) return;
+    const selected = supervisorRecords.find(
+      (record) => getSupervisorId(record) === String(v.supervisorId)
+    );
+    if (selected) set("supervisorName", getSupervisorName(selected));
+  }, [supervisorRecords, v.supervisorId, v.supervisorName]);
   const validate = () => {
     const e = {};
     if (!v.department) e.department = "Select department.";
@@ -365,8 +420,8 @@ export default function EmployeeForm({
       e.dob = "Employee age must be between 18 and 60.";
     if (!/^[6-9]\d{9}$/.test(v.mobile1))
       e.mobile1 = "Enter a valid mobile number.";
-    if (!/^\d{12}$/.test(digits(v.aadhar)) || !verhoeff(v.aadhar))
-      e.aadhar = "Enter a valid 12-digit Aadhaar number.";
+    // if (!/^\d{12}$/.test(digits(v.aadhar)) || !verhoeff(v.aadhar))
+    //   e.aadhar = "Enter a valid 12-digit Aadhaar number.";
     ["permanentAddress", "presentAddress"].forEach((k) => {
       const a = v[k];
       ["address", "street", "village", "mandal", "state", "district"].forEach(
@@ -409,12 +464,10 @@ export default function EmployeeForm({
       e.basicSalary = "Enter salary (maximum 5 digits).";
     if (v.allowance && !/^\d{1,4}$/.test(v.allowance))
       e.allowance = "Maximum 4 digits.";
-    if (!v.photoFile && !initial.photo?.url)
-      e.photoFile = "Employee photo is required.";
+    // TODO: Re-enable mandatory photo collection when the required storage plan is available.
     if (v.photoFile && !["image/jpeg", "image/png"].includes(v.photoFile.type))
       e.photoFile = "Photo must be a JPG or PNG image.";
-    if (!v.idProofFile && !initial.idProof?.url)
-      e.idProofFile = "ID proof is required.";
+    // TODO: Add configurable ID-proof size/type policies and secure Storage upload workflow.
     if (v.idProofFile && v.idProofFile.size >= 150 * 1024)
       e.idProofFile = "ID proof must be below 150 KB.";
     if (
@@ -488,13 +541,13 @@ export default function EmployeeForm({
         : v.healthIssues.filter((x) => x !== item)
     );
   const updateSupervisor = (id) => {
-    const selected = supervisors.find((x) => x.employeeId === id);
+    const selected = supervisorRecords.find(
+      (record) => getSupervisorId(record) === String(id)
+    );
     setV((old) => ({
       ...old,
       supervisorId: id,
-      supervisorName: selected
-        ? `${selected.firstName || ""} ${selected.lastName || ""}`.trim()
-        : "",
+      supervisorName: selected ? getSupervisorName(selected) : "",
     }));
   };
   const sectionContent = [
@@ -522,7 +575,8 @@ export default function EmployeeForm({
           onChange={(e) => set("joiningDate", e.target.value)}
         />
       </Field>
-      <Field label="Supervisor ID" required error={errors.supervisorId}>
+      {/* <Field label="Supervisor ID" required error={errors.supervisorId}> */}
+      <Field label="Supervisor ID"  error={errors.supervisorId}>
         <Select
           searchable
           value={v.supervisorId}
@@ -531,14 +585,15 @@ export default function EmployeeForm({
           placeholder="Search employee ID"
         />
       </Field>
-      <Field label="Supervisor Name" required error={errors.supervisorName}>
+      {/* <Field label="Supervisor Name" required error={errors.supervisorName}> */}
+      <Field label="Supervisor Name"  error={errors.supervisorName}>
         <TextInput value={v.supervisorName} disabled />
       </Field>
     </div>,
     <div className="employee-form-grid">
       <Field
-        label="Employee Photo (JPG, max 100 KB)"
-        required
+        label="Employee Photo (Optional — JPG/PNG)"
+        // required
         error={errors.photoFile}
       >
         <PhotoCapture
@@ -555,8 +610,8 @@ export default function EmployeeForm({
         )}
       </Field>
       <Field
-        label="ID Proof (PDF/JPG, max 150 KB)"
-        required
+        label="ID Proof (Optional — PDF/JPG)"
+        // required
         error={errors.idProofFile}
       >
         <input
@@ -626,7 +681,7 @@ export default function EmployeeForm({
           onChange={(e) => set("mobile2", digits(e.target.value).slice(0, 10))}
         />
       </Field>
-      <Field label="Aadhaar No" required error={errors.aadhar}>
+      <Field label="Aadhaar No"  error={errors.aadhar}>
         <TextInput
           inputMode="numeric"
           maxLength={12}
