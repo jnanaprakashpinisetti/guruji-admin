@@ -86,6 +86,7 @@ Guruji-1982/
     │       ├── wishes/{...}/
     │       ├── comments/{...}/
     │       ├── flags/vip
+    │       ├── profileHistory/{PH-NN} (profile field changes and VIP enable/disable audit, with actor, timestamp and comments)
     │       ├── DevoteesPrivate/{DON-NN}
     │       ├── DonationIndex/{DON-IN-NN}  (devoteeId, donationId, createdAtMs; query index only)
     │

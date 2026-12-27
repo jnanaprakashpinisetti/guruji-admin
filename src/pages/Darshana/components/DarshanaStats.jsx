@@ -1,21 +1,24 @@
 import React from "react";
-import { StatCard } from "../../../components/componentRegistry";
 
 export default function DarshanaStats({ todayCounts = [], totalCounts = [] }) {
   const todayTotal = todayCounts.reduce((sum, item) => sum + Number(item.count || 0), 0);
-  return <>
-    <div className="darshana-stat-grid darshana-stat-grid--today">
-      <StatCard label="All Darshanas · Today" value={todayTotal} icon={<i className="bi bi-ticket-perforated"/>}/>
-      <div className="darshana-today-breakdown" aria-label="Today's Darshana breakdown">
-        {todayCounts.map((item) => (
-          <div className="darshana-today-breakdown__item" key={item.type}>
-            <span>{item.type}</span><strong>{item.count}</strong>
-          </div>
-        ))}
-      </div>
+  const overallTotal = totalCounts.reduce((sum, item) => sum + Number(item.count || 0), 0);
+  const renderBreakdown = (items) => items.map((item) => (
+    <div className="darshana-summary-card__item" key={item.type}>
+      <span>{item.type}</span>
+      <strong>{Number(item.count || 0).toLocaleString("en-IN")}</strong>
     </div>
-    <div className="darshana-stat-grid darshana-stat-grid--totals">
-      {totalCounts.map((item) => <StatCard key={item.type} label={`Overall · ${item.type}`} value={item.count} icon={<i className="bi bi-people"/>}/>)}
+  ));
+  return (
+    <div className="darshana-summary-grid">
+      <section className="darshana-summary-card">
+        <header><div><span>Today</span><h3>All Darshanas</h3></div><strong className="darshana-summary-card__total">{todayTotal.toLocaleString("en-IN")}</strong></header>
+        <div className="darshana-summary-card__breakdown">{renderBreakdown(todayCounts)}</div>
+      </section>
+      <section className="darshana-summary-card">
+        <header><div><span>All time</span><h3>Overall Darshanas</h3></div><strong className="darshana-summary-card__total">{overallTotal.toLocaleString("en-IN")}</strong></header>
+        <div className="darshana-summary-card__breakdown">{renderBreakdown(totalCounts)}</div>
+      </section>
     </div>
-  </>;
+  );
 }

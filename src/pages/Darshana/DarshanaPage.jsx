@@ -123,7 +123,10 @@ export default function DarshanaPage() {
       key: "devoteeId",
       header: "ID No",
       render: (_, r) => (
-        <strong className="devotee-id">{r.person.devoteeId}</strong>
+        <>
+          <strong className="devotee-id">{r.person.devoteeId}</strong>
+          <small className="d-block text-muted">{devoteeName(r.person)}</small>
+        </>
       ),
     },
     {
@@ -139,14 +142,11 @@ export default function DarshanaPage() {
       ),
     },
     {
-      key: "name",
+      key: "devoteeName",
       header: "Name",
       render: (_, r) => (
         <>
           <strong>{devoteeName(r.person)}</strong>
-          <small className="d-block text-muted">
-            {formatDateTime(r.createdAtMs)}
-          </small>
         </>
       ),
     },
@@ -164,9 +164,33 @@ export default function DarshanaPage() {
       render: (_, r) => r.visit.persons || 1,
     },
     {
-      key: "comments",
-      header: "Comments",
-      render: (_, r) => r.visit.comments || "—",
+      key: "cell",
+      header: "Cell",
+      sort: false,
+      render: (_, r) => (
+        <div className="devotee-contact">
+          {r.person.cell && (
+            <a
+              href={`tel:${r.person.cell}`}
+              onClick={(e) => e.stopPropagation()}
+              aria-label="Call devotee"
+            >
+              <i className="bi bi-telephone-fill" />
+            </a>
+          )}
+          {r.person.whatsapp && (
+            <a
+              href={`https://wa.me/91${r.person.whatsapp}`}
+              target="_blank"
+              rel="noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              aria-label="WhatsApp devotee"
+            >
+              <i className="bi bi-whatsapp" />
+            </a>
+          )}
+        </div>
+      ),
     },
   ];
   if (!can("darshana.view")) return <AccessDenied />;
@@ -294,16 +318,14 @@ export default function DarshanaPage() {
         data={filtered}
         loading={loading}
         rowKey="rowId"
-        onRowClick={(row) => setSelected({ person: row.person, record: row.visit })}
+        onRowClick={(row) => setSelected(row.person)}
         sortable={false}
         pageSize={10}
         emptyTitle={`No ${tab} records`}
         emptyDescription="Darshana records will appear after they are added to devotee profiles."
       />
       <DevoteeInfoModal
-        devotee={selected?.person}
-        contextRecord={selected?.record}
-        contextType="darshana"
+        devotee={selected}
         open={Boolean(selected)}
         initialTab="darshana"
         hideDonations

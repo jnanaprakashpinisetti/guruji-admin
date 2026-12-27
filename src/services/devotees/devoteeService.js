@@ -1,4 +1,4 @@
-import { get, onValue, ref, runTransaction, serverTimestamp, update } from "firebase/database";
+import { get, onValue, push, ref, runTransaction, serverTimestamp, update } from "firebase/database";
 import { database } from "../../firebase/firebaseConfig";
 import { uploadFile } from "../../firebase/firebaseStorage";
 import { compressImageFile } from "../../utils/imageCompression";
@@ -164,9 +164,30 @@ export async function saveDevotee(values, currentUser, existingId = null) {
     const profilePatch = { ...record };
     [
       "donations", "Visits", "darshanas", "stays", "wishes", "comments",
-      "flags", "volunteer", "dakshina", "DonationIndex", "DevoteesPrivate", "Sequences",
+      "flags", "volunteer", "dakshina", "DonationIndex", "DevoteesPrivate", "Sequences", "profileHistory",
     ].forEach((field) => delete profilePatch[field]);
-    await update(ref(db(), `${DEVOTEES_PATH}/${id}`), profilePatch);
+    const trackedFields = ["title", "firstName", "lastName", "cell", "whatsapp", "email", "dob", "noOfPersons", "gender", "state", "district", "mandal", "city", "photoUrl"];
+    const changedFields = {};
+    trackedFields.forEach((field) => {
+      const before = existingRecord[field] ?? "";
+      const after = record[field] ?? "";
+      if (String(before) !== String(after)) changedFields[field] = { from: before, to: after };
+    });
+    const updates = {};
+    Object.entries(profilePatch).forEach(([field, value]) => {
+      updates[`${DEVOTEES_PATH}/${id}/${field}`] = value;
+    });
+    if (Object.keys(changedFields).length) {
+      const historyRef = push(ref(db(), `${DEVOTEES_PATH}/${id}/profileHistory`));
+      updates[`${DEVOTEES_PATH}/${id}/profileHistory/${historyRef.key}`] = {
+        id: historyRef.key,
+        action: "Profile Updated",
+        changedFields,
+        createdAtMs: now,
+        createdBy: { uid: currentUser.uid, name: currentUser.displayName || currentUser.email || "User", role: currentUser.role || "" },
+      };
+    }
+    await update(ref(db()), updates);
     const latest = await readDevotee(id);
     return latest || normalizeDevotee(id, record);
   }
@@ -245,8 +266,22 @@ export async function addStay(devotee, values, currentUser) {
   const entry = { id: key, from: values.from, to: values.to, persons: Number(values.persons || 1), members: values.members || [], comments: values.comments || "", createdAtMs: now, createdBy: { uid: currentUser?.uid || "", name: currentUser?.displayName || currentUser?.email || "User", role: currentUser?.role || "" } };
   await update(ref(db()), { [`${DEVOTEES_PATH}/${devotee.id}/stays/${key}`]: entry }); return entry;
 }
-export async function updateDevoteeFlag(devotee, flag, value) {
-  await update(ref(db(), `${DEVOTEES_PATH}/${devotee.id}/flags`), { [flag]: Boolean(value) });
+export async function updateDevoteeFlag(devotee, flag, value, currentUser, comments = "") {
+  const now = Date.now();
+  const historyRef = push(ref(db(), `${DEVOTEES_PATH}/${devotee.id}/profileHistory`));
+  const history = {
+    id: historyRef.key,
+    action: flag === "vip" ? (value ? "VIP Enabled" : "VIP Disabled") : `Flag ${flag} Updated`,
+    changedFields: { [flag]: { from: Boolean(devotee.flags?.[flag]), to: Boolean(value) } },
+    comments: String(comments || "").trim(),
+    createdAtMs: now,
+    createdBy: { uid: currentUser?.uid || "", name: currentUser?.displayName || currentUser?.email || "User", role: currentUser?.role || "" },
+  };
+  await update(ref(db()), {
+    [`${DEVOTEES_PATH}/${devotee.id}/flags/${flag}`]: Boolean(value),
+    [`${DEVOTEES_PATH}/${devotee.id}/profileHistory/${historyRef.key}`]: history,
+  });
+  return history;
 }
 export async function addDevoteeWish(devotee, message, currentUser) {
   const key = await nextChildKey(devotee, "Wish", "wishes");
