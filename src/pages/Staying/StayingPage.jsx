@@ -167,7 +167,7 @@ export default function StayingPage() {
         <>
           <strong className="devotee-id">{r.person.devoteeId}</strong>
           <small className="d-block text-muted">
-            {devoteeName(r.person)} · {r.person.cell || "—"}
+            {[r.person.gender, r.person.age ? `${r.person.age} yrs` : "", r.person.city, r.person.state].filter(Boolean).join(" · ") || "Devotee details"}
           </small>
         </>
       ),
@@ -261,6 +261,11 @@ export default function StayingPage() {
         </Button>
       </div>
       {error && <div className="devotee-inline-error">{error}</div>}
+      <div className="staying-overall-card">
+        <span>Overall Stay Persons</span>
+        <strong>{devotees.reduce((total, person) => total + Object.values(person.stays || {}).reduce((sum, stay) => sum + Number(stay.persons || 1), 0), 0)}</strong>
+        <small>Total persons across all recorded stays</small>
+      </div>
       <StayingCountCards
         counts={counts.map((item, index) => ({
           ...item,
@@ -329,7 +334,8 @@ export default function StayingPage() {
         data={rows}
         loading={loading}
         rowKey="rowId"
-        onRowClick={(row) => setSelected(row.person)}
+        onRowClick={(row) => setSelected({ person: row.person, record: row.stay })}
+        sortable={false}
         pageSize={10}
         emptyTitle="No staying devotees"
         emptyDescription="No staying records found for this date."
@@ -349,7 +355,9 @@ export default function StayingPage() {
         />
       </Modal>
       <DevoteeInfoModal
-        devotee={selected}
+        devotee={selected?.person || selected}
+        contextRecord={selected?.record}
+        contextType="stay"
         open={Boolean(selected)}
         initialTab="stays"
         hideDonations

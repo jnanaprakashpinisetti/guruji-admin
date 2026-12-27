@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import volunteerProfessions from "../../../data/volunteerProfessions.json";
 import {
   Avatar,
   Button,
@@ -725,6 +726,7 @@ function DarshanaPanel({ devotee, onChanged }) {
                 options={[
                   "Sarva Darshana",
                   "Special Darshana",
+                  "VIP Darshana",
                   "Mouna Darshana",
                   "Lucky Draw",
                 ]}
@@ -1037,18 +1039,7 @@ function VolunteerPanel({ devotee, onChanged }) {
                   setVolunteer({ ...volunteer, profession: e.target.value })
                 }
                 placeholder="Search profession"
-                options={[
-                  "Teacher",
-                  "Doctor",
-                  "Engineer",
-                  "Student",
-                  "Farmer",
-                  "Business",
-                  "Retired",
-                  "Housewife",
-                  "IT Professional",
-                  "Others",
-                ]}
+                options={volunteerProfessions}
               />
             </FormField>
             {volunteer.profession === "Others" && (
@@ -1324,6 +1315,9 @@ export default function DevoteeInfoModal({
   onChanged,
   onEdit,
   hideDonations = false,
+  allowProfileEdit = false,
+  contextRecord = null,
+  contextType = "",
 }) {
   const { user } = useAuth();
   const { can } = usePermissions();
@@ -1541,6 +1535,30 @@ export default function DevoteeInfoModal({
     >
       <div className="devotee-info-modal">
         {message && <div className="devotee-inline-error">{message}</div>}
+        {contextRecord && (
+          <section className="devotee-record-people">
+            <div className="devotee-record-people__heading">
+              <strong>{contextType === "stay" ? "Staying Details" : "Darshana Details"}</strong>
+              <span>Total Persons: {Number(contextRecord.persons || 1)}</span>
+            </div>
+            <div className="devotee-record-people__list">
+              <div className="devotee-record-people__row">
+                <strong>{devoteeName(devotee)}</strong>
+                <span>{devotee.gender || "—"}</span>
+                <span>{devotee.age ? `${devotee.age} yrs` : "—"}</span>
+                <span>Self</span>
+              </div>
+              {(contextRecord.members || []).map((member, index) => (
+                <div className="devotee-record-people__row" key={member.id || index}>
+                  <strong>{member.name || `Person ${index + 2}`}</strong>
+                  <span>{member.gender || "—"}</span>
+                  <span>{member.age ? `${member.age} yrs` : "—"}</span>
+                  <span>{member.relation || "—"}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
         <Tabs tabs={tabs} activeKey={tab} onChange={setTab} />
       </div>
     </Modal>

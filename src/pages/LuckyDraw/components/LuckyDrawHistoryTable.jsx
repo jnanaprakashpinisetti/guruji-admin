@@ -19,5 +19,5 @@ export default function LuckyDrawHistoryTable({ rows, onRowClick }) {
       render: (_, row) => <><strong>{row.generatedByName || row.createdByName || "—"}</strong><small className="d-block text-muted">{row.generatedByRole || row.createdByRole || "—"}</small></> },
   ], []);
   return <DataTable columns={columns} data={rows.slice(0, 5)} rowKey="key" onRowClick={onRowClick}
-    pageSize={5} pagination={false} emptyTitle="No lucky draw history" emptyDescription="No draw records are available in the last five days." />;
+    pageSize={5} pagination={false} sortable={false} emptyTitle="No lucky draw history" emptyDescription="No draw records are available in the last five days." />;
 }

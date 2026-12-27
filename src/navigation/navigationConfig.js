@@ -44,7 +44,7 @@ export const NAVIGATION = [
     id: "volunteers", label: "Volunteers", icon: "bi-hand-thumbs-up",
     roles: VOLUNTEER_ROLES,
     children: [
-      { id: "volunteers-list", label: "Volunteers", path: "/volunteers", icon: "bi-people-heart", roles: VOLUNTEER_ROLES },
+      { id: "volunteers-list", label: "Volunteers", path: "/volunteers", icon: "bi-people-fill", roles: VOLUNTEER_ROLES },
     ],
   },
   {
