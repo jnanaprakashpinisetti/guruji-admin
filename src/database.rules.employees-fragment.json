@@ -1,0 +1,29 @@
+{
+  "rules": {
+    "Guruji-1982": {
+      "Admin-Data": {
+        "EmployeesData": {
+          ".read": "auth != null && (root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'MANAGER')",
+          "$employeeId": {
+            ".write": "auth != null && (root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'ADMIN')",
+            ".validate": "newData.hasChildren(['employeeId','department','firstName','dob','mobile1','createdAtMs']) && newData.child('employeeId').val() == $employeeId"
+          }
+        },
+        "ExistingEmployeesData": {
+          ".read": "auth != null && (root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'MANAGER')",
+          "$employeeId": {
+            ".write": "auth != null && (root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'ADMIN')"
+          }
+        },
+        "Sequences": {
+          "Employees": {
+            "lastId": {
+              ".read": "auth != null && (root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'ADMIN')",
+              ".write": "auth != null && (root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'SUPER_ADMIN' || root.child('Guruji-1982/Admin-Data/Admin/Users').child(auth.uid).child('role').val() == 'ADMIN')"
+            }
+          }
+        }
+      }
+    }
+  }
+}

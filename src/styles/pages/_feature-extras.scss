@@ -524,3 +524,86 @@
   .darshana-summary-grid { grid-template-columns: 1fr; }
   .devotee-admin-summary { grid-template-columns: 1fr 1fr; }
 }
+
+
+/* Employee management and multi-step employee form */
+.employees-page {
+  .employees-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:14px 0 18px; }
+  .employee-table-photo { width:42px; height:42px; border-radius:50%; object-fit:cover; display:inline-flex; align-items:center; justify-content:center; }
+  .employee-table-photo--empty,.employee-avatar-placeholder { background:rgba(120,140,160,.18); color:var(--admin-muted,#aab5c2); }
+  .employee-row-actions { display:flex; gap:7px; }
+  .employee-row-actions button { border:0; background:transparent; color:var(--admin-text,#e8edf3); padding:5px 8px; border-radius:6px; }
+  .employee-row-actions button:hover { background:rgba(80,160,220,.16); color:var(--admin-accent,#20b7ed); }
+}
+.employee-form-modal .admin-modal__body { max-height:calc(100vh - 150px); overflow:auto; }
+.employee-form { color:var(--admin-text,#eaf0f6); }
+.employee-form-layout { display:grid; grid-template-columns:230px minmax(0,1fr); gap:14px; min-height:560px; }
+.employee-form-steps { display:flex; flex-direction:column; gap:5px; padding:10px; border-radius:10px; background:var(--admin-surface-muted,#1c222b); }
+.employee-form-steps button { border:0; border-radius:6px; padding:10px; text-align:left; color:inherit; background:transparent; font-weight:600; }
+.employee-form-steps button.is-active { background:rgba(32,183,237,.16); color:var(--admin-accent,#20b7ed); }
+.employee-form-panel { min-width:0; padding:18px; border-radius:10px; background:var(--admin-surface,#202731); }
+.employee-form-panel header { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:18px; padding-bottom:12px; border-bottom:1px solid var(--admin-border,rgba(255,255,255,.15)); }
+.employee-form-panel header h3 { margin:0; color:var(--admin-accent,#20b7ed); font-size:1.35rem; }
+.employee-form-panel header span { color:var(--admin-muted,#9eabb8); font-size:.82rem; }
+.employee-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 16px; align-items:start; }
+.employee-form-grid > * { min-width:0; }
+.employee-form-panel footer { display:flex; justify-content:flex-end; gap:10px; margin-top:22px; padding-top:14px; border-top:1px solid var(--admin-border,rgba(255,255,255,.12)); }
+.employee-form-actions { display:flex; justify-content:flex-end; margin-top:12px; }
+.employee-check-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.employee-info-actions { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; }
+.employee-info-actions small { color:var(--admin-muted,#8997a6); }
+.employee-detail-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.employee-detail-grid > div { min-width:0; padding:12px; border:1px solid var(--admin-border,rgba(255,255,255,.12)); border-radius:8px; }
+.employee-detail-grid small { display:block; color:var(--admin-muted,#8d9aa8); margin-bottom:4px; }
+.employee-detail-grid strong { overflow-wrap:anywhere; }
+.employee-detail-section { margin-bottom:18px; }
+.employee-detail-section h4 { font-size:1rem; margin-bottom:10px; }
+.employee-detail-profile { display:flex; align-items:center; gap:14px; margin-bottom:16px; }
+.employee-detail-profile img,.employee-avatar-placeholder { width:72px; height:72px; border-radius:50%; object-fit:cover; display:flex; align-items:center; justify-content:center; font-size:1.8rem; }
+.employee-detail-profile h3 { margin:0; }
+.employee-module-placeholder { padding:24px; border:1px dashed var(--admin-border,#8b99a8); border-radius:10px; color:var(--admin-muted,#9eabb8); text-align:center; }
+@media(max-width:991px) {
+ .employee-form-layout { grid-template-columns:1fr; }
+ .employee-form-steps { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); max-height:210px; overflow:auto; }
+ .employee-detail-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:575px) {
+ .employees-page .employees-toolbar { align-items:stretch; flex-direction:column; }
+ .employee-form-grid,.employee-detail-grid { grid-template-columns:1fr; }
+ .employee-form-panel { padding:12px; }
+}
+
+.devotee-profile-history {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(110,130,150,.07);
+
+  &__header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px; }
+  &__header h4 { margin:0; font-size:.95rem; }
+  &__header small,&__header > span { color:var(--admin-muted,#91a0af); font-size:.75rem; }
+  &__timeline { display:grid; gap:6px; }
+  &__event { border:1px solid var(--admin-border,rgba(255,255,255,.1)); border-radius:8px; background:rgba(120,140,160,.045); }
+  &__event summary { display:flex; align-items:center; gap:10px; padding:9px 11px; cursor:pointer; list-style:none; }
+  &__event summary::-webkit-details-marker { display:none; }
+  &__event summary > i { margin-left:auto; color:var(--admin-muted,#91a0af); font-size:.75rem; }
+  &__dot { width:7px; height:7px; flex:0 0 7px; border-radius:50%; background:var(--admin-accent,#20b7ed); }
+  &__summary { display:grid; gap:2px; min-width:0; }
+  &__summary strong { font-size:.82rem; }
+  &__summary small { color:var(--admin-muted,#91a0af); font-size:.72rem; }
+  &__body { padding:0 11px 10px 28px; }
+  &__body p { margin:0 0 7px; font-size:.82rem; }
+  &__change { display:flex; flex-wrap:wrap; justify-content:space-between; gap:5px 12px; padding:4px 0; border-top:1px solid var(--admin-border,rgba(255,255,255,.08)); font-size:.74rem; }
+  &__change span { color:var(--admin-muted,#91a0af); text-transform:capitalize; }
+  &__change strong { font-weight:600; overflow-wrap:anywhere; }
+}
+
+.annadana-person-detail-card {
+  margin-bottom:12px;
+  padding:12px;
+  border:1px solid var(--admin-border,rgba(255,255,255,.12));
+  border-radius:10px;
+  background:rgba(120,140,160,.04);
+  > header { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 12px; margin-bottom:10px; }
+  > header span { color:var(--admin-muted,#91a0af); font-size:.82rem; }
+}
