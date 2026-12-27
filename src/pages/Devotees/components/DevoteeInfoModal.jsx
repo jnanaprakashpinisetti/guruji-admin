@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import volunteerProfessions from "../../../data/volunteerProfessions.json";
+import professions from "../../../data/professions.json";
 import {
   Avatar,
   Button,
@@ -34,7 +34,7 @@ import { usePermissions } from "../../../hooks/usePermissions";
 import { ROLES } from "../../../authorization/roles";
 import Wishes from "./Wishes";
 import { createDonationReceipt } from "../../components/DonationReceipt";
-import { formatDate, formatDateTime } from "../../../utils/dateFormat";
+import { formatDate, formatDateTime, formatTime } from "../../../utils/dateFormat";
 
 const money = (n) =>
   new Intl.NumberFormat("en-IN", {
@@ -337,7 +337,7 @@ function DonationPanel({ devotee, onChanged }) {
                 <td>
                   {formatDate(d.createdAtMs)}
                   <small className="d-block text-muted">
-                    By {d.createdBy?.name || "—"}
+                    Collecte By {d.createdBy?.name || "—"}  at {formatTime(d.createdAtMs)}
                   </small>
                 </td>
                 <td>{money(d.amount)}</td>
@@ -883,8 +883,8 @@ function DarshanaPanel({ devotee, onChanged }) {
         <table className="table admin-table">
           <thead>
             <tr>
-              <th>Date</th>
-              <th>Type</th>
+              <th>Darshana Date</th>
+              <th>DarshanaType</th>
               <th>Total Persons</th>
               <th>Added By</th>
             </tr>
@@ -905,14 +905,14 @@ function DarshanaPanel({ devotee, onChanged }) {
               >
                 <td>
                   {formatDate(r.createdAtMs)}
-                  <small className="d-block text-muted">
-                    By: {r.createdBy?.name || "—"} ·{" "}
-                    {formatDateTime(r.createdAtMs)}
-                  </small>
                 </td>
                 <td>{r.darshanaType}</td>
                 <td>{r.persons}</td>
-                <td>{r.createdBy?.name || "—"}</td>
+                <td>{r.createdBy?.name || "—"}
+                <small className="d-block text-muted">
+                    {formatDateTime(r.createdAtMs)}
+                  </small>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -1134,7 +1134,7 @@ function VolunteerPanel({ devotee, onChanged }) {
                   setVolunteer({ ...volunteer, profession: e.target.value })
                 }
                 placeholder="Search profession"
-                options={volunteerProfessions}
+                options={professions}
               />
             </FormField>
             {volunteer.profession === "Others" && (

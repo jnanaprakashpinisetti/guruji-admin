@@ -152,7 +152,6 @@ export default function DevoteesPage() {
     <PageContainer className="devotees-page">
       <PageHeader
         title="Devotees"
-        subtitle="Maintain devotee profiles, donations and Darshana visits."
         actions={
           can("devotees-list.export") ? (
             <Button variant="secondary" onClick={() => setExportOpen(true)}>

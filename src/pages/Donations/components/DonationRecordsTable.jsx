@@ -7,6 +7,14 @@ export default function DonationRecordsTable({ records, loading, onRowClick }) {
   const columns = useMemo(
     () => [
       {
+        key: "photoUrl",
+        header: "Photo",
+        sort: false,
+        render: (v, r) => (
+          <Avatar src={v} name={devoteeName(r.devotee)} size={42} />
+        ),
+      },
+      {
         key: "createdAtMs",
         header: "Date",
         sortValue: (r) => r.createdAtMs,
@@ -24,14 +32,7 @@ export default function DonationRecordsTable({ records, loading, onRowClick }) {
         header: "ID No",
         render: (v, r) => <strong className="devotee-id">{v}</strong>,
       },
-      {
-        key: "photoUrl",
-        header: "Photo",
-        sort: false,
-        render: (v, r) => (
-          <Avatar src={v} name={devoteeName(r.devotee)} size={42} />
-        ),
-      },
+      
       {
         key: "name",
         header: "Name",
