@@ -23,7 +23,7 @@ function acquireBodyScrollLock() {
 
 export default function Modal({
   open, onClose, title, children, footer, size = "md",
-  closeOnBackdrop = true, showClose = true, className = "",
+  closeOnBackdrop = true, closeOnEscape = true, showClose = true, className = "",
 }) {
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -31,14 +31,14 @@ export default function Modal({
     if (!open) return undefined;
     const releaseScroll = acquireBodyScrollLock();
     const key = (event) => {
-      if (event.key === "Escape") closeRef.current?.();
+      if (event.key === "Escape" && closeOnEscape) closeRef.current?.();
     };
     window.addEventListener("keydown", key);
     return () => {
       window.removeEventListener("keydown", key);
       releaseScroll();
     };
-  }, [open]);
+  }, [open, closeOnEscape]);
   if (!open) return null;
   return (
     <div className="admin-modal-backdrop" onMouseDown={(event) => {

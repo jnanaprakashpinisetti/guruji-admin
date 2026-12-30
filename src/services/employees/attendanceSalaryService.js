@@ -1,4 +1,4 @@
-import { get, onValue, ref, set, remove } from "firebase/database";
+import { get, onValue, ref, set, remove, runTransaction } from "firebase/database";
 import { database } from "../../firebase/firebaseConfig";
 
 const ROOT = "Guruji-1982/Admin-Data/EmployeesData";
@@ -23,7 +23,15 @@ export async function saveEmployeePayment(id, type, year, month, values, actor) 
   const key = monthKey(year, month);
   const idKey = `${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
   const payload = { ...values, type, year: Number(year), month: Number(month), monthKey: key, createdAtMs: Date.now(), createdBy: actor?.displayName || actor?.email || "User" };
-  await set(ref(db(), `${employeePaymentPath(id,type,key)}/${idKey}`), payload);
+  const monthRef = ref(db(), employeePaymentPath(id, type, key));
+  const result = await runTransaction(monthRef, (current) => {
+    // One Salary / Advance / Bonus record per employee, type and month.
+    if (current && Object.keys(current).length > 0) return;
+    return { [idKey]: payload };
+  }, { applyLocally: false });
+  if (!result.committed) {
+    throw new Error(`${type} has already been recorded for ${key}. Review the existing payment before adding another.`);
+  }
   return { ...payload, id: idKey };
 }
 export async function getEmployeeAttendance(id, year, month) {

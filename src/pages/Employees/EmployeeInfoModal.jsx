@@ -85,12 +85,27 @@ export default function EmployeeInfoModal({
   const [payError, setPayError] = useState("");
   const [paymentRows, setPaymentRows] = useState([]);
   const [attendanceSummary, setAttendanceSummary] = useState({
-    Present: 0,
-    Absent: 0,
+    present: 0,
+    absent: 0,
+    leave: 0,
   });
   const [attendanceRows, setAttendanceRows] = useState([]);
+  const [attendanceYear, setAttendanceYear] = useState(new Date().getFullYear());
+  const [attendanceMonth, setAttendanceMonth] = useState(new Date().getMonth());
   const [paymentDetail, setPaymentDetail] = useState(null);
   const [paymentConfirm, setPaymentConfirm] = useState(null);
+  const [paymentFormDirty, setPaymentFormDirty] = useState(false);
+  const requestClosePaymentForm = () => {
+    if (paySaving) return;
+    const hasChanges = paymentFormDirty || Boolean(payAmount || payRemarks.trim());
+    if (hasChanges && !window.confirm("You have unsaved payment details. Close without saving?")) return;
+    setPayOpen(false); setPayAmount(""); setPayRemarks(""); setPayError(""); setPaymentFormDirty(false);
+  };
+  const requestCloseEmployeeModal = () => {
+    if (payOpen) { requestClosePaymentForm(); return; }
+    if (paymentConfirm && !window.confirm("A payment confirmation is open. Close the employee details anyway?")) return;
+    onClose?.();
+  };
   const reloadPayments = async () => {
     if (!employee?.id) return;
     const rows = await listEmployeePayments(employee.id, "Salary");
@@ -107,22 +122,21 @@ export default function EmployeeInfoModal({
     reloadPayments().catch(() =>
       setPayError("Unable to load payment history.")
     );
-    const d = new Date();
-    getEmployeeAttendance(employee.id, d.getFullYear(), d.getMonth())
+  }, [open, employee?.id]);
+  useEffect(() => {
+    if (!open || !employee?.id) return;
+    getEmployeeAttendance(employee.id, attendanceYear, attendanceMonth)
       .then((data) => {
         const values = Object.values(data || {});
         setAttendanceSummary({
           present: values.filter((x) => x?.status === "present").length,
           absent: values.filter((x) => x?.status === "absent").length,
+          leave: values.filter((x) => x?.status === "leave").length,
         });
-        setAttendanceRows(
-          Object.entries(data || {})
-            .map(([day, row]) => ({ day, ...row }))
-            .sort((a, b) => Number(a.day) - Number(b.day))
-        );
+        setAttendanceRows(Object.entries(data || {}).map(([day, row]) => ({ day, ...row })).sort((a, b) => Number(a.day) - Number(b.day)));
       })
       .catch(() => {});
-  }, [open, employee?.id]);
+  }, [open, employee?.id, attendanceYear, attendanceMonth]);
   const savePayment = async (confirmed = false) => {
     setPayError("");
     if (!payAmount || Number(payAmount) <= 0 || Number(payAmount) > 99999) {
@@ -134,10 +148,29 @@ export default function EmployeeInfoModal({
       return;
     }
     const monthKey = `${String(payYear).slice(-2)}-${["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"][payMonth]}`;
-    const sameMonthPayments = paymentRows.filter((row) => row.monthKey === monthKey);
+    // Read the latest Firebase values before duplicate validation so stale modal state cannot allow duplicates.
+    let latestPayments;
+    try {
+      const [latestSalary, latestAdvance, latestBonus] = await Promise.all([
+        listEmployeePayments(employee.id, "Salary"),
+        listEmployeePayments(employee.id, "Advance"),
+        listEmployeePayments(employee.id, "Bonus"),
+      ]);
+      latestPayments = [...latestSalary, ...latestAdvance, ...latestBonus];
+    } catch (error) {
+      setPayError(error.message || "Unable to validate existing payments.");
+      return;
+    }
+    setPaymentRows(latestPayments.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0)));
+    const sameMonthPayments = latestPayments.filter((row) => row.monthKey === monthKey);
+    const sameTypePayment = sameMonthPayments.find((row) => String(row.type).toLowerCase() === payType.toLowerCase());
+    if (!confirmed && sameTypePayment) {
+      setPaymentConfirm({ monthKey, previousTypes: sameMonthPayments.map((row) => row.type).join(", "), nextType: payType, duplicate: true });
+      return;
+    }
     if (!confirmed && sameMonthPayments.length) {
       const previousTypes = [...new Set(sameMonthPayments.map((row) => row.type))].join(", ");
-      setPaymentConfirm({ monthKey, previousTypes, nextType: payType });
+      setPaymentConfirm({ monthKey, previousTypes, nextType: payType, duplicate: false });
       return;
     }
     setPaySaving(true);
@@ -158,6 +191,7 @@ export default function EmployeeInfoModal({
       setPayOpen(false);
       setPayAmount("");
       setPayRemarks("");
+      setPaymentFormDirty(false);
     } catch (err) {
       setPayError(err.message || "Unable to save payment.");
     } finally {
@@ -380,7 +414,15 @@ export default function EmployeeInfoModal({
       key: "attendance",
       label: "Attendance",
       content: (
-        <DetailSection title="Attendance · Current Month">
+        <DetailSection title="Attendance">
+          <div className="d-flex justify-content-end gap-2 flex-wrap mb-3">
+            <select className="form-select form-select-sm" style={{ maxWidth: 130 }} value={attendanceYear} onChange={(event) => setAttendanceYear(Number(event.target.value))} aria-label="Attendance year">
+              {Array.from({ length: 8 }, (_, index) => new Date().getFullYear() - 5 + index).map((year) => <option key={year} value={year}>{year}</option>)}
+            </select>
+            <select className="form-select form-select-sm" style={{ maxWidth: 150 }} value={attendanceMonth} onChange={(event) => setAttendanceMonth(Number(event.target.value))} aria-label="Attendance month">
+              {["January","February","March","April","May","June","July","August","September","October","November","December"].map((month, index) => <option key={month} value={index}>{month}</option>)}
+            </select>
+          </div>
           <div className="row g-3 mb-3">
             <div className="col-md-6">
               <div className="border rounded-3 p-3 bg-light">
@@ -390,24 +432,28 @@ export default function EmployeeInfoModal({
                 </strong>
               </div>
             </div>
-            <div className="col-md-6">
+            <div className="col-md-3">
               <div className="border rounded-3 p-3 bg-light">
-                <small className="text-muted d-block">Absent / Leave</small>
-                <strong className="text-danger">
-                  {attendanceSummary.absent}
-                </strong>
+                <small className="text-muted d-block">Absent</small>
+                <strong className="text-danger">{attendanceSummary.absent}</strong>
+              </div>
+            </div>
+            <div className="col-md-3">
+              <div className="border rounded-3 p-3 bg-light">
+                <small className="text-muted d-block">Leave</small>
+                <strong className="text-warning">{attendanceSummary.leave || 0}</strong>
               </div>
             </div>
           </div>
           <div className="row row-cols-4 row-cols-sm-6 row-cols-md-8 row-cols-lg-10 g-2">
-            {Array.from({ length: new Date().getDate() }, (_, index) => {
+            {Array.from({ length: new Date(attendanceYear, attendanceMonth + 1, 0).getDate() }, (_, index) => {
               const day = String(index + 1).padStart(2, "0");
               const row = attendanceRows.find((item) => String(item.day).padStart(2, "0") === day);
               const status = row?.status;
-              return <div className="col" key={day}><div className={`border rounded-3 p-2 text-center h-100 ${status === "present" ? "bg-success-subtle border-success" : status === "absent" ? "bg-danger-subtle border-danger" : status === "leave" ? "bg-warning-subtle border-warning" : "bg-light"}`}><small className="d-block text-muted">{new Date(new Date().getFullYear(), new Date().getMonth(), index + 1).toLocaleDateString("en-IN", { weekday: "short" })}</small><strong>{day}</strong><div className="small mt-1">{status === "present" ? "✓" : status === "absent" ? "×" : status === "leave" ? "L" : "—"}</div></div></div>;
+              return <div className="col" key={day}><div className={`border rounded-3 p-2 text-center h-100 ${status === "present" ? "bg-success-subtle border-success" : status === "absent" ? "bg-danger-subtle border-danger" : status === "leave" ? "bg-warning-subtle border-warning" : "bg-light"}`}><small className="d-block text-muted">{new Date(attendanceYear, attendanceMonth, index + 1).toLocaleDateString("en-IN", { weekday: "short" })}</small><strong>{day}</strong><div className="small mt-1">{status === "present" ? "✓" : status === "absent" ? "×" : status === "leave" ? "L" : "—"}</div></div></div>;
             })}
           </div>
-          {!attendanceRows.length && <p className="text-muted small mt-2 mb-0">No attendance records found for the current month.</p>}
+          {!attendanceRows.length && <p className="text-muted small mt-2 mb-0">No attendance records found for the selected month.</p>}
         </DetailSection>
       ),
     },
@@ -510,7 +556,9 @@ export default function EmployeeInfoModal({
   return (
     <Modal
       open={open}
-      onClose={onClose}
+      onClose={requestCloseEmployeeModal}
+      closeOnEscape={!payOpen && !paymentConfirm && !paymentDetail}
+      closeOnBackdrop={!payOpen && !paymentConfirm && !paymentDetail}
       title={`Employee Information · ${e.employeeId || fullName}`}
       size="xl"
       className="admin-modal-white"
@@ -518,7 +566,7 @@ export default function EmployeeInfoModal({
       <Tabs tabs={tabs} activeKey={activeTab} onChange={setActiveTab} />
       <Modal
         open={payOpen}
-        onClose={() => !paySaving && setPayOpen(false)}
+        onClose={requestClosePaymentForm}
         title="Pay Amount"
         size="lg"
         className="admin-modal-white"
@@ -533,7 +581,7 @@ export default function EmployeeInfoModal({
                     className="form-check-input"
                     type="radio"
                     checked={payType === type}
-                    onChange={() => setPayType(type)}
+                    onChange={() => { setPayType(type); setPaymentFormDirty(true); }}
                   />
                   <span className="form-check-label">{type}</span>
                 </label>
@@ -545,7 +593,7 @@ export default function EmployeeInfoModal({
             <select
               className="form-select"
               value={payYear}
-              onChange={(e) => setPayYear(Number(e.target.value))}
+              onChange={(e) => { setPayYear(Number(e.target.value)); setPaymentFormDirty(true); }}
             >
               {Array.from(
                 { length: 8 },
@@ -560,7 +608,7 @@ export default function EmployeeInfoModal({
             <select
               className="form-select"
               value={payMonth}
-              onChange={(e) => setPayMonth(Number(e.target.value))}
+              onChange={(e) => { setPayMonth(Number(e.target.value)); setPaymentFormDirty(true); }}
             >
               {[
                 "January",
@@ -590,7 +638,7 @@ export default function EmployeeInfoModal({
               min="1"
               max="99999"
               value={payAmount}
-              onChange={(e) => setPayAmount(e.target.value.slice(0, 5))}
+              onChange={(e) => { setPayAmount(e.target.value.slice(0, 5)); setPaymentFormDirty(true); }}
             />
           </div>
           <div className="col-md-6">
@@ -598,7 +646,7 @@ export default function EmployeeInfoModal({
             <select
               className="form-select"
               value={payThrough}
-              onChange={(e) => setPayThrough(e.target.value)}
+              onChange={(e) => { setPayThrough(e.target.value); setPaymentFormDirty(true); }}
             >
               {["Cash", "UPI", "Bank Account", "Others"].map((x) => (
                 <option key={x}>{x}</option>
@@ -613,7 +661,7 @@ export default function EmployeeInfoModal({
               className="form-control"
               rows="3"
               value={payRemarks}
-              onChange={(e) => setPayRemarks(e.target.value)}
+              onChange={(e) => { setPayRemarks(e.target.value); setPaymentFormDirty(true); }}
             />
           </div>
         </div>
@@ -624,7 +672,7 @@ export default function EmployeeInfoModal({
           <button
             className="btn btn-outline-secondary"
             type="button"
-            onClick={() => setPayOpen(false)}
+            onClick={requestClosePaymentForm}
             disabled={paySaving}
           >
             Cancel
@@ -646,10 +694,10 @@ export default function EmployeeInfoModal({
         title="Confirm additional payment"
       >
         <p className="mb-2">A payment has already been recorded for <strong>{paymentConfirm?.monthKey}</strong>.</p>
-        <p className="text-muted">Existing payment type(s): {paymentConfirm?.previousTypes}. Do you want to record {paymentConfirm?.nextType} for the same month?</p>
+        <p className="text-muted">Existing payment type(s): {paymentConfirm?.previousTypes}. {paymentConfirm?.duplicate ? "A duplicate of this payment type is not allowed. Please review the existing entry." : `Do you want to record ${paymentConfirm?.nextType} for the same month?`}</p>
         <div className="d-flex justify-content-end gap-2 mt-3">
           <button type="button" className="btn btn-outline-secondary" onClick={() => setPaymentConfirm(null)}>Cancel</button>
-          <button type="button" className="btn btn-primary" onClick={() => { setPaymentConfirm(null); savePayment(true); }}>Continue</button>
+          {!paymentConfirm?.duplicate && <button type="button" className="btn btn-primary" onClick={() => { setPaymentConfirm(null); savePayment(true); }}>Continue</button>}
         </div>
       </Modal>
       <Modal
