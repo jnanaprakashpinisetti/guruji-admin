@@ -90,6 +90,7 @@ export default function EmployeeInfoModal({
   });
   const [attendanceRows, setAttendanceRows] = useState([]);
   const [paymentDetail, setPaymentDetail] = useState(null);
+  const [paymentConfirm, setPaymentConfirm] = useState(null);
   const reloadPayments = async () => {
     if (!employee?.id) return;
     const rows = await listEmployeePayments(employee.id, "Salary");
@@ -122,7 +123,7 @@ export default function EmployeeInfoModal({
       })
       .catch(() => {});
   }, [open, employee?.id]);
-  const savePayment = async () => {
+  const savePayment = async (confirmed = false) => {
     setPayError("");
     if (!payAmount || Number(payAmount) <= 0 || Number(payAmount) > 99999) {
       setPayError("Enter an amount between 1 and 99999.");
@@ -130,6 +131,13 @@ export default function EmployeeInfoModal({
     }
     if (payType !== "Salary" && !payRemarks.trim()) {
       setPayError("Remarks are required for Advance and Bonus.");
+      return;
+    }
+    const monthKey = `${String(payYear).slice(-2)}-${["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"][payMonth]}`;
+    const sameMonthPayments = paymentRows.filter((row) => row.monthKey === monthKey);
+    if (!confirmed && sameMonthPayments.length) {
+      const previousTypes = [...new Set(sameMonthPayments.map((row) => row.type))].join(", ");
+      setPaymentConfirm({ monthKey, previousTypes, nextType: payType });
       return;
     }
     setPaySaving(true);
@@ -391,39 +399,15 @@ export default function EmployeeInfoModal({
               </div>
             </div>
           </div>
-          <div className="table-responsive">
-            <table className="table table-hover">
-              <thead>
-                <tr>
-                  <th>Day</th>
-                  <th>Date</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {attendanceRows.map((row) => (
-                  <tr key={row.day}>
-                    <td>{row.day}</td>
-                    <td>{row.date || "—"}</td>
-                    <td>
-                      <span
-                        className={`badge ${
-                          row.status === "present" ? "bg-success" : "bg-danger"
-                        }`}
-                      >
-                        {row.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!attendanceRows.length && (
-              <p className="text-muted mb-0">
-                No attendance records found for the current month.
-              </p>
-            )}
+          <div className="row row-cols-4 row-cols-sm-6 row-cols-md-8 row-cols-lg-10 g-2">
+            {Array.from({ length: new Date().getDate() }, (_, index) => {
+              const day = String(index + 1).padStart(2, "0");
+              const row = attendanceRows.find((item) => String(item.day).padStart(2, "0") === day);
+              const status = row?.status;
+              return <div className="col" key={day}><div className={`border rounded-3 p-2 text-center h-100 ${status === "present" ? "bg-success-subtle border-success" : status === "absent" ? "bg-danger-subtle border-danger" : status === "leave" ? "bg-warning-subtle border-warning" : "bg-light"}`}><small className="d-block text-muted">{new Date(new Date().getFullYear(), new Date().getMonth(), index + 1).toLocaleDateString("en-IN", { weekday: "short" })}</small><strong>{day}</strong><div className="small mt-1">{status === "present" ? "✓" : status === "absent" ? "×" : status === "leave" ? "L" : "—"}</div></div></div>;
+            })}
           </div>
+          {!attendanceRows.length && <p className="text-muted small mt-2 mb-0">No attendance records found for the current month.</p>}
         </DetailSection>
       ),
     },
@@ -488,7 +472,8 @@ export default function EmployeeInfoModal({
                     <th>Type</th>
                     <th>Amount</th>
                     <th>Through</th>
-                    <th>Date</th>
+                    <th>Paid By</th>
+                    <th>Date & Time</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -502,13 +487,8 @@ export default function EmployeeInfoModal({
                       <td>{row.type}</td>
                       <td>₹{row.amount}</td>
                       <td>{row.through}</td>
-                      <td>
-                        {row.createdAtMs
-                          ? new Date(row.createdAtMs).toLocaleDateString(
-                              "en-IN"
-                            )
-                          : "—"}
-                      </td>
+                      <td>{row.createdBy || "—"}</td>
+                      <td>{row.createdAtMs ? new Date(row.createdAtMs).toLocaleString("en-IN") : "—"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -516,6 +496,10 @@ export default function EmployeeInfoModal({
               {!paymentRows.length && (
                 <p className="text-muted mb-0">No payment records available.</p>
               )}
+            </div>
+            <div className="d-flex justify-content-end align-items-center border-top pt-3 mt-3">
+              <span className="fw-semibold me-3">Grand Total</span>
+              <strong className="fs-5 text-success">₹{paymentRows.reduce((sum, row) => sum + Number(row.amount || 0), 0).toLocaleString("en-IN")}</strong>
             </div>
           </DetailSection>
         </div>
@@ -653,6 +637,19 @@ export default function EmployeeInfoModal({
           >
             {paySaving ? "Saving..." : "Save Payment"}
           </button>
+        </div>
+      </Modal>
+      <Modal
+        className="admin-modal-white"
+        open={Boolean(paymentConfirm)}
+        onClose={() => setPaymentConfirm(null)}
+        title="Confirm additional payment"
+      >
+        <p className="mb-2">A payment has already been recorded for <strong>{paymentConfirm?.monthKey}</strong>.</p>
+        <p className="text-muted">Existing payment type(s): {paymentConfirm?.previousTypes}. Do you want to record {paymentConfirm?.nextType} for the same month?</p>
+        <div className="d-flex justify-content-end gap-2 mt-3">
+          <button type="button" className="btn btn-outline-secondary" onClick={() => setPaymentConfirm(null)}>Cancel</button>
+          <button type="button" className="btn btn-primary" onClick={() => { setPaymentConfirm(null); savePayment(true); }}>Continue</button>
         </div>
       </Modal>
       <Modal
