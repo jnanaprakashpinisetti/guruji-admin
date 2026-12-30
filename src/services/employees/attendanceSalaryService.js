@@ -30,7 +30,7 @@ export async function saveEmployeePayment(id, type, year, month, values, actor) 
     return { [idKey]: payload };
   }, { applyLocally: false });
   if (!result.committed) {
-    throw new Error(`${type} has already been recorded for ${key}. Review the existing payment before adding another.`);
+    throw new Error(`${type} has already been Payed for ${key}. Review the existing payment before adding another.`);
   }
   return { ...payload, id: idKey };
 }
