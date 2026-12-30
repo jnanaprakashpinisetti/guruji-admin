@@ -1,10 +1,40 @@
 [
   {
-    "state": "Andaman and Nicobar Islands",
+    "state": "Telangana",
     "districts": [
-      "Nicobars",
-      "North And Middle Andaman",
-      "South Andamans"
+      "Adilabad",
+      "Bhadradri Kothagudem",
+      "Hanumakonda",
+      "Hyderabad",
+      "Jagitial",
+      "Jangoan",
+      "Jayashankar Bhupalapally",
+      "Jogulamba Gadwal",
+      "Kamareddy",
+      "Karimnagar",
+      "Khammam",
+      "Kumuram Bheem Asifabad",
+      "Mahabubabad",
+      "Mahabubnagar",
+      "Mancherial",
+      "Medak",
+      "Medchal Malkajgiri",
+      "Mulugu",
+      "Nagarkurnool",
+      "Nalgonda",
+      "Narayanpet",
+      "Nirmal",
+      "Nizamabad",
+      "Peddapalli",
+      "Rajanna Sircilla",
+      "Ranga Reddy",
+      "Sangareddy",
+      "Siddipet",
+      "Suryapet",
+      "Vikarabad",
+      "Wanaparthy",
+      "Warangal",
+      "Yadadri Bhuvanagiri"
     ]
   },
   {
@@ -39,6 +69,87 @@
       "West Godavari",
       "Y.S.R. Kadapa"
     ]
+  },
+  {
+    "state": "Karnataka",
+    "districts": [
+      "Bagalkote",
+      "Ballari",
+      "Belagavi",
+      "Bengaluru Rural",
+      "Bengaluru South",
+      "Bengaluru Urban",
+      "Bidar",
+      "Chamarajanagar",
+      "Chikkaballapura",
+      "Chikkamagaluru",
+      "Chitradurga",
+      "Dakshina Kannada",
+      "Davanagere",
+      "Dharwad",
+      "Gadag",
+      "Hassan",
+      "Haveri",
+      "Kalaburagi",
+      "Kodagu",
+      "Kolar",
+      "Koppal",
+      "Mandya",
+      "Mysuru",
+      "Raichur",
+      "Shivamogga",
+      "Tumakuru",
+      "Udupi",
+      "Uttara Kannada",
+      "Vijayanagara",
+      "Vijayapura",
+      "Yadgir"
+    ]
+  },
+  {
+    "state": "Maharashtra",
+    "districts": [
+      "Ahilyanagar",
+      "Akola",
+      "Amravati",
+      "Beed",
+      "Bhandara",
+      "Buldhana",
+      "Chandrapur",
+      "Chhatrapati Sambhajinagar",
+      "Dharashiv",
+      "Dhule",
+      "Gadchiroli",
+      "Gondia",
+      "Hingoli",
+      "Jalgaon",
+      "Jalna",
+      "Kolhapur",
+      "Latur",
+      "Mumbai",
+      "Mumbai Suburban",
+      "Nagpur",
+      "Nanded",
+      "Nandurbar",
+      "Nashik",
+      "Palghar",
+      "Parbhani",
+      "Pune",
+      "Raigad",
+      "Ratnagiri",
+      "Sangli",
+      "Satara",
+      "Sindhudurg",
+      "Solapur",
+      "Thane",
+      "Wardha",
+      "Washim",
+      "Yavatmal"
+    ]
+  },
+  {
+    "state": "Andaman and Nicobar Islands",
+    "districts": ["Nicobars", "North And Middle Andaman", "South Andamans"]
   },
   {
     "state": "Arunachal Pradesh",
@@ -114,17 +225,11 @@
   },
   {
     "state": "Chandigarh",
-    "districts": [
-      "Chandigarh"
-    ]
+    "districts": ["Chandigarh"]
   },
   {
     "state": "Dadra and Nagar Haveli and Daman and Diu",
-    "districts": [
-      "Dadra And Nagar Haveli",
-      "Daman",
-      "Diu"
-    ]
+    "districts": ["Dadra And Nagar Haveli", "Daman", "Diu"]
   },
   {
     "state": "Delhi",
@@ -146,11 +251,7 @@
   },
   {
     "state": "Goa",
-    "districts": [
-      "Kushavati",
-      "North Goa",
-      "South Goa"
-    ]
+    "districts": ["Kushavati", "North Goa", "South Goa"]
   },
   {
     "state": "Bihar",
@@ -375,52 +476,11 @@
   },
   {
     "state": "Ladakh",
-    "districts": [
-      "Kargil",
-      "Leh Ladakh"
-    ]
+    "districts": ["Kargil", "Leh Ladakh"]
   },
   {
     "state": "Lakshadweep",
-    "districts": [
-      "Lakshadweep District"
-    ]
-  },
-  {
-    "state": "Karnataka",
-    "districts": [
-      "Bagalkote",
-      "Ballari",
-      "Belagavi",
-      "Bengaluru Rural",
-      "Bengaluru South",
-      "Bengaluru Urban",
-      "Bidar",
-      "Chamarajanagar",
-      "Chikkaballapura",
-      "Chikkamagaluru",
-      "Chitradurga",
-      "Dakshina Kannada",
-      "Davanagere",
-      "Dharwad",
-      "Gadag",
-      "Hassan",
-      "Haveri",
-      "Kalaburagi",
-      "Kodagu",
-      "Kolar",
-      "Koppal",
-      "Mandya",
-      "Mysuru",
-      "Raichur",
-      "Shivamogga",
-      "Tumakuru",
-      "Udupi",
-      "Uttara Kannada",
-      "Vijayanagara",
-      "Vijayapura",
-      "Yadgir"
-    ]
+    "districts": ["Lakshadweep District"]
   },
   {
     "state": "Himachal Pradesh",
@@ -493,47 +553,7 @@
       "Siaha"
     ]
   },
-  {
-    "state": "Maharashtra",
-    "districts": [
-      "Ahilyanagar",
-      "Akola",
-      "Amravati",
-      "Beed",
-      "Bhandara",
-      "Buldhana",
-      "Chandrapur",
-      "Chhatrapati Sambhajinagar",
-      "Dharashiv",
-      "Dhule",
-      "Gadchiroli",
-      "Gondia",
-      "Hingoli",
-      "Jalgaon",
-      "Jalna",
-      "Kolhapur",
-      "Latur",
-      "Mumbai",
-      "Mumbai Suburban",
-      "Nagpur",
-      "Nanded",
-      "Nandurbar",
-      "Nashik",
-      "Palghar",
-      "Parbhani",
-      "Pune",
-      "Raigad",
-      "Ratnagiri",
-      "Sangli",
-      "Satara",
-      "Sindhudurg",
-      "Solapur",
-      "Thane",
-      "Wardha",
-      "Washim",
-      "Yavatmal"
-    ]
-  },
+
   {
     "state": "Nagaland",
     "districts": [
@@ -558,10 +578,7 @@
   },
   {
     "state": "Puducherry",
-    "districts": [
-      "Karaikal",
-      "Puducherry"
-    ]
+    "districts": ["Karaikal", "Puducherry"]
   },
   {
     "state": "Punjab",
@@ -697,44 +714,7 @@
       "Soreng"
     ]
   },
-  {
-    "state": "Telangana",
-    "districts": [
-      "Adilabad",
-      "Bhadradri Kothagudem",
-      "Hanumakonda",
-      "Hyderabad",
-      "Jagitial",
-      "Jangoan",
-      "Jayashankar Bhupalapally",
-      "Jogulamba Gadwal",
-      "Kamareddy",
-      "Karimnagar",
-      "Khammam",
-      "Kumuram Bheem Asifabad",
-      "Mahabubabad",
-      "Mahabubnagar",
-      "Mancherial",
-      "Medak",
-      "Medchal Malkajgiri",
-      "Mulugu",
-      "Nagarkurnool",
-      "Nalgonda",
-      "Narayanpet",
-      "Nirmal",
-      "Nizamabad",
-      "Peddapalli",
-      "Rajanna Sircilla",
-      "Ranga Reddy",
-      "Sangareddy",
-      "Siddipet",
-      "Suryapet",
-      "Vikarabad",
-      "Wanaparthy",
-      "Warangal",
-      "Yadadri Bhuvanagiri"
-    ]
-  },
+
   {
     "state": "Tripura",
     "districts": [

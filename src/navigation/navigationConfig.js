@@ -37,6 +37,7 @@ export const NAVIGATION = [
     roles: STAFF_ROLES,
     children: [
       { id: "employees", label: "Employees", path: "/staff/employees", icon: "bi-people", roles: MANAGEMENT_ROLES },
+      { id: "attendance-salaries", label: "Att & Salary", path: "/staff/attendance-salaries", icon: "bi-calendar2-check", roles: MANAGEMENT_ROLES },
       { id: "existing", label: "Existing", path: "/staff/existing", icon: "bi-person-check", roles: STAFF_ROLES },
     ],
   },

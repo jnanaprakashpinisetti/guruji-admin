@@ -17,6 +17,7 @@ import ApprovalsPage from "../pages/Approvals/ApprovalsPage";
 import ReportsPage from "../pages/Reports/ReportsPage";
 import LoginTrackerPage from "../pages/LoginTracker/LoginTrackerPage";
 import EmployeesPage from "../pages/Employees/EmployeesPage";
+import AttendanceAndSalaries from "../pages/AttendanceAndSalaries/AttendanceAndSalaries";
 import ExistingPage from "../pages/Existing/ExistingPage";
 import VolunteersPage from "../pages/Volunteers/VolunteersPage";
 import DevoteesPage from "../pages/Devotees/DevoteesPage";
@@ -69,6 +70,7 @@ function AppRouteContent() {
             <Route path="/reports" element={<ReportsPage />} />
             <Route path="/login-tracker" element={<LoginTrackerPage />} />
             <Route path="/staff/employees" element={<EmployeesPage />} />
+            <Route path="/staff/attendance-salaries" element={<AttendanceAndSalaries />} />
             <Route path="/staff/existing" element={<ExistingPage />} />
             <Route path="/volunteers" element={<VolunteersPage />} />
             <Route path="/devotees" element={<DevoteesPage />} />

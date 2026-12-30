@@ -1,6 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { Modal, Tabs } from "../../components/componentRegistry";
 import { formatDateTime } from "../../utils/dateFormat";
+import {
+  getEmployeeAttendance,
+  listEmployeePayments,
+  saveEmployeePayment,
+} from "../../services/employees/attendanceSalaryService";
+import { useAuth } from "../../hooks/useAuth";
 
 const displayValue = (item) => {
   if (item === "" || item === null || item === undefined) return "—";
@@ -23,9 +29,14 @@ function DetailGrid({ data }) {
 
 function DetailSection({ title, data, children, defaultOpen = true }) {
   return (
-    <details className="border rounded-3 bg-white shadow-sm mb-3" open={defaultOpen}>
-      <summary className="d-flex align-items-center justify-content-between gap-3 p-3 fw-bold text-dark bg-light mb-1"
-        style={{ cursor: "pointer", listStyle: "none" }}>
+    <details
+      className="border rounded-3 bg-white shadow-sm mb-3"
+      open={defaultOpen}
+    >
+      <summary
+        className="d-flex align-items-center justify-content-between gap-3 p-3 fw-bold text-dark bg-light mb-1"
+        style={{ cursor: "pointer", listStyle: "none" }}
+      >
         <span>{title}</span>
         <i className="bi bi-chevron-down text-muted" aria-hidden="true" />
       </summary>
@@ -62,6 +73,89 @@ export default function EmployeeInfoModal({
   allowEdit = false,
 }) {
   const [activeTab, setActiveTab] = useState("basic");
+  const { user } = useAuth();
+  const [payOpen, setPayOpen] = useState(false);
+  const [payType, setPayType] = useState("Salary");
+  const [payYear, setPayYear] = useState(new Date().getFullYear());
+  const [payMonth, setPayMonth] = useState(new Date().getMonth());
+  const [payAmount, setPayAmount] = useState("");
+  const [payThrough, setPayThrough] = useState("Cash");
+  const [payRemarks, setPayRemarks] = useState("");
+  const [paySaving, setPaySaving] = useState(false);
+  const [payError, setPayError] = useState("");
+  const [paymentRows, setPaymentRows] = useState([]);
+  const [attendanceSummary, setAttendanceSummary] = useState({
+    Present: 0,
+    Absent: 0,
+  });
+  const [attendanceRows, setAttendanceRows] = useState([]);
+  const [paymentDetail, setPaymentDetail] = useState(null);
+  const reloadPayments = async () => {
+    if (!employee?.id) return;
+    const rows = await listEmployeePayments(employee.id, "Salary");
+    const advances = await listEmployeePayments(employee.id, "Advance");
+    const bonuses = await listEmployeePayments(employee.id, "Bonus");
+    setPaymentRows(
+      [...rows, ...advances, ...bonuses].sort(
+        (a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0)
+      )
+    );
+  };
+  useEffect(() => {
+    if (!open || !employee?.id) return;
+    reloadPayments().catch(() =>
+      setPayError("Unable to load payment history.")
+    );
+    const d = new Date();
+    getEmployeeAttendance(employee.id, d.getFullYear(), d.getMonth())
+      .then((data) => {
+        const values = Object.values(data || {});
+        setAttendanceSummary({
+          present: values.filter((x) => x?.status === "present").length,
+          absent: values.filter((x) => x?.status === "absent").length,
+        });
+        setAttendanceRows(
+          Object.entries(data || {})
+            .map(([day, row]) => ({ day, ...row }))
+            .sort((a, b) => Number(a.day) - Number(b.day))
+        );
+      })
+      .catch(() => {});
+  }, [open, employee?.id]);
+  const savePayment = async () => {
+    setPayError("");
+    if (!payAmount || Number(payAmount) <= 0 || Number(payAmount) > 99999) {
+      setPayError("Enter an amount between 1 and 99999.");
+      return;
+    }
+    if (payType !== "Salary" && !payRemarks.trim()) {
+      setPayError("Remarks are required for Advance and Bonus.");
+      return;
+    }
+    setPaySaving(true);
+    try {
+      await saveEmployeePayment(
+        employee.id,
+        payType,
+        payYear,
+        payMonth,
+        {
+          amount: Number(payAmount),
+          through: payThrough,
+          remarks: payRemarks.trim(),
+        },
+        user
+      );
+      await reloadPayments();
+      setPayOpen(false);
+      setPayAmount("");
+      setPayRemarks("");
+    } catch (err) {
+      setPayError(err.message || "Unable to save payment.");
+    } finally {
+      setPaySaving(false);
+    }
+  };
 
   useEffect(() => {
     if (open) setActiveTab("basic");
@@ -70,40 +164,61 @@ export default function EmployeeInfoModal({
   if (!employee) return null;
 
   const e = employee;
-  const fullName = [e.firstName, e.lastName].filter(Boolean).join(" ") || "Employee";
+  const fullName =
+    [e.firstName, e.lastName].filter(Boolean).join(" ") || "Employee";
 
   const profile = (
     <div className="devotee-profile">
       {e.photo?.url ? (
-        <img src={e.photo.url} alt={fullName}
-          className="rounded-circle object-fit-cover mb-3" width="104" height="104" />
+        <img
+          src={e.photo.url}
+          alt={fullName}
+          className="rounded-circle object-fit-cover mb-3"
+          width="104"
+          height="104"
+        />
       ) : (
-        <div className="rounded-circle bg-secondary-subtle text-secondary d-flex align-items-center justify-content-center mx-auto mb-3"
-          style={{ width: 104, height: 104 }}>
+        <div
+          className="rounded-circle bg-secondary-subtle text-secondary d-flex align-items-center justify-content-center mx-auto mb-3"
+          style={{ width: 104, height: 104 }}
+        >
           <i className="bi bi-person-fill fs-1" />
         </div>
       )}
       <h3>{fullName}</h3>
       <span>{displayValue(e.employeeId)}</span>
       {allowEdit && (
-        <button type="button" className="btn btn-warning btn-sm mt-2" onClick={() => onEdit?.(e)}>
+        <button
+          type="button"
+          className="btn btn-warning btn-sm mt-2"
+          onClick={() => onEdit?.(e)}
+        >
           <i className="bi bi-pencil-square me-1" /> Edit Profile
         </button>
       )}
       <div className="devotee-badges mt-3">
-        <span className="badge bg-info text-dark">{displayValue(e.department)}</span>
+        <span className="badge bg-info text-dark">
+          {displayValue(e.department)}
+        </span>
         {e.role && <span className="badge bg-secondary">{e.role}</span>}
       </div>
       <div className="devotee-admin-summary mt-3">
-        <div><small>Joining Date</small><strong>{displayValue(e.joiningDate)}</strong></div>
-        <div><small>Experience</small><strong>{displayValue(e.experience)}</strong></div>
+        <div>
+          <small>Joining Date</small>
+          <strong>{displayValue(e.joiningDate)}</strong>
+        </div>
+        <div>
+          <small>Experience</small>
+          <strong>{displayValue(e.experience)}</strong>
+        </div>
       </div>
       <div className="d-flex justify-content-end align-items-center mb-2">
-          <small className="text-muted">
-            <i className="bi bi-clock-history me-1" />
-            Created by {e.createdBy?.name || "—"} · {formatDateTime(e.createdAtMs)}
-          </small>
-        </div>
+        <small className="text-muted">
+          <i className="bi bi-clock-history me-1" />
+          Created by {e.createdBy?.name || "—"} ·{" "}
+          {formatDateTime(e.createdAtMs)}
+        </small>
+      </div>
     </div>
   );
 
@@ -115,27 +230,55 @@ export default function EmployeeInfoModal({
         <div className="devotee-basic">
           {profile}
           <div className="d-flex flex-column gap-2">
-            <DetailSection title="Personal & Contact Details" data={{
-              "First Name": e.firstName, "Last Name": e.lastName, Gender: e.gender,
-              "Date of Birth": e.dob, Age: e.age, "Mobile No-1": e.mobile1,
-              "Mobile No-2": e.mobile2, Aadhaar: e.aadhar, "Local ID": e.localId,
-              "Marital Status": e.maritalStatus, "Spouse Name": e.spouseName,
-              "Spouse Contact": e.spouseContact, "Children 1": e.child1, "Children 2": e.child2,
-            }} />
-            <DetailSection title="Department & Employment" data={{
-              "Employee ID": e.employeeId, Department: e.department, Role: e.role,
-              "Joining Date": e.joiningDate, "Supervisor ID": e.supervisorId,
-              "Supervisor Name": e.supervisorName,
-            }} />
+            <DetailSection
+              title="Personal & Contact Details"
+              data={{
+                "First Name": e.firstName,
+                "Last Name": e.lastName,
+                Gender: e.gender,
+                "Date of Birth": e.dob,
+                Age: e.age,
+                "Mobile No-1": e.mobile1,
+                "Mobile No-2": e.mobile2,
+                Aadhaar: e.aadhar,
+                "Local ID": e.localId,
+                "Marital Status": e.maritalStatus,
+                "Spouse Name": e.spouseName,
+                "Spouse Contact": e.spouseContact,
+                "Children 1": e.child1,
+                "Children 2": e.child2,
+              }}
+            />
+            <DetailSection
+              title="Department & Employment"
+              data={{
+                "Employee ID": e.employeeId,
+                Department: e.department,
+                Role: e.role,
+                "Joining Date": e.joiningDate,
+                "Supervisor ID": e.supervisorId,
+                "Supervisor Name": e.supervisorName,
+              }}
+            />
             <DetailSection title="Identity Document">
               <div className="border rounded-3 bg-white p-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
                 <span className="text-muted">ID Proof</span>
                 {e.idProof?.url ? (
-                  <a href={e.idProof.url} target="_blank" rel="noreferrer" className="btn btn-outline-primary btn-sm">
+                  <a
+                    href={e.idProof.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn btn-outline-primary btn-sm"
+                  >
                     <i className="bi bi-file-earmark-text me-1" /> View ID Proof
                   </a>
-                ) : <strong>Not uploaded</strong>}
+                ) : (
+                  <strong>Not uploaded</strong>
+                )}
               </div>
+            </DetailSection>
+            <DetailSection title="About Employee">
+              <p className="mb-0 text-muted">{displayValue(e.about)}</p>
             </DetailSection>
           </div>
         </div>
@@ -146,16 +289,27 @@ export default function EmployeeInfoModal({
       label: "Qualification",
       content: (
         <div className="d-flex flex-column gap-2">
-          <DetailSection title="Qualification & Skills" data={{
-            Qualification: e.qualification, "School / College": e.college,
-            "Primary Skill": e.primarySkill === "Others" ? e.otherSkill : e.primarySkill,
-            "Other Skill": e.primarySkill === "Others" ? "" : e.otherSkill,
-            "Work Experience": e.experience,
-          }} />
-          <DetailSection title="Health Details" data={{
-            "Health Issues": e.healthIssues, "Blood Group": e.bloodGroup,
-            Height: e.height, Weight: e.weight, "Other Issues": e.otherHealthIssues,
-          }} />
+          <DetailSection
+            title="Qualification & Skills"
+            data={{
+              Qualification: e.qualification,
+              "School / College": e.college,
+              "Primary Skill":
+                e.primarySkill === "Others" ? e.otherSkill : e.primarySkill,
+              "Other Skill": e.primarySkill === "Others" ? "" : e.otherSkill,
+              "Work Experience": e.experience,
+            }}
+          />
+          <DetailSection
+            title="Health Details"
+            data={{
+              "Health Issues": e.healthIssues,
+              "Blood Group": e.bloodGroup,
+              Height: e.height,
+              Weight: e.weight,
+              "Other Issues": e.otherHealthIssues,
+            }}
+          />
         </div>
       ),
     },
@@ -177,11 +331,19 @@ export default function EmployeeInfoModal({
           {[1, 2, 3].map((n) => {
             const contact = e[`emergency${n}`] || {};
             return (
-              <DetailSection key={n} title={`Emergency Contact ${n}`} data={{
-                Name: contact.name, Relation: contact.relation, Mobile: contact.mobile,
-                Address: contact.address, "Village / Town": contact.village,
-                State: contact.state, District: contact.district,
-              }} />
+              <DetailSection
+                key={n}
+                title={`Emergency Contact ${n}`}
+                data={{
+                  Name: contact.name,
+                  Relation: contact.relation,
+                  Mobile: contact.mobile,
+                  Address: contact.address,
+                  "Village / Town": contact.village,
+                  State: contact.state,
+                  District: contact.district,
+                }}
+              />
             );
           })}
         </div>
@@ -191,20 +353,77 @@ export default function EmployeeInfoModal({
       key: "bank",
       label: "Bank & Pay",
       content: (
-        <DetailSection title="Bank & Payment Details" data={{
-          "Account No": e.bank?.accountNo, Bank: e.bank?.bankName,
-          Branch: e.bank?.branchName, IFSC: e.bank?.ifsc,
-          PhonePe: e.bank?.phonePeNumber, "PhonePe Name": e.bank?.phonePeName,
-          "Google Pay": e.bank?.googlePayNumber, "Google Pay Name": e.bank?.googlePayName,
-        }} />
+        <DetailSection
+          title="Bank & Payment Details"
+          data={{
+            "Account No": e.bank?.accountNo,
+            Bank: e.bank?.bankName,
+            Branch: e.bank?.branchName,
+            IFSC: e.bank?.ifsc,
+            PhonePe: e.bank?.phonePeNumber,
+            "PhonePe Name": e.bank?.phonePeName,
+            "Google Pay": e.bank?.googlePayNumber,
+            "Google Pay Name": e.bank?.googlePayName,
+          }}
+        />
       ),
     },
     {
       key: "attendance",
       label: "Attendance",
       content: (
-        <DetailSection title="Attendance">
-          <p className="text-muted mb-0">Attendance records will appear here when the Attendance module is implemented.</p>
+        <DetailSection title="Attendance · Current Month">
+          <div className="row g-3 mb-3">
+            <div className="col-md-6">
+              <div className="border rounded-3 p-3 bg-light">
+                <small className="text-muted d-block">Present</small>
+                <strong className="text-success">
+                  {attendanceSummary.present}
+                </strong>
+              </div>
+            </div>
+            <div className="col-md-6">
+              <div className="border rounded-3 p-3 bg-light">
+                <small className="text-muted d-block">Absent / Leave</small>
+                <strong className="text-danger">
+                  {attendanceSummary.absent}
+                </strong>
+              </div>
+            </div>
+          </div>
+          <div className="table-responsive">
+            <table className="table table-hover">
+              <thead>
+                <tr>
+                  <th>Day</th>
+                  <th>Date</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {attendanceRows.map((row) => (
+                  <tr key={row.day}>
+                    <td>{row.day}</td>
+                    <td>{row.date || "—"}</td>
+                    <td>
+                      <span
+                        className={`badge ${
+                          row.status === "present" ? "bg-success" : "bg-danger"
+                        }`}
+                      >
+                        {row.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!attendanceRows.length && (
+              <p className="text-muted mb-0">
+                No attendance records found for the current month.
+              </p>
+            )}
+          </div>
         </DetailSection>
       ),
     },
@@ -212,18 +431,254 @@ export default function EmployeeInfoModal({
       key: "salary",
       label: "Salary",
       content: (
-        <DetailSection title="Salary Details" data={{
-          "Basic Salary": e.basicSalary, Allowance: e.allowance, "About Employee": e.about,
-        }} />
+        <div className="d-flex flex-column gap-3">
+          <DetailSection
+            title="Salary Details"
+            data={{ "Basic Salary": e.basicSalary, Allowance: e.allowance }}
+          />
+          <div className="d-flex justify-content-end">
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                setPayType("Salary");
+                setPayOpen(true);
+              }}
+            >
+              <i className="bi bi-cash-coin me-2" />
+              Pay Amount
+            </button>
+          </div>
+          <div className="row g-3">
+            <div className="col-md-3">
+              <div className="border rounded-3 p-3 bg-light">
+                <small className="text-muted d-block">
+                  Present days · this month
+                </small>
+                <strong>{attendanceSummary.present}</strong>
+              </div>
+            </div>
+            <div className="col-md-3">
+              <div className="border rounded-3 p-3 bg-light">
+                <small className="text-muted d-block">Leaves / Absent</small>
+                <strong>{attendanceSummary.absent}</strong>
+              </div>
+            </div>
+            <div className="col-md-3">
+              <div className="border rounded-3 p-3 bg-light">
+                <small className="text-muted d-block">Last payment</small>
+                <strong>₹{paymentRows[0]?.amount || 0}</strong>
+              </div>
+            </div>
+            <div className="col-md-3">
+              <div className="border rounded-3 p-3 bg-light">
+                <small className="text-muted d-block">Last advance</small>
+                <strong className="text-danger">
+                  ₹{paymentRows.find((x) => x.type === "Advance")?.amount || 0}
+                </strong>
+              </div>
+            </div>
+          </div>
+          <DetailSection title="Payment History">
+            <div className="table-responsive">
+              <table className="table table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Month</th>
+                    <th>Type</th>
+                    <th>Amount</th>
+                    <th>Through</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paymentRows.map((row) => (
+                    <tr
+                      key={row.id}
+                      role="button"
+                      onClick={() => setPaymentDetail(row)}
+                    >
+                      <td>{row.monthKey}</td>
+                      <td>{row.type}</td>
+                      <td>₹{row.amount}</td>
+                      <td>{row.through}</td>
+                      <td>
+                        {row.createdAtMs
+                          ? new Date(row.createdAtMs).toLocaleDateString(
+                              "en-IN"
+                            )
+                          : "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {!paymentRows.length && (
+                <p className="text-muted mb-0">No payment records available.</p>
+              )}
+            </div>
+          </DetailSection>
+        </div>
       ),
     },
   ];
 
   return (
-    <Modal open={open} onClose={onClose}
+    <Modal
+      open={open}
+      onClose={onClose}
       title={`Employee Information · ${e.employeeId || fullName}`}
-      size="xl" className="admin-modal-white">
-        <Tabs tabs={tabs} activeKey={activeTab} onChange={setActiveTab} />
+      size="xl"
+      className="admin-modal-white"
+    >
+      <Tabs tabs={tabs} activeKey={activeTab} onChange={setActiveTab} />
+      <Modal
+        open={payOpen}
+        onClose={() => !paySaving && setPayOpen(false)}
+        title="Pay Amount"
+        size="lg"
+        className="admin-modal-white"
+      >
+        <div className="row g-3">
+          <div className="col-12">
+            <label className="form-label fw-semibold">Payment Type *</label>
+            <div className="d-flex gap-3 flex-wrap">
+              {["Salary", "Advance", "Bonus"].map((type) => (
+                <label className="form-check" key={type}>
+                  <input
+                    className="form-check-input"
+                    type="radio"
+                    checked={payType === type}
+                    onChange={() => setPayType(type)}
+                  />
+                  <span className="form-check-label">{type}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+          <div className="col-md-6">
+            <label className="form-label">Year *</label>
+            <select
+              className="form-select"
+              value={payYear}
+              onChange={(e) => setPayYear(Number(e.target.value))}
+            >
+              {Array.from(
+                { length: 8 },
+                (_, i) => new Date().getFullYear() - 5 + i
+              ).map((y) => (
+                <option key={y}>{y}</option>
+              ))}
+            </select>
+          </div>
+          <div className="col-md-6">
+            <label className="form-label">Month *</label>
+            <select
+              className="form-select"
+              value={payMonth}
+              onChange={(e) => setPayMonth(Number(e.target.value))}
+            >
+              {[
+                "January",
+                "February",
+                "March",
+                "April",
+                "May",
+                "June",
+                "July",
+                "August",
+                "September",
+                "October",
+                "November",
+                "December",
+              ].map((m, i) => (
+                <option value={i} key={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="col-md-6">
+            <label className="form-label">Amount *</label>
+            <input
+              className="form-control"
+              type="number"
+              min="1"
+              max="99999"
+              value={payAmount}
+              onChange={(e) => setPayAmount(e.target.value.slice(0, 5))}
+            />
+          </div>
+          <div className="col-md-6">
+            <label className="form-label">Through *</label>
+            <select
+              className="form-select"
+              value={payThrough}
+              onChange={(e) => setPayThrough(e.target.value)}
+            >
+              {["Cash", "UPI", "Bank Account", "Others"].map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+          </div>
+          <div className="col-12">
+            <label className="form-label">
+              Remarks {payType !== "Salary" ? "*" : ""}
+            </label>
+            <textarea
+              className="form-control"
+              rows="3"
+              value={payRemarks}
+              onChange={(e) => setPayRemarks(e.target.value)}
+            />
+          </div>
+        </div>
+        {payError && (
+          <div className="alert alert-danger mt-3 mb-0">{payError}</div>
+        )}
+        <div className="d-flex justify-content-end gap-2 mt-4">
+          <button
+            className="btn btn-outline-secondary"
+            type="button"
+            onClick={() => setPayOpen(false)}
+            disabled={paySaving}
+          >
+            Cancel
+          </button>
+          <button
+            className="btn btn-primary"
+            type="button"
+            onClick={savePayment}
+            disabled={paySaving}
+          >
+            {paySaving ? "Saving..." : "Save Payment"}
+          </button>
+        </div>
+      </Modal>
+      <Modal
+        className="admin-modal-white"
+        open={Boolean(paymentDetail)}
+        onClose={() => setPaymentDetail(null)}
+        title="Payment Details"
+      >
+        <div className="row g-3">
+          {paymentDetail &&
+            Object.entries({
+              Type: paymentDetail.type,
+              Month: paymentDetail.monthKey,
+              Amount: `₹${paymentDetail.amount}`,
+              Through: paymentDetail.through,
+              Remarks: paymentDetail.remarks,
+              Date: new Date(paymentDetail.createdAtMs).toLocaleString("en-IN"),
+              "Pay By": paymentDetail.createdBy,
+            }).map(([k, v]) => (
+              <div className="col-md-6" key={k}>
+                <small className="text-muted d-block">{k}</small>
+                <strong>{displayValue(v)}</strong>
+              </div>
+            ))}
+        </div>
+      </Modal>
     </Modal>
   );
 }
