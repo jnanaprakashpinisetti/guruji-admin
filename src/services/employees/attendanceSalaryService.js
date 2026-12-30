@@ -1,4 +1,4 @@
-import { get, onValue, ref, set, update } from "firebase/database";
+import { get, onValue, ref, set, remove } from "firebase/database";
 import { database } from "../../firebase/firebaseConfig";
 
 const ROOT = "Guruji-1982/Admin-Data/EmployeesData";
@@ -29,4 +29,8 @@ export async function saveEmployeePayment(id, type, year, month, values, actor) 
 export async function getEmployeeAttendance(id, year, month) {
   const snap = await get(ref(db(), employeeAttendancePath(id, monthKey(year,month))));
   return snap.val() || {};
+}
+
+export async function clearAttendanceDay(id, key, day) {
+  await remove(ref(db(), `${employeeAttendancePath(id, key)}/${String(day).padStart(2, "0")}`));
 }
