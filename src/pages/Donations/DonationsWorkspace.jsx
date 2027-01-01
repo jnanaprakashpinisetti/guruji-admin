@@ -78,8 +78,8 @@ export default function DonationsWorkspace({ history = false }) {
   const [selected, setSelected] = useState(null);
   const [tab, setTab] = useState("All");
   const now = new Date();
-  const [year, setYear] = useState(history ? "All" : String(now.getFullYear()));
-  const [month, setMonth] = useState(history ? "All" : now.getMonth());
+  const [year, setYear] = useState("All");
+  const [month, setMonth] = useState("All");
   const [search, setSearch] = useState("");
   const [birthday, setBirthday] = useState("");
   const [filters, setFilters] = useState({
@@ -334,37 +334,14 @@ export default function DonationsWorkspace({ history = false }) {
       {error && <div className="devotee-inline-error">{error}</div>}
       {history && (
         <div className="donation-history-stats">
-          <StatCard
-            label="Total Donors"
-            value={uniqueDonors}
-            icon={<i className="bi bi-people" />}
-          />
-          <StatCard
-            label="Total Donations"
-            value={filtered.length}
-            icon={<i className="bi bi-receipt" />}
-          />
-          <StatCard
-            label="Total Amount"
-            value={`₹${totalAmount.toLocaleString("en-IN")}`}
-            icon={<i className="bi bi-currency-rupee" />}
-          />
+          {[
+            { label: "Today Donations", rows: filtered.filter((r) => dateKey(r.createdAtMs) === today) },
+            { label: "Monthly Donations", rows: filtered.filter((r) => new Date(r.createdAtMs).getFullYear() === now.getFullYear() && new Date(r.createdAtMs).getMonth() === now.getMonth()) },
+            { label: "Yearly Donations", rows: filtered.filter((r) => new Date(r.createdAtMs).getFullYear() === now.getFullYear()) },
+            { label: "Overall Donations", rows: baseRecords },
+          ].map((item) => <StatCard key={item.label} label={item.label} value={`₹${item.rows.reduce((sum, r) => sum + Number(r.donation.amount || 0), 0).toLocaleString("en-IN")}`} icon={<i className="bi bi-currency-rupee" />} />)}
         </div>
       )}
-      {!history && <div className="donation-birthday-cards">
-        {birthdayCards.map((c) => (
-          <button
-            type="button"
-            key={c.key}
-            className={`donation-birthday-card donation-birthday-card--${c.key.toLowerCase()} ${
-              birthday === c.key ? "is-active" : ""
-            }`}
-            onClick={() => setBirthday(birthday === c.key ? "" : c.key)}
-          >
-            {c.label}: <strong>{c.value}</strong>
-          </button>
-        ))}
-      </div>}
       {history && (
         <Accordion
           items={[

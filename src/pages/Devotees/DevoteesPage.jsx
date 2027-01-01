@@ -45,8 +45,8 @@ export default function DevoteesPage() {
     gender: "",
   });
   const currentDate = new Date();
-  const [year, setYear] = useState(String(currentDate.getFullYear()));
-  const [month, setMonth] = useState(currentDate.getMonth());
+  const [year, setYear] = useState("All");
+  const [month, setMonth] = useState("All");
   const [successOpen, setSuccessOpen] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [toast, setToast] = useState({
@@ -104,8 +104,8 @@ export default function DevoteesPage() {
               .toLowerCase()
               .includes(filters.city.toLowerCase())) &&
           (!filters.gender || r.gender === filters.gender) &&
-          new Date(r.createdAtMs || 0).getFullYear() === Number(year) &&
-          new Date(r.createdAtMs || 0).getMonth() === month
+          (year === "All" || new Date(r.createdAtMs || 0).getFullYear() === Number(year)) &&
+          (month === "All" || new Date(r.createdAtMs || 0).getMonth() === Number(month))
         );
       }),
     [rows, search, filters, year, month]
@@ -237,15 +237,14 @@ export default function DevoteesPage() {
                   className={`admin-reset-button ${
                     search ||
                     Object.values(filters).some(Boolean) ||
-                    year !== String(currentDate.getFullYear()) ||
-                    month !== currentDate.getMonth()
+                    year !== "All" || month !== "All"
                       ? "is-filtered"
                       : ""
                   }`}
                   onClick={() => {
                     setSearch("");
-                    setYear(String(currentDate.getFullYear()));
-                    setMonth(currentDate.getMonth());
+                    setYear("All");
+                    setMonth("All");
                     setFilters({
                       state: "",
                       district: "",
@@ -271,16 +270,16 @@ export default function DevoteesPage() {
                 <Select
                   value={year}
                   onChange={(e) => setYear(e.target.value)}
-                  options={[
-                    ...new Set([
+                  options={["All", ...new Set([
                       String(currentDate.getFullYear()),
                       ...rows.map((row) =>
                         String(new Date(row.createdAtMs || 0).getFullYear())
                       ),
                     ]),
-                  ].sort((a, b) => Number(b) - Number(a))}
+                  ].sort((a, b) => a === "All" ? -1 : b === "All" ? 1 : Number(b) - Number(a))}
                 />
                 <div className="devotee-month-tabs">
+                  <button type="button" className={month === "All" ? "is-active" : ""} onClick={() => setMonth("All")}><span>All</span></button>
                   {Array.from({ length: 12 }, (_, index) => ({
                     index,
                     label: new Date(2020, index, 1).toLocaleString("en-IN", {
@@ -288,8 +287,7 @@ export default function DevoteesPage() {
                     }),
                     count: rows.filter(
                       (row) =>
-                        new Date(row.createdAtMs || 0).getFullYear() ===
-                          Number(year) &&
+                        (year === "All" || new Date(row.createdAtMs || 0).getFullYear() === Number(year)) &&
                         new Date(row.createdAtMs || 0).getMonth() === index
                     ).length,
                   })).map((item) => (

@@ -18,6 +18,7 @@ import {
 } from "../../services/devotees/devoteeService";
 import DevoteeInfoModal from "../Devotees/components/DevoteeInfoModal";
 import DarshanaStats from "./components/DarshanaStats";
+import { loadLuckyDrawData } from "../LuckyDraw/services/luckyDrawService";
 import { formatDateTime, formatDate } from "../../utils/dateFormat";
 import { INDIA_STATES, getDistrictsByState } from "../../data/locations";
 
@@ -43,8 +44,9 @@ export default function DarshanaPage() {
   const [tab, setTab] = useState("Sarva Darshana"),
     [search, setSearch] = useState("");
   const now = new Date();
-  const [year, setYear] = useState(String(now.getFullYear()));
-  const [month, setMonth] = useState(now.getMonth());
+  const [year, setYear] = useState("All");
+  const [month, setMonth] = useState("All");
+  const [luckyDrawCount, setLuckyDrawCount] = useState(0);
   const [filters, setFilters] = useState({
     state: "",
     district: "",
@@ -62,6 +64,7 @@ export default function DarshanaPage() {
       ),
     []
   );
+  useEffect(() => { let active = true; loadLuckyDrawData().then(({draws=[]}) => { if(active) setLuckyDrawCount(draws.reduce((sum, draw) => sum + Object.values(draw.batches || {}).reduce((n,batch)=>n+Object.values(batch.numbers || {}).filter(token=>token.disabled).length,0),0)); }).catch(()=>{}); return () => { active=false; }; }, []);
   const records = useMemo(
     () =>
       devotees.flatMap((person) =>
@@ -93,6 +96,8 @@ export default function DarshanaPage() {
     () => TYPES.map((type) => ({ type, count: records.filter((r) => r.visit.darshanaType === type).reduce((n, r) => n + Number(r.visit.persons || 1), 0) })),
     [records]
   );
+  const monthCounts = TYPES.map((type) => ({ type, count: records.filter((r) => { const d = new Date(r.createdAtMs); return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && r.visit.darshanaType === type; }).reduce((n, r) => n + Number(r.visit.persons || 1), 0) }));
+  const yearCounts = TYPES.map((type) => ({ type, count: records.filter((r) => new Date(r.createdAtMs).getFullYear() === now.getFullYear() && r.visit.darshanaType === type).reduce((n, r) => n + Number(r.visit.persons || 1), 0) }));
   const periodTotal = (predicate) => records.filter(predicate).reduce((n, r) => n + Number(r.visit.persons || 1), 0);
   const dayTotal = periodTotal((r) => new Date(r.createdAtMs).toDateString() === now.toDateString());
   const monthTotal = periodTotal((r) => new Date(r.createdAtMs).getFullYear() === now.getFullYear() && new Date(r.createdAtMs).getMonth() === now.getMonth());
@@ -102,8 +107,8 @@ export default function DarshanaPage() {
       q = search.trim().toLowerCase();
     return (
       r.visit.darshanaType === tab &&
-      date.getFullYear() === Number(year) &&
-      date.getMonth() === month &&
+      (year === "All" || date.getFullYear() === Number(year)) &&
+      (month === "All" || date.getMonth() === Number(month)) &&
       (!q ||
         devoteeName(r.person).toLowerCase().includes(q) ||
         String(r.person.cell || "").includes(q)) &&
@@ -200,10 +205,7 @@ export default function DarshanaPage() {
         title="Darshana"
         subtitle="All Darshana visits are read from the Visits collection inside each devotee profile."
       />
-      <div className="row g-3 mb-3">
-        {[{label:"Today",value:dayTotal,icon:"bi-calendar-day"},{label:"This Month",value:monthTotal,icon:"bi-calendar-month"},{label:"This Year",value:yearTotal,icon:"bi-calendar2-check"},{label:"Overall",value:totalCounts.reduce((n,x)=>n+x.count,0),icon:"bi-graph-up"}].map(card=><div className="col-6 col-xl-3" key={card.label}><div className="card h-100 border-0 shadow-sm p-3"><div className="d-flex align-items-center justify-content-between"><span className="text-muted">{card.label}</span><i className={`bi ${card.icon} fs-4 text-primary`} /></div><strong className="fs-3">{card.value.toLocaleString("en-IN")}</strong></div></div>)}
-      </div>
-      <DarshanaStats todayCounts={todayCounts} totalCounts={totalCounts} />
+      <DarshanaStats todayCounts={todayCounts.map(item => item.type === "Lucky Draw" ? {...item, count: luckyDrawCount} : item)} monthCounts={monthCounts.map(item => item.type === "Lucky Draw" ? {...item, count: luckyDrawCount} : item)} yearCounts={yearCounts.map(item => item.type === "Lucky Draw" ? {...item, count: luckyDrawCount} : item)} totalCounts={totalCounts.map(item => item.type === "Lucky Draw" ? {...item, count: luckyDrawCount} : item)} />
       <Accordion
         items={[
           {
@@ -214,16 +216,16 @@ export default function DarshanaPage() {
                 <Select
                   value={year}
                   onChange={(e) => setYear(e.target.value)}
-                  options={[
-                    ...new Set([
+                  options={["All", ...new Set([
                       String(now.getFullYear()),
                       ...records.map((r) =>
                         String(new Date(r.createdAtMs).getFullYear())
                       ),
                     ]),
-                  ].sort((a, b) => Number(b) - Number(a))}
+                  ].sort((a, b) => a === "All" ? -1 : b === "All" ? 1 : Number(b) - Number(a))}
                 />
                 <div className="devotee-month-tabs">
+                  <button type="button" className={month === "All" ? "is-active" : ""} onClick={() => setMonth("All")}><span>All</span></button>
                   {Array.from({ length: 12 }, (_, i) => ({
                     i,
                     label: new Date(2020, i, 1).toLocaleString("en-IN", {
@@ -231,8 +233,7 @@ export default function DarshanaPage() {
                     }),
                     count: records.filter(
                       (r) =>
-                        new Date(r.createdAtMs).getFullYear() ===
-                          Number(year) &&
+                        (year === "All" || new Date(r.createdAtMs).getFullYear() === Number(year)) &&
                         new Date(r.createdAtMs).getMonth() === i &&
                         r.visit.darshanaType === tab
                     ).length,
@@ -296,16 +297,16 @@ export default function DarshanaPage() {
           className={`admin-reset-button ${
             search ||
             Object.values(filters).some(Boolean) ||
-            year !== String(now.getFullYear()) ||
-            month !== now.getMonth() ||
+            year !== "All" ||
+            month !== "All" ||
             tab !== "Sarva Darshana"
               ? "is-filtered"
               : ""
           }`}
           onClick={() => {
             setSearch("");
-            setYear(String(now.getFullYear()));
-            setMonth(now.getMonth());
+            setYear("All");
+            setMonth("All");
             setTab("Sarva Darshana");
             setFilters({ state: "", district: "", city: "", gender: "" });
           }}

@@ -57,8 +57,8 @@ export default function AnnadanaPage() {
   const [search, setSearch] = useState("");
   const [selectedDay, setSelectedDay] = useState(null);
   const now = new Date();
-  const [year, setYear] = useState(String(now.getFullYear()));
-  const [month, setMonth] = useState(now.getMonth());
+  const [year, setYear] = useState("All");
+  const [month, setMonth] = useState("All");
   useEffect(
     () =>
       subscribeToDevotees(
@@ -89,8 +89,8 @@ export default function AnnadanaPage() {
   );
   const filtered = days.filter(
     (row) => row.total > 0 &&
-      new Date(`${row.key}T00:00:00`).getFullYear() === Number(year) &&
-      new Date(`${row.key}T00:00:00`).getMonth() === month &&
+      (year === "All" || new Date(`${row.key}T00:00:00`).getFullYear() === Number(year)) &&
+      (month === "All" || new Date(`${row.key}T00:00:00`).getMonth() === Number(month)) &&
       (!filter || row.key === filter) &&
       (!search ||
         row.key.includes(search) ||
@@ -98,10 +98,10 @@ export default function AnnadanaPage() {
   );
   const today = days[0];
   const grand = days.reduce((n, r) => n + r.total, 0);
-  const monthRows = days.filter((r) => r.date.getFullYear() === Number(year) && r.date.getMonth() === month);
+  const monthRows = days.filter((r) => (year === "All" || r.date.getFullYear() === Number(year)) && (month === "All" || r.date.getMonth() === Number(month)));
   const monthMorning = monthRows.reduce((n, r) => n + r.morningPlates, 0);
   const monthEvening = monthRows.reduce((n, r) => n + r.eveningPlates, 0);
-  const yearRows = days.filter((r) => r.date.getFullYear() === Number(year));
+  const yearRows = days.filter((r) => year === "All" || r.date.getFullYear() === Number(year));
   const yearMorning = yearRows.reduce((n, r) => n + r.morningPlates, 0);
   const yearEvening = yearRows.reduce((n, r) => n + r.eveningPlates, 0);
   const columns = [
@@ -143,9 +143,9 @@ export default function AnnadanaPage() {
       />
       <div className="annadana-stats">
         <StatCard label="Today · Morning / Evening / Total" value={`${today?.morningPlates || 0} / ${today?.eveningPlates || 0} / ${today?.total || 0}`} icon={<i className="bi bi-cup-hot" />} />
-        <StatCard label="This Month · Morning / Evening / Total" value={`${monthMorning} / ${monthEvening} / ${monthMorning + monthEvening}`} icon={<i className="bi bi-calendar-month" />} />
-        <StatCard label={`${year} · Morning / Evening / Total`} value={`${yearMorning} / ${yearEvening} / ${yearMorning + yearEvening}`} icon={<i className="bi bi-calendar2-check" />} />
-        <StatCard label="Grand Total · Last 365 days (Morning / Evening / Total)" value={`${days.reduce((n, r) => n + r.morningPlates, 0)} / ${days.reduce((n, r) => n + r.eveningPlates, 0)} / ${grand}`} icon={<i className="bi bi-graph-up" />} />
+        <StatCard label="This Month · Morning / Evening / Total" value={`Morning ${monthMorning} · Evening ${monthEvening} · Total ${monthMorning + monthEvening}`} icon={<i className="bi bi-calendar-month" />} />
+        <StatCard label={`${year} · Morning / Evening / Total`} value={`Morning ${yearMorning} · Evening ${yearEvening} · Total ${yearMorning + yearEvening}`} icon={<i className="bi bi-calendar2-check" />} />
+        <StatCard label="Grand Total · Last 365 days (Morning / Evening / Total)" value={`Morning ${days.reduce((n, r) => n + r.morningPlates, 0)} · Evening ${days.reduce((n, r) => n + r.eveningPlates, 0)} · Total ${grand}`} icon={<i className="bi bi-graph-up" />} />
       </div>
       <Accordion
         items={[
@@ -157,16 +157,16 @@ export default function AnnadanaPage() {
                 <Select
                   value={year}
                   onChange={(e) => setYear(e.target.value)}
-                  options={[
-                    ...new Set([
+                  options={["All", ...new Set([
                       String(now.getFullYear()),
                       ...days.map((row) =>
                         String(new Date(`${row.key}T00:00:00`).getFullYear())
                       ),
                     ]),
-                  ].sort((a, b) => Number(b) - Number(a))}
+                  ].sort((a, b) => a === "All" ? -1 : b === "All" ? 1 : Number(b) - Number(a))}
                 />
                 <div className="devotee-month-tabs">
+                  <button type="button" className={month === "All" ? "is-active" : ""} onClick={() => setMonth("All")}><span>All</span></button>
                   {Array.from({ length: 12 }, (_, i) => ({
                     i,
                     label: new Date(2020, i, 1).toLocaleString("en-IN", {
@@ -175,8 +175,7 @@ export default function AnnadanaPage() {
                     count: days
                       .filter(
                         (row) =>
-                          new Date(`${row.key}T00:00:00`).getFullYear() ===
-                            Number(year) &&
+                          (year === "All" || new Date(`${row.key}T00:00:00`).getFullYear() === Number(year)) &&
                           new Date(`${row.key}T00:00:00`).getMonth() === i
                       )
                       .reduce((n, row) => n + row.total, 0),
@@ -215,16 +214,15 @@ export default function AnnadanaPage() {
           className={`admin-reset-button ${
             filter ||
             search ||
-            year !== String(now.getFullYear()) ||
-            month !== now.getMonth()
+            year !== "All" || month !== "All"
               ? "is-filtered"
               : ""
           }`}
           onClick={() => {
             setFilter("");
             setSearch("");
-            setYear(String(now.getFullYear()));
-            setMonth(now.getMonth());
+            setYear("All");
+            setMonth("All");
           }}
         >
           Reset

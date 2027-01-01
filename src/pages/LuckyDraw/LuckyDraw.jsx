@@ -127,7 +127,7 @@ export default function LuckyDrawPage() {
   };
 
   const accordionItems = todayDraws.flatMap((draw) =>
-    Object.entries(draw.batches || {}).sort(([a], [b]) => (Number(a.match(/\d+/)?.[0] || 0) - Number(b.match(/\d+/)?.[0] || 0))).map(([batchKey, batch]) => {
+    Object.entries(draw.batches || {}).sort(([a], [b]) => Number(a.match(/\d+/)?.[0] || 0) - Number(b.match(/\d+/)?.[0] || 0)).map(([batchKey, batch]) => {
       const tokens = Object.values(batch.numbers || {}).sort((a, b) => Number(a.number) - Number(b.number));
       const completed = tokens.filter((token) => token.disabled).length;
       return {
