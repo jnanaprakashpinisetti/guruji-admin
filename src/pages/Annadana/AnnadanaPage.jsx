@@ -8,7 +8,6 @@ import {
   PageContainer,
   PageHeader,
   Select,
-  StatCard,
 } from "../../components/componentRegistry";
 import {
   subscribeToDevotees,
@@ -141,11 +140,79 @@ export default function AnnadanaPage() {
         title="Annadhana"
         subtitle="Daily meal plate estimates based on Darshana visits and registered staying devotees."
       />
-      <div className="annadana-stats">
-        <StatCard label="Today · Morning / Evening / Total" value={`${today?.morningPlates || 0} / ${today?.eveningPlates || 0} / ${today?.total || 0}`} icon={<i className="bi bi-cup-hot" />} />
-        <StatCard label="This Month · Morning / Evening / Total" value={`Morning ${monthMorning} · Evening ${monthEvening} · Total ${monthMorning + monthEvening}`} icon={<i className="bi bi-calendar-month" />} />
-        <StatCard label={`${year} · Morning / Evening / Total`} value={`Morning ${yearMorning} · Evening ${yearEvening} · Total ${yearMorning + yearEvening}`} icon={<i className="bi bi-calendar2-check" />} />
-        <StatCard label="Grand Total · Last 365 days (Morning / Evening / Total)" value={`Morning ${days.reduce((n, r) => n + r.morningPlates, 0)} · Evening ${days.reduce((n, r) => n + r.eveningPlates, 0)} · Total ${grand}`} icon={<i className="bi bi-graph-up" />} />
+      <div
+        className="annadana-summary-grid"
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 245px), 1fr))",
+          gap: "16px",
+          marginBottom: "24px",
+        }}
+      >
+        {[
+          {
+            context: "Today",
+            title: "Day Wise",
+            morning: today?.morningPlates || 0,
+            evening: today?.eveningPlates || 0,
+            total: today?.total || 0,
+          },
+          {
+            context: "Current month",
+            title: "Month Wise",
+            morning: days.filter((r) => r.date.getFullYear() === now.getFullYear() && r.date.getMonth() === now.getMonth()).reduce((n, r) => n + r.morningPlates, 0),
+            evening: days.filter((r) => r.date.getFullYear() === now.getFullYear() && r.date.getMonth() === now.getMonth()).reduce((n, r) => n + r.eveningPlates, 0),
+            total: days.filter((r) => r.date.getFullYear() === now.getFullYear() && r.date.getMonth() === now.getMonth()).reduce((n, r) => n + r.total, 0),
+          },
+          {
+            context: "Current year",
+            title: "Year Wise",
+            morning: days.filter((r) => r.date.getFullYear() === now.getFullYear()).reduce((n, r) => n + r.morningPlates, 0),
+            evening: days.filter((r) => r.date.getFullYear() === now.getFullYear()).reduce((n, r) => n + r.eveningPlates, 0),
+            total: days.filter((r) => r.date.getFullYear() === now.getFullYear()).reduce((n, r) => n + r.total, 0),
+          },
+          {
+            context: "All records · Last 365 days",
+            title: "Overall",
+            morning: days.reduce((n, r) => n + r.morningPlates, 0),
+            evening: days.reduce((n, r) => n + r.eveningPlates, 0),
+            total: grand,
+          },
+        ].map((card) => (
+          <section
+            className="annadana-summary-card"
+            key={card.title}
+            style={{
+              background: "var(--card-bg, #252526)",
+              color: "var(--text-color, #f5f7fa)",
+              border: "1px solid var(--border-color, #54525229)",
+              borderRadius: "16px",
+              padding: "20px",
+              minWidth: 0,
+              boxShadow: "0 4px 14px rgba(0,0,0,.12)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "12px", marginBottom: "18px" }}>
+              <div>
+                <div style={{ color: "var(--muted-color, #aeb8c4)", fontSize: "14px", marginBottom: "4px" }}>{card.context}</div>
+                <h3 style={{ fontSize: "20px", fontWeight: 700, margin: 0 }}>{card.title}</h3>
+              </div>
+              <strong style={{ color: "#e8c34a", fontSize: "30px", lineHeight: 1.1 }}>{card.total.toLocaleString("en-IN")}</strong>
+            </div>
+            <div style={{ display: "grid", gap: "9px" }}>
+              {[
+                ["Morning Plates", card.morning],
+                ["Evening Plates", card.evening],
+                ["Total Plates", card.total],
+              ].map(([label, count]) => (
+                <div key={label} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", padding: "11px 13px", borderRadius: "10px", background: "var(--surface-muted, #78767612)" }}>
+                  <span style={{ color: "var(--muted-color, #c1c9d2)", fontSize: "14px" }}>{label}</span>
+                  <strong style={{ fontSize: "16px" }}>{Number(count).toLocaleString("en-IN")}</strong>
+                </div>
+              ))}
+            </div>
+          </section>
+        ))}
       </div>
       <Accordion
         items={[
