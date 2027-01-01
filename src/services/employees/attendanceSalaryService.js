@@ -48,3 +48,17 @@ export async function getEmployeeAttendance(id, year, month) {
 export async function clearAttendanceDay(id, key, day) {
   await remove(ref(db(), `${employeeAttendancePath(id, key)}/${String(day).padStart(2, "0")}`));
 }
+
+export async function listEmployeeAttendance(id) {
+  const snap = await get(ref(db(), `${ROOT}/${id}/Attendance`));
+  const months = snap.val() || {};
+  return Object.entries(months).flatMap(([monthKey, entries]) =>
+    Object.entries(entries || {}).map(([day, row]) => ({
+      ...row,
+      day,
+      monthKey,
+      year: Number(`20${String(monthKey).slice(0, 2)}`),
+      month: ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"].indexOf(String(monthKey).slice(3).toUpperCase()),
+    }))
+  ).sort((a, b) => String(b.monthKey).localeCompare(String(a.monthKey)) || Number(b.day) - Number(a.day));
+}

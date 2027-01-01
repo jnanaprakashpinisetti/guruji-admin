@@ -34,8 +34,8 @@ export default function VolunteersPage() {
     availability: "",
   });
   const now = new Date();
-  const [year, setYear] = useState(String(now.getFullYear()));
-  const [month, setMonth] = useState(now.getMonth());
+  const [year, setYear] = useState("All");
+  const [month, setMonth] = useState("All");
   useEffect(
     () =>
       subscribeToDevotees(
@@ -74,8 +74,8 @@ export default function VolunteersPage() {
             person.volunteer?.profession === filters.profession) &&
           (!filters.availability ||
             person.volunteer?.availability === filters.availability) &&
-          new Date(person.createdAtMs || 0).getFullYear() === Number(year) &&
-          new Date(person.createdAtMs || 0).getMonth() === month
+          (year === "All" || new Date(person.createdAtMs || 0).getFullYear() === Number(year)) &&
+          (month === "All" || new Date(person.createdAtMs || 0).getMonth() === Number(month))
         );
       }),
     [rows, search, filters, year, month]
@@ -166,16 +166,16 @@ export default function VolunteersPage() {
                 <Select
                   value={year}
                   onChange={(e) => setYear(e.target.value)}
-                  options={[
-                    ...new Set([
+                  options={["All", ...new Set([
                       String(now.getFullYear()),
                       ...rows.map((r) =>
                         String(new Date(r.createdAtMs || 0).getFullYear())
                       ),
                     ]),
-                  ].sort((a, b) => Number(b) - Number(a))}
+                  ].sort((a, b) => a === "All" ? -1 : b === "All" ? 1 : Number(b) - Number(a))}
                 />
                 <div className="devotee-month-tabs">
+                  <button type="button" className={month === "All" ? "is-active" : ""} onClick={() => setMonth("All")}><span>All</span></button>
                   {Array.from({ length: 12 }, (_, i) => ({
                     i,
                     label: new Date(2020, i, 1).toLocaleString("en-IN", {
@@ -183,8 +183,7 @@ export default function VolunteersPage() {
                     }),
                     count: rows.filter(
                       (r) =>
-                        new Date(r.createdAtMs || 0).getFullYear() ===
-                          Number(year) &&
+                        (year === "All" || new Date(r.createdAtMs || 0).getFullYear() === Number(year)) &&
                         new Date(r.createdAtMs || 0).getMonth() === i
                     ).length,
                   })).map((item) => (
@@ -263,8 +262,7 @@ export default function VolunteersPage() {
           className={`admin-reset-button ${
             search ||
             Object.values(filters).some(Boolean) ||
-            year !== String(now.getFullYear()) ||
-            month !== now.getMonth()
+            year !== "All" || month !== "All"
               ? "is-filtered"
               : ""
           }`}
@@ -278,8 +276,8 @@ export default function VolunteersPage() {
               profession: "",
               availability: "",
             });
-            setYear(String(now.getFullYear()));
-            setMonth(now.getMonth());
+            setYear("All");
+            setMonth("All");
           }}
         >
           Reset

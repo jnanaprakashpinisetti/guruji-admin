@@ -20,7 +20,13 @@ function DetailGrid({ data }) {
       {Object.entries(data).map(([label, item]) => (
         <div className="border rounded-3 bg-white p-3" key={label}>
           <small className="text-muted d-block mb-1">{label}</small>
-          <strong className="text-dark">{displayValue(item)}</strong>
+          {String(label).toLowerCase().includes("mobile") && item ? (
+            <div className="d-flex align-items-center gap-2 flex-wrap">
+              <strong className="text-dark">{displayValue(item)}</strong>
+              <a className="text-primary" href={`tel:${String(item).replace(/\s+/g, "")}`} aria-label="Call"><i className="bi bi-telephone-fill" /></a>
+              <a className="text-success" href={`https://wa.me/91${String(item).replace(/\D/g, "")}`} target="_blank" rel="noreferrer" aria-label="WhatsApp"><i className="bi bi-whatsapp" /></a>
+            </div>
+          ) : <strong className="text-dark">{displayValue(item)}</strong>}
         </div>
       ))}
     </div>
@@ -90,8 +96,8 @@ export default function EmployeeInfoModal({
     leave: 0,
   });
   const [attendanceRows, setAttendanceRows] = useState([]);
-  const [attendanceYear, setAttendanceYear] = useState(new Date().getFullYear());
-  const [attendanceMonth, setAttendanceMonth] = useState(new Date().getMonth());
+  const [attendanceYear, setAttendanceYear] = useState("All");
+  const [attendanceMonth, setAttendanceMonth] = useState("All");
   const [paymentDetail, setPaymentDetail] = useState(null);
   const [paymentConfirm, setPaymentConfirm] = useState(null);
   const [paymentFormDirty, setPaymentFormDirty] = useState(false);
@@ -123,20 +129,102 @@ export default function EmployeeInfoModal({
       setPayError("Unable to load payment history.")
     );
   }, [open, employee?.id]);
+  // Load each employee/month node independently. Attendance is stored as:
+  // EmployeesData/{employeeId}/Attendance/{YY-MMM}/{DD}.
+  // Keeping year, month and day on every normalized row prevents records from
+  // different months being mixed when the calendar is filtered.
   useEffect(() => {
     if (!open || !employee?.id) return;
-    getEmployeeAttendance(employee.id, attendanceYear, attendanceMonth)
-      .then((data) => {
-        const values = Object.values(data || {});
-        setAttendanceSummary({
-          present: values.filter((x) => x?.status === "present").length,
-          absent: values.filter((x) => x?.status === "absent").length,
-          leave: values.filter((x) => x?.status === "leave").length,
-        });
-        setAttendanceRows(Object.entries(data || {}).map(([day, row]) => ({ day, ...row })).sort((a, b) => Number(a.day) - Number(b.day)));
-      })
-      .catch(() => {});
-  }, [open, employee?.id, attendanceYear, attendanceMonth]);
+    let cancelled = false;
+
+    const loadAttendance = async () => {
+      const currentYear = new Date().getFullYear();
+      const joiningDateText = String(employee.joiningDate || "");
+      const isoYear = Number(joiningDateText.slice(0, 4));
+      const trailingYear = Number(joiningDateText.match(/(?:19|20)\d{2}/)?.[0]);
+      const createdYear = employee.createdAtMs
+        ? new Date(employee.createdAtMs).getFullYear()
+        : currentYear;
+      const startYear = Number.isFinite(isoYear) && isoYear >= 1900 && isoYear <= currentYear
+        ? isoYear
+        : Number.isFinite(trailingYear) && trailingYear >= 1900 && trailingYear <= currentYear
+          ? trailingYear
+          : createdYear;
+
+      const monthNames = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+      const monthRequests = [];
+      for (let year = startYear; year <= currentYear; year += 1) {
+        for (let month = 0; month < 12; month += 1) {
+          if (year === currentYear && month > new Date().getMonth()) continue;
+          monthRequests.push({ year, month, key: `${String(year).slice(-2)}-${monthNames[month]}` });
+        }
+      }
+
+      const monthResults = await Promise.all(
+        monthRequests.map(async ({ year, month, key }) => ({
+          year,
+          month,
+          key,
+          records: await getEmployeeAttendance(employee.id, year, month),
+        }))
+      );
+
+      const normalizedRows = monthResults.flatMap(({ year, month, key, records }) =>
+        Object.entries(records || {}).map(([dayKey, record]) => ({
+          ...(record && typeof record === "object" ? record : {}),
+          year,
+          month,
+          day: Number(dayKey),
+          monthKey: key,
+          dateKey: `${key}-${String(dayKey).padStart(2, "0")}`,
+          status: String(record?.status || "").toLowerCase(),
+        })).filter((row) => Number.isInteger(row.day) && row.day >= 1 && row.day <= 31)
+      );
+
+      if (!cancelled) setAttendanceRows(normalizedRows);
+    };
+
+    loadAttendance().catch((error) => {
+      console.error("Unable to load employee attendance history:", error);
+      if (!cancelled) setAttendanceRows([]);
+    });
+
+    return () => { cancelled = true; };
+  }, [open, employee?.id, employee?.joiningDate]);
+
+  const visibleAttendanceRows = attendanceRows.filter((row) =>
+    (attendanceYear === "All" || row.year === Number(attendanceYear)) &&
+    (attendanceMonth === "All" || row.month === Number(attendanceMonth))
+  );
+
+  useEffect(() => {
+    setAttendanceSummary({
+      present: visibleAttendanceRows.filter((row) => row.status === "present").length,
+      absent: visibleAttendanceRows.filter((row) => row.status === "absent").length,
+      leave: visibleAttendanceRows.filter((row) => row.status === "leave").length,
+    });
+  }, [attendanceRows, attendanceYear, attendanceMonth]);
+
+  const attendanceMonthSummaries = Object.values(
+    attendanceRows.reduce((groups, row) => {
+      const key = row.monthKey;
+      if (!groups[key]) {
+        groups[key] = {
+          monthKey: key,
+          year: row.year,
+          month: row.month,
+          totalDays: new Date(row.year, row.month + 1, 0).getDate(),
+          present: 0,
+          absent: 0,
+          leave: 0,
+        };
+      }
+      if (row.status === "present") groups[key].present += 1;
+      if (row.status === "absent") groups[key].absent += 1;
+      if (row.status === "leave") groups[key].leave += 1;
+      return groups;
+    }, {})
+  ).sort((a, b) => (b.year - a.year) || (b.month - a.month));
   const savePayment = async (confirmed = false) => {
     setPayError("");
     if (!payAmount || Number(payAmount) <= 0 || Number(payAmount) > 99999) {
@@ -393,11 +481,10 @@ export default function EmployeeInfoModal({
                   District: contact.district,
                 }}
               >
-                <div className="d-flex align-items-center gap-3 flex-wrap mb-3">
-                  <strong>{contact.name || `Emergency Contact ${n}`}</strong>
-                  {contact.mobile && <><a className="btn btn-sm btn-outline-primary" href={`tel:${String(contact.mobile).replace(/\s+/g, "")}`}><i className="bi bi-telephone-fill me-1" />Call</a><a className="btn btn-sm btn-outline-success" href={`https://wa.me/91${String(contact.mobile).replace(/\D/g, "")}`} target="_blank" rel="noreferrer"><i className="bi bi-whatsapp me-1" />WhatsApp</a></>}
+                <div className="d-flex align-items-center gap-2 flex-wrap mb-3">
+                  <strong className="me-2">Mobile: {displayValue(contact.mobile)}</strong>
+                  {contact.mobile && <><a className="text-primary" href={`tel:${String(contact.mobile).replace(/\s+/g, "")}`} aria-label="Call"><i className="bi bi-telephone-fill" /></a><a className="text-success" href={`https://wa.me/91${String(contact.mobile).replace(/\D/g, "")}`} target="_blank" rel="noreferrer" aria-label="WhatsApp"><i className="bi bi-whatsapp" /></a></>}
                 </div>
-                <DetailGrid data={{ Mobile: contact.mobile }} />
               </DetailSection>
             );
           })}
@@ -429,11 +516,11 @@ export default function EmployeeInfoModal({
       content: (
         <DetailSection title="Attendance">
           <div className="d-flex justify-content-end gap-2 flex-wrap mb-3">
-            <select className="form-select form-select-sm" style={{ maxWidth: 130 }} value={attendanceYear} onChange={(event) => setAttendanceYear(Number(event.target.value))} aria-label="Attendance year">
-              {attendanceYears.map((year) => <option key={year} value={year}>{year}</option>)}
+            <select className="form-select form-select-sm" style={{ maxWidth: 130 }} value={attendanceYear} onChange={(event) => setAttendanceYear(event.target.value)} aria-label="Attendance year">
+              <option value="All">All Years</option>{attendanceYears.map((year) => <option key={year} value={year}>{year}</option>)}
             </select>
-            <select className="form-select form-select-sm" style={{ maxWidth: 150 }} value={attendanceMonth} onChange={(event) => setAttendanceMonth(Number(event.target.value))} aria-label="Attendance month">
-              {["January","February","March","April","May","June","July","August","September","October","November","December"].map((month, index) => <option key={month} value={index}>{month}</option>)}
+            <select className="form-select form-select-sm" style={{ maxWidth: 150 }} value={attendanceMonth} onChange={(event) => setAttendanceMonth(event.target.value)} aria-label="Attendance month">
+              <option value="All">All Months</option>{["January","February","March","April","May","June","July","August","September","October","November","December"].map((month, index) => <option key={month} value={index}>{month}</option>)}
             </select>
           </div>
           <div className="row g-3 mb-3">
@@ -458,19 +545,34 @@ export default function EmployeeInfoModal({
               </div>
             </div>
           </div>
-          <div className="row row-cols-4 row-cols-sm-6 row-cols-md-8 row-cols-lg-10 g-2">
-            {Array.from({ length: new Date(attendanceYear, attendanceMonth + 1, 0).getDate() }, (_, index) => {
-              const day = String(index + 1).padStart(2, "0");
-              const row = attendanceRows.find((item) => String(item.day).padStart(2, "0") === day);
-              const status = row?.status;
-              return <div className="col" key={day}><div className={`border rounded-3 p-2 text-center h-100 ${status === "present" ? "bg-success-subtle border-success" : status === "absent" ? "bg-danger-subtle border-danger" : status === "leave" ? "bg-warning-subtle border-warning" : "bg-light"}`}><small className="d-block text-muted">{new Date(attendanceYear, attendanceMonth, index + 1).toLocaleDateString("en-IN", { weekday: "short" })}</small><strong>{day}</strong><div className="small mt-1">{status === "present" ? "✓" : status === "absent" ? "×" : status === "leave" ? "L" : "—"}</div></div></div>;
-            })}
-          </div>
-          {!attendanceRows.length && <p className="text-muted small mt-2 mb-0">No attendance records found for the selected month.</p>}
+          {attendanceYear !== "All" && attendanceMonth !== "All" ? (
+            <div className="row row-cols-4 row-cols-sm-6 row-cols-md-8 row-cols-lg-10 g-2">
+              {Array.from({ length: new Date(Number(attendanceYear), Number(attendanceMonth) + 1, 0).getDate() }, (_, index) => {
+                const dayNumber = index + 1;
+                const day = String(dayNumber).padStart(2, "0");
+                const selectedMonthKey = `${String(attendanceYear).slice(-2)}-${["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"][Number(attendanceMonth)]}`;
+                const row = attendanceRows.find((item) => item.monthKey === selectedMonthKey && item.day === dayNumber);
+                const status = row?.status;
+                return <div className="col" key={`${selectedMonthKey}-${day}`}><div className={`border rounded-3 p-2 text-center h-100 ${status === "present" ? "bg-success-subtle border-success" : status === "absent" ? "bg-danger-subtle border-danger" : status === "leave" ? "bg-warning-subtle border-warning" : "bg-light"}`}><small className="d-block text-muted">{new Date(Number(attendanceYear), Number(attendanceMonth), dayNumber).toLocaleDateString("en-IN", { weekday: "short" })}</small><strong>{day}</strong><div className="small mt-1">{status === "present" ? "✓" : status === "absent" ? "×" : status === "leave" ? "L" : "—"}</div></div></div>;
+              })}
+            </div>
+          ) : (
+            <p className="text-muted small mb-0">Select a specific year and month to view its daily attendance calendar. The monthly summary below always shows every month with attendance records.</p>
+          )}
           <div className="table-responsive mt-4">
             <table className="table table-sm table-bordered align-middle mb-0">
               <thead><tr><th>Month & Year</th><th>Total Days</th><th>Absent</th><th>Leaves</th><th>Working Days</th></tr></thead>
-              <tbody><tr><td>{new Date(attendanceYear, attendanceMonth, 1).toLocaleDateString("en-IN", { month: "short", year: "2-digit" })}</td><td>{new Date(attendanceYear, attendanceMonth + 1, 0).getDate()}</td><td className="text-danger fw-semibold">{attendanceSummary.absent}</td><td className="text-warning fw-semibold">{attendanceSummary.leave}</td><td className="text-success fw-semibold">{attendanceSummary.present}</td></tr></tbody>
+              <tbody>
+                {attendanceMonthSummaries.length ? attendanceMonthSummaries.map((summary) => (
+                  <tr key={summary.monthKey}>
+                    <td>{new Date(summary.year, summary.month, 1).toLocaleDateString("en-IN", { month: "short", year: "2-digit" })}</td>
+                    <td>{summary.totalDays}</td>
+                    <td className="text-danger fw-semibold">{summary.absent}</td>
+                    <td className="text-warning fw-semibold">{summary.leave}</td>
+                    <td className="text-success fw-semibold">{summary.present}</td>
+                  </tr>
+                )) : <tr><td colSpan="5" className="text-center text-muted">No attendance records available.</td></tr>}
+              </tbody>
             </table>
           </div>
         </DetailSection>

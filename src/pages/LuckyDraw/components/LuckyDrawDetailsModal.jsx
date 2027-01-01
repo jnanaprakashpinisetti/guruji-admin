@@ -5,7 +5,7 @@ import LuckyNumberCard from "./LuckyNumberCard";
 
 export default function LuckyDrawDetailsModal({ draw, onClose }) {
   if (!draw) return null;
-  const batches = Object.entries(draw.batches || {});
+  const batches = Object.entries(draw.batches || {}).sort(([a], [b]) => Number(a.match(/\d+/)?.[0] || 0) - Number(b.match(/\d+/)?.[0] || 0));
   return (
     <Modal open={Boolean(draw)} onClose={onClose} title="Lucky Draw Token Details" size="lg" closeOnBackdrop={false}
       footer={<Button onClick={onClose}>Close</Button>}>
