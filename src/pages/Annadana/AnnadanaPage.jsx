@@ -33,8 +33,7 @@ function getDayRows(devotees, key) {
     const visitPersons = visits
       .filter(
         (v) =>
-          keyOf(new Date(v.createdAtMs || 0)) === key &&
-          new Date(v.createdAtMs || 0).getHours() < 12
+          keyOf(new Date(v.createdAtMs || 0)) === key
       )
       .reduce((n, v) => n + Number(v.persons || 1), 0);
     if (visitPersons) morning.push({ person, count: visitPersons });
@@ -89,7 +88,7 @@ export default function AnnadanaPage() {
     [devotees]
   );
   const filtered = days.filter(
-    (row) =>
+    (row) => row.total > 0 &&
       new Date(`${row.key}T00:00:00`).getFullYear() === Number(year) &&
       new Date(`${row.key}T00:00:00`).getMonth() === month &&
       (!filter || row.key === filter) &&
@@ -99,6 +98,12 @@ export default function AnnadanaPage() {
   );
   const today = days[0];
   const grand = days.reduce((n, r) => n + r.total, 0);
+  const monthRows = days.filter((r) => r.date.getFullYear() === Number(year) && r.date.getMonth() === month);
+  const monthMorning = monthRows.reduce((n, r) => n + r.morningPlates, 0);
+  const monthEvening = monthRows.reduce((n, r) => n + r.eveningPlates, 0);
+  const yearRows = days.filter((r) => r.date.getFullYear() === Number(year));
+  const yearMorning = yearRows.reduce((n, r) => n + r.morningPlates, 0);
+  const yearEvening = yearRows.reduce((n, r) => n + r.eveningPlates, 0);
   const columns = [
     { key: "serial", header: "S.No", sort: false, render: (_, r, i) => i + 1 },
     {
@@ -137,26 +142,10 @@ export default function AnnadanaPage() {
         subtitle="Daily meal plate estimates based on Darshana visits and registered staying devotees."
       />
       <div className="annadana-stats">
-        <StatCard
-          label="Today's Morning Plates"
-          value={today?.morningPlates || 0}
-          icon={<i className="bi bi-sunrise" />}
-        />
-        <StatCard
-          label="Today's Evening Plates"
-          value={today?.eveningPlates || 0}
-          icon={<i className="bi bi-moon-stars" />}
-        />
-        <StatCard
-          label="Today's Total Plates"
-          value={today?.total || 0}
-          icon={<i className="bi bi-cup-hot" />}
-        />
-        <StatCard
-          label="Grand Total (Last 365 days)"
-          value={grand}
-          icon={<i className="bi bi-graph-up" />}
-        />
+        <StatCard label="Today · Morning / Evening / Total" value={`${today?.morningPlates || 0} / ${today?.eveningPlates || 0} / ${today?.total || 0}`} icon={<i className="bi bi-cup-hot" />} />
+        <StatCard label="This Month · Morning / Evening / Total" value={`${monthMorning} / ${monthEvening} / ${monthMorning + monthEvening}`} icon={<i className="bi bi-calendar-month" />} />
+        <StatCard label={`${year} · Morning / Evening / Total`} value={`${yearMorning} / ${yearEvening} / ${yearMorning + yearEvening}`} icon={<i className="bi bi-calendar2-check" />} />
+        <StatCard label="Grand Total · Last 365 days (Morning / Evening / Total)" value={`${days.reduce((n, r) => n + r.morningPlates, 0)} / ${days.reduce((n, r) => n + r.eveningPlates, 0)} / ${grand}`} icon={<i className="bi bi-graph-up" />} />
       </div>
       <Accordion
         items={[
@@ -213,6 +202,7 @@ export default function AnnadanaPage() {
           type="date"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
+          min="2026-01-01"
           max={keyOf(new Date())}
         />
         <Input

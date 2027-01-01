@@ -78,8 +78,8 @@ export default function DonationsWorkspace({ history = false }) {
   const [selected, setSelected] = useState(null);
   const [tab, setTab] = useState("All");
   const now = new Date();
-  const [year, setYear] = useState(String(now.getFullYear()));
-  const [month, setMonth] = useState(now.getMonth());
+  const [year, setYear] = useState(history ? "All" : String(now.getFullYear()));
+  const [month, setMonth] = useState(history ? "All" : now.getMonth());
   const [search, setSearch] = useState("");
   const [birthday, setBirthday] = useState("");
   const [filters, setFilters] = useState({
@@ -164,8 +164,8 @@ export default function DonationsWorkspace({ history = false }) {
         if (tab !== "All" && r.donation.donationType !== tab) return false;
         if (
           history &&
-          (new Date(r.createdAtMs).getFullYear() !== Number(year) ||
-            new Date(r.createdAtMs).getMonth() !== month)
+          ((year !== "All" && new Date(r.createdAtMs).getFullYear() !== Number(year)) ||
+            (month !== "All" && new Date(r.createdAtMs).getMonth() !== Number(month)))
         )
           return false;
         if (birthday && reminderStatus(r.donation.reminderDate) !== birthday)
@@ -295,15 +295,14 @@ export default function DonationsWorkspace({ history = false }) {
       label: `${key} · ${rows.length} · ₹${amount.toLocaleString("en-IN")}`,
     };
   });
-  const minDate = new Date();
-  minDate.setFullYear(minDate.getFullYear() - 10);
+  const minDate = history ? new Date(2026, 0, 1) : new Date(new Date().getFullYear() - 10, new Date().getMonth(), new Date().getDate());
   const today = dateKey(Date.now());
   return (
     <PageContainer className="donations-page devotees-page">
       <PageHeader
         title={history ? "Donations History" : "Donations"}
         actions={
-          can(history ? "donor-history.export" : "donations.export") ? (
+          history && can("donor-history.export") ? (
             <Button variant="secondary" onClick={() => setExportOpen(true)}>
               <i className="bi bi-file-earmark-excel me-2" />
               Export Excel
@@ -352,7 +351,7 @@ export default function DonationsWorkspace({ history = false }) {
           />
         </div>
       )}
-      <div className="donation-birthday-cards">
+      {!history && <div className="donation-birthday-cards">
         {birthdayCards.map((c) => (
           <button
             type="button"
@@ -365,7 +364,7 @@ export default function DonationsWorkspace({ history = false }) {
             {c.label}: <strong>{c.value}</strong>
           </button>
         ))}
-      </div>
+      </div>}
       {history && (
         <Accordion
           items={[
@@ -377,26 +376,16 @@ export default function DonationsWorkspace({ history = false }) {
                   <Select
                     value={year}
                     onChange={(e) => setYear(e.target.value)}
-                    options={[
-                      ...new Set(
-                        records.map((r) =>
-                          String(new Date(r.createdAtMs).getFullYear())
-                        )
-                      ),
-                    ].sort((a, b) => Number(b) - Number(a))}
+                    options={["All", ...new Set(records.map((r) => String(new Date(r.createdAtMs).getFullYear())))] .sort((a, b) => a === "All" ? -1 : b === "All" ? 1 : Number(b) - Number(a))}
                   />
                   <div className="devotee-month-tabs">
+                    <button type="button" className={month === "All" ? "is-active" : ""} onClick={() => setMonth("All")}><span>All</span></button>
                     {Array.from({ length: 12 }, (_, i) => ({
                       i,
                       label: new Date(2020, i, 1).toLocaleString("en-IN", {
                         month: "short",
                       }),
-                      count: records.filter(
-                        (r) =>
-                          new Date(r.createdAtMs).getFullYear() ===
-                            Number(year) &&
-                          new Date(r.createdAtMs).getMonth() === i
-                      ).length,
+                      count: records.filter((r) => (year === "All" || new Date(r.createdAtMs).getFullYear() === Number(year)) && new Date(r.createdAtMs).getMonth() === i).length,
                     })).map((item) => (
                       <button
                         type="button"
@@ -476,8 +465,8 @@ export default function DonationsWorkspace({ history = false }) {
             setSearch("");
             setBirthday("");
             setTab("All");
-            setYear(String(now.getFullYear()));
-            setMonth(now.getMonth());
+            setYear(history ? "All" : String(now.getFullYear()));
+            setMonth(history ? "All" : now.getMonth());
           }}
         >
           Reset

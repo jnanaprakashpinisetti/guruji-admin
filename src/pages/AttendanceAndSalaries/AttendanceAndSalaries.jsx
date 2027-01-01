@@ -10,12 +10,28 @@ function useCalendarEvents(year, month) {
  const [events,setEvents]=useState([]),[calendarNote,setCalendarNote]=useState("Loading festival calendar…");
  useEffect(()=>{
   const apiKey=import.meta.env.VITE_GOOGLE_CALENDAR_API_KEY;
-  const calendarId=import.meta.env.VITE_HINDU_CALENDAR_ID || "en.indian#holiday@group.v.calendar.google.com";
-  if(!apiKey){setCalendarNote("Calendar is not configured. Add VITE_GOOGLE_CALENDAR_API_KEY and enable Google Calendar API. Set VITE_HINDU_CALENDAR_ID to a public Hindu festival calendar ID.");setEvents([]);return;}
+  const calendarIds=[
+    import.meta.env.VITE_GOOGLE_CALENDAR_ID || "en.indian#holiday@group.v.calendar.google.com",
+    import.meta.env.VITE_HINDU_CALENDAR_ID,
+  ].filter(Boolean);
+  if(!apiKey){setCalendarNote("Google/Hindu festival calendar needs VITE_GOOGLE_CALENDAR_API_KEY. Enable Google Calendar API and configure a public India holiday calendar plus an optional public Hindu festival calendar ID.");setEvents([]);return;}
   const start=new Date(year,month,1,0,0,0),end=new Date(year,month+1,1,0,0,0);
-  const url=`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events?key=${encodeURIComponent(apiKey)}&timeMin=${encodeURIComponent(start.toISOString())}&timeMax=${encodeURIComponent(end.toISOString())}&singleEvents=true&orderBy=startTime&maxResults=250`;
-  const controller=new AbortController();setCalendarNote("Loading festival calendar…");
-  fetch(url,{signal:controller.signal}).then(async response=>{const body=await response.json().catch(()=>({}));if(!response.ok)throw new Error(body.error?.message || `Google Calendar API returned ${response.status}`);return body;}).then(data=>{const items=data.items||[];setEvents(items);setCalendarNote(items.length?"":"No public events were returned for this month. Check that the calendar ID is correct and its sharing is public.");}).catch(error=>{if(error.name!=="AbortError"){setEvents([]);setCalendarNote(`Calendar could not load: ${error.message}. Check API key restrictions, Calendar API access and public calendar sharing.`);}});
+  const controller=new AbortController();setCalendarNote("Loading Google and Hindu festival calendars…");
+  const loadCalendar=async(calendarId)=>{
+    const url=`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events?key=${encodeURIComponent(apiKey)}&timeMin=${encodeURIComponent(start.toISOString())}&timeMax=${encodeURIComponent(end.toISOString())}&singleEvents=true&orderBy=startTime&maxResults=250`;
+    const response=await fetch(url,{signal:controller.signal});
+    const body=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(body.error?.message || `Google Calendar API returned ${response.status}`);
+    return body.items||[];
+  };
+  Promise.allSettled([...new Set(calendarIds)].map(loadCalendar)).then(results=>{
+    if(controller.signal.aborted)return;
+    const loaded=results.filter(x=>x.status==="fulfilled").flatMap(x=>x.value);
+    const unique=[...new Map(loaded.map(item=>[item.id||`${item.summary}-${item.start?.date||item.start?.dateTime}`,item])).values()].sort((a,b)=>String(a.start?.date||a.start?.dateTime||"").localeCompare(String(b.start?.date||b.start?.dateTime||"")));
+    setEvents(unique);
+    const failed=results.filter(x=>x.status==="rejected");
+    setCalendarNote(unique.length?`${unique.length} holiday/festival event(s) loaded${failed.length?`; ${failed.length} calendar source(s) could not be loaded`:""}.`:failed.length?`Calendar could not load: ${failed[0].reason?.message||"Unknown error"}. Check API key restrictions, Calendar API access and public calendar sharing.`:"No events returned. Verify the configured calendar IDs and public sharing.");
+  });
   return()=>controller.abort();
  },[year,month]);
  return {events,calendarNote};
@@ -28,7 +44,7 @@ export default function AttendanceAndSalaries(){
  useEffect(()=>{const unsubs=filtered.map(e=>subscribeEmployeeAttendance(e.id,attendanceMonthKey(year,month),(data)=>setRecords(old=>({...old,[e.id]:data})),e=>setError(e.message)));return()=>unsubs.forEach(fn=>fn());},[filtered,year,month]);
  useEffect(()=>{let alive=true; if(tab!=="Attendance"){Promise.all(filtered.map(async e=>({employee:e,items:await listEmployeePayments(e.id,tab==="Advances"?"Advance":tab==="Leaves"?"Leave":"Salary")}))).then(rows=>{if(alive)setPayments(rows.flatMap(r=>r.items.map(x=>({...x,employee:r.employee}))))}).catch(e=>setError(e.message));}return()=>{alive=false}},[tab,filtered]);
  const mark=async(employee,day,status)=>{try{const key=attendanceMonthKey(year,month);if(status==="clear"){await clearAttendanceDay(employee.id,key,day);setRecords(old=>{const next={...(old[employee.id]||{})};delete next[String(day).padStart(2,"0")];return {...old,[employee.id]:next};});return;}await saveAttendanceDay(employee.id,key,day,status,user);setRecords(old=>({...old,[employee.id]:{...(old[employee.id]||{}),[String(day).padStart(2,"0")]:{status}}}));}catch(e){setError(e.message)}};
- const years=Array.from({length:8},(_,i)=>now.getFullYear()-5+i);
+ const firstYear=Math.min(now.getFullYear()-5,...employees.map(e=>new Date(e.joiningDate||e.createdAtMs||Date.now()).getFullYear()));const years=Array.from({length:Math.max(1,now.getFullYear()-firstYear+1)},(_,i)=>firstYear+i);
  const {events:calendarEvents,calendarNote}=useCalendarEvents(year,month);
  return <PageContainer><PageHeader title="Attendance & Salaries" subtitle="Manage employee attendance, salaries, advances and leave records."/><div className="att-salary-toolbar"><div className="admin-tabs">{TABS.map(x=><button className={`admin-tab ${tab===x?"is-active":""}`} key={x} onClick={()=>{setTab(x);setPage(1)}}>{x}</button>)}</div><div className="d-flex gap-2 flex-wrap"><Input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search employee..."/><select className="form-select" value={year} onChange={e=>setYear(Number(e.target.value))}>{years.map(y=><option key={y}>{y}</option>)}</select><select className="form-select" value={month} onChange={e=>setMonth(Number(e.target.value))}>{MONTHS.map((m,i)=><option value={i} key={m}>{m}</option>)}</select></div></div>{error&&<Alert variant="danger">{error}</Alert>}
  {tab==="Attendance"?<><p className="text-muted small">Choose an action (Present, Absent, Leave or Clear), then click a date. Month key: {attendanceMonthKey(year,month)}.</p>{calendarNote&&<div className="alert alert-info py-2 small">{calendarNote}</div>}

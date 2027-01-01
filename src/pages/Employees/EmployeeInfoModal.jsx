@@ -41,7 +41,7 @@ function DetailSection({ title, data, children, defaultOpen = true }) {
         <i className="bi bi-chevron-down text-muted" aria-hidden="true" />
       </summary>
       <div className="px-3 pb-3">
-        {data ? <DetailGrid data={data} /> : children}
+        {data && <DetailGrid data={data} />}{children}
       </div>
     </details>
   );
@@ -208,6 +208,14 @@ export default function EmployeeInfoModal({
   const e = employee;
   const fullName =
     [e.firstName, e.lastName].filter(Boolean).join(" ") || "Employee";
+  const parsedJoiningYear = Number(String(e.joiningDate || "").slice(0, 4));
+  const attendanceStartYear = Number.isFinite(parsedJoiningYear) && parsedJoiningYear > 1900
+    ? parsedJoiningYear
+    : new Date(e.createdAtMs || Date.now()).getFullYear();
+  const attendanceYears = Array.from(
+    { length: Math.max(1, new Date().getFullYear() - attendanceStartYear + 1) },
+    (_, index) => new Date().getFullYear() - index
+  );
 
   const profile = (
     <div className="devotee-profile">
@@ -379,13 +387,18 @@ export default function EmployeeInfoModal({
                 data={{
                   Name: contact.name,
                   Relation: contact.relation,
-                  Mobile: contact.mobile,
                   Address: contact.address,
                   "Village / Town": contact.village,
                   State: contact.state,
                   District: contact.district,
                 }}
-              />
+              >
+                <div className="d-flex align-items-center gap-3 flex-wrap mb-3">
+                  <strong>{contact.name || `Emergency Contact ${n}`}</strong>
+                  {contact.mobile && <><a className="btn btn-sm btn-outline-primary" href={`tel:${String(contact.mobile).replace(/\s+/g, "")}`}><i className="bi bi-telephone-fill me-1" />Call</a><a className="btn btn-sm btn-outline-success" href={`https://wa.me/91${String(contact.mobile).replace(/\D/g, "")}`} target="_blank" rel="noreferrer"><i className="bi bi-whatsapp me-1" />WhatsApp</a></>}
+                </div>
+                <DetailGrid data={{ Mobile: contact.mobile }} />
+              </DetailSection>
             );
           })}
         </div>
@@ -417,7 +430,7 @@ export default function EmployeeInfoModal({
         <DetailSection title="Attendance">
           <div className="d-flex justify-content-end gap-2 flex-wrap mb-3">
             <select className="form-select form-select-sm" style={{ maxWidth: 130 }} value={attendanceYear} onChange={(event) => setAttendanceYear(Number(event.target.value))} aria-label="Attendance year">
-              {Array.from({ length: 8 }, (_, index) => new Date().getFullYear() - 5 + index).map((year) => <option key={year} value={year}>{year}</option>)}
+              {attendanceYears.map((year) => <option key={year} value={year}>{year}</option>)}
             </select>
             <select className="form-select form-select-sm" style={{ maxWidth: 150 }} value={attendanceMonth} onChange={(event) => setAttendanceMonth(Number(event.target.value))} aria-label="Attendance month">
               {["January","February","March","April","May","June","July","August","September","October","November","December"].map((month, index) => <option key={month} value={index}>{month}</option>)}
@@ -454,6 +467,12 @@ export default function EmployeeInfoModal({
             })}
           </div>
           {!attendanceRows.length && <p className="text-muted small mt-2 mb-0">No attendance records found for the selected month.</p>}
+          <div className="table-responsive mt-4">
+            <table className="table table-sm table-bordered align-middle mb-0">
+              <thead><tr><th>Month & Year</th><th>Total Days</th><th>Absent</th><th>Leaves</th><th>Working Days</th></tr></thead>
+              <tbody><tr><td>{new Date(attendanceYear, attendanceMonth, 1).toLocaleDateString("en-IN", { month: "short", year: "2-digit" })}</td><td>{new Date(attendanceYear, attendanceMonth + 1, 0).getDate()}</td><td className="text-danger fw-semibold">{attendanceSummary.absent}</td><td className="text-warning fw-semibold">{attendanceSummary.leave}</td><td className="text-success fw-semibold">{attendanceSummary.present}</td></tr></tbody>
+            </table>
+          </div>
         </DetailSection>
       ),
     },
