@@ -30,7 +30,7 @@
 
 .devotees-result-count,
 .donations-record-count {
-    color: var(--admin-text-muted, #9aa5b3);
+    color: $text-muted;
     font-size: .82rem;
     margin: .75rem 0
 }
@@ -48,7 +48,7 @@
 }
 
 .devotee-contact a {
-    color: var(--admin-text-muted, #aab4c0);
+    color: $text-muted;
     font-size: 1rem
 }
 
@@ -64,9 +64,9 @@
 
 .devotee-form__section {
     padding: 1rem;
-    border: 1px solid var(--admin-border, rgba(255, 255, 255, .12));
+    border: 1px solid $border;
     border-radius: 12px;
-    background: var(--admin-surface, #252b32)
+    background: $surface
 }
 
 .devotee-form__section h3 {
@@ -251,7 +251,7 @@
     gap: .8rem;
     padding: .9rem;
     border-radius: 12px;
-    background: var(--admin-surface, #252b32);
+    background: $surface;
     margin: 1rem 0
 }
 
@@ -298,7 +298,7 @@
 }
 
 .donations-type-tabs .admin-tabs {
-    border-bottom: 1px solid var(--admin-border, rgba(255, 255, 255, .12))
+    border-bottom: 1px solid $border;
 }
 
 .donations-type-tabs .admin-tab {
@@ -430,7 +430,6 @@
 .devotee-admin-summary>div {
     min-width: 130px;
     padding: 10px 14px;
-    border: 1px solid var(--admin-border);
     border-radius: 10px;
     width: 100%;
     background-color: #fff;
@@ -443,12 +442,12 @@
 }
 
 .devotee-member-card {
-    border: 1px solid var(--admin-border);
+    border: 1px solid $border;
     border-color: #d9e0e8;
     border-radius: 10px;
     padding: 14px;
     margin: 12px 0;
-    background: var(--admin-surface);
+    background: $surface;
 }
 
 .devotee-member-card h4 {
@@ -558,15 +557,15 @@
     justify-content: center;
     gap: 8px;
     padding: 8px;
-    border: 1px solid var(--admin-border);
+    border: 1px solid $border;
     border-radius: 8px;
-    background: var(--admin-surface);
-    color: var(--admin-text)
+    background: $surface;
+    color: $text
 }
 
 .devotee-month-tabs button.is-active {
-    border-color: var(--admin-accent);
-    color: var(--admin-text);
+    border-color: $accent;
+    color: $text;
     background: #293c5c;
 }
 
@@ -608,11 +607,11 @@
 }
 
 .devotee-member-card {
-    border: 1px solid var(--admin-border);
+    border: 1px solid $border;
     border-radius: 10px;
     padding: 14px;
     margin: 12px 0;
-    background: var(--admin-surface)
+    background: $surface
 }
 
 
@@ -638,10 +637,10 @@
     justify-content: flex-end;
     gap: 24px;
     padding: 14px 18px;
-    border: 1px solid var(--admin-border);
+    border: 1px solid $border;
     border-top: 0;
     border-radius: 0 0 10px 10px;
-    background: var(--admin-surface);
+    background: $surface;
     font-weight: 700
 }
 
@@ -740,18 +739,18 @@
 }
 
 .staying-tabs button {
-    border: 1px solid var(--admin-border);
+    border: 1px solid $border;
     border-radius: 8px;
     padding: 9px 15px;
-    background: var(--admin-surface);
-    color: var(--admin-text);
+    background: $surface;
+    color: $text;
     white-space: nowrap
 }
 
 .staying-tabs button.is-active {
-    background: var(--admin-accent);
+    background: $accent;
     color: #fff;
-    border-color: var(--admin-accent)
+    border-color: $accent
 }
 
 @include responsive(mobile) {
@@ -800,7 +799,10 @@
     align-items: center;
     gap: 1rem;
     flex-wrap: wrap;
-    margin-bottom: 1rem
+    margin-bottom: 1rem;
+    background: $gray;
+    padding: 10px 0;
+    border-radius: 5px;
 }
 
 .att-salary-toolbar .form-select {
@@ -817,7 +819,7 @@
     grid-template-columns: minmax(210px, 280px) minmax(0, 1fr);
     gap: 1rem;
     padding: 1rem;
-    background: var(--bs-tertiary-bg, #f5f7fa);
+    background: #f5f7fa;
     border-radius: 1rem;
     overflow: hidden
 }
@@ -855,7 +857,7 @@
 }
 
 .att-salary-person small {
-    color: var(--bs-secondary-color);
+    color: $text-muted;
     overflow: hidden;
     text-overflow: ellipsis
 }
@@ -937,7 +939,7 @@
 
 .att-salary-day:focus-visible,
 .att-salary-person:focus-visible {
-    outline: 2px solid var(--bs-primary);
+    outline: 2px solid $primary;
     outline-offset: 2px
 }
 
@@ -966,8 +968,7 @@
 /* Selected employee attendance view */
 .att-salary-person.is-active {
     background: #fff;
-    border-color: var(--bs-primary);
-    box-shadow: 0 0 0 2px rgba(var(--bs-primary-rgb), .12);
+    border-color: $borderWhite;
 }
 .att-salary-selected-heading {
     display: flex;
@@ -976,15 +977,15 @@
     gap: .75rem;
     flex-wrap: wrap;
     padding: .25rem .25rem .6rem;
-    color: var(--bs-emphasis-color);
+    color: $white;
 }
-.att-salary-selected-heading small { color: var(--bs-secondary-color); }
+.att-salary-selected-heading small { color: $text-muted; }
 .att-salary-empty {
     min-height: 240px;
     display: grid;
     place-content: center;
     text-align: center;
-    color: var(--bs-secondary-color);
+    color: $text-muted;
 }
 .att-salary-day.is-leave {
     background: #fff1cc;

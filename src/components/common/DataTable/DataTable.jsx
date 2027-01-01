@@ -53,7 +53,7 @@ export default function DataTable({
               <th
                 key={col.key}
                 scope="col"
-                style={col.width ? { width: col.width } : undefined}
+                className={col.width ? `admin-table__column admin-table__column--${String(col.width).replace(/[^a-zA-Z0-9]/g, "")}` : undefined}
               >
                 {sortable && col.sort !== false ? (
                   <button

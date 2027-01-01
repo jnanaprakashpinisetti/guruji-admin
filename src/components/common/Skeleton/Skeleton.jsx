@@ -10,8 +10,7 @@ export default function Skeleton({
       {Array.from({ length: count }, (_, index) => (
         <div
           key={index}
-          className={`admin-skeleton ${className}`}
-          style={{ width, height, marginBottom: count > 1 ? 9 : 0 }}
+          className={`admin-skeleton admin-skeleton--width-${String(width).replace(/[^a-zA-Z0-9]/g, "")} admin-skeleton--height-${Number(height)} ${count > 1 ? "admin-skeleton--stacked" : ""} ${className}`}
         />
       ))}
     </>

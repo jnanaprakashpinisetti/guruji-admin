@@ -72,7 +72,7 @@ export default function AdminDashboardOverview() {
         <div className="admin-overview__chart">
           <div className="admin-overview__y-axis"><span>₹10L</span><span>₹7.5L</span><span>₹5L</span><span>₹2.5L</span><span>₹0</span></div>
           <div className="admin-overview__plot"><div className="admin-overview__grid">{[1,2,3,4,5].map(n => <i key={n} />)}</div>
-            <div className="admin-overview__bars">{trend.map(([month, value]) => <div className="admin-overview__bar-col" key={month}><small>{value.toFixed(1)}L</small><div className="admin-overview__bar-track"><i className={month === "Dec" ? "is-highlight" : ""} style={{height:`${value / maxTrend * 100}%`}} /></div><span>{month}</span></div>)}</div>
+            <div className="admin-overview__bars">{trend.map(([month, value]) => <div className="admin-overview__bar-col" key={month}><small>{value.toFixed(1)}L</small><div className="admin-overview__bar-track"><i className={month === "Dec" ? "is-highlight" : ""} data-progress={Math.round(value / maxTrend * 100)} /></div><span>{month}</span></div>)}</div>
           </div>
         </div>
       </section></div>
@@ -91,14 +91,14 @@ export default function AdminDashboardOverview() {
       <div className="col-12 col-xl-7"><section className="admin-overview__panel h-100">
         <Heading title="Welfare & services impact" subtitle="Illustrative service delivery summary" action="This year" />
         <div className="admin-overview__services">{services.map(([name, label, count, percent, icon]) => <div className="admin-overview__service" key={name}>
-          <span className="admin-overview__service-icon"><i className={`bi ${icon}`} /></span><div className="admin-overview__service-content"><div><b>{name}</b><strong>{count}</strong></div><div className="admin-overview__progress"><i style={{width:`${percent}%`}} /></div><small>{label}</small></div>
+          <span className="admin-overview__service-icon"><i className={`bi ${icon}`} /></span><div className="admin-overview__service-content"><div><b>{name}</b><strong>{count}</strong></div><div className="admin-overview__progress"><i data-progress={percent} /></div><small>{label}</small></div>
         </div>)}</div>
       </section></div>
       <div className="col-12 col-xl-5"><section className="admin-overview__panel h-100">
         <Heading title="Petty cash snapshot" subtitle="Illustrative monthly finance summary" />
         <div className="admin-overview__cash"><span>Available balance</span><strong>₹48,250</strong><small><i className="bi bi-check-circle-fill" /> Within planned limit</small></div>
-        <div className="admin-overview__cash-item"><span>Cash received</span><b>₹1,25,000</b><div><i className="income" style={{width:"88%"}} /></div></div>
-        <div className="admin-overview__cash-item"><span>Expenses paid</span><b>₹76,750</b><div><i className="expense" style={{width:"54%"}} /></div></div>
+        <div className="admin-overview__cash-item"><span>Cash received</span><b>₹1,25,000</b><div><i className="income" data-progress="88" /></div></div>
+        <div className="admin-overview__cash-item"><span>Expenses paid</span><b>₹76,750</b><div><i className="expense" data-progress="54" /></div></div>
         <p className="admin-overview__note"><i className="bi bi-info-circle" /> Demo figures only. Live cashbook integration will be added later.</p>
       </section></div>
     </div>

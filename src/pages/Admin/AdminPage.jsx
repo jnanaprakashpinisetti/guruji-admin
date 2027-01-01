@@ -504,7 +504,7 @@ export default function AdminPage() {
           {tab === "users" ? (
             <>
               <div className="d-flex gap-2 flex-wrap mb-3">
-                <div style={{ maxWidth: 420, flex: "1 1 260px" }}>
+                <div className="admin-page__search-field">
                   <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, email, username or user ID…" />
                 </div>
                 <Button variant="secondary" onClick={() => {setSearch("");setRoleFilter("");setStatusFilter("");}}>Reset filters</Button>
@@ -733,17 +733,11 @@ export default function AdminPage() {
                         alt=""
                         width="44"
                         height="44"
-                        className="rounded-circle"
-                        style={{ objectFit: "cover" }}
+                        className="rounded-circle admin-page__supervisor-photo"
                       />
                     ) : (
                       <span
-                        className="rounded-circle d-inline-flex align-items-center justify-content-center"
-                        style={{
-                          width: 44,
-                          height: 44,
-                          background: "var(--admin-surface-2, #29313b)",
-                        }}
+                        className="rounded-circle d-inline-flex align-items-center justify-content-center admin-page__supervisor-placeholder"
                       >
                         <i className="bi bi-person" />
                       </span>

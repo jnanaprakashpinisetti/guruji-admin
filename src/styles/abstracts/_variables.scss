@@ -5,6 +5,7 @@ $bg:#1E1E1E !default;
 $surface:#252526 !default;
 $surface-alt:#2D2D30 !default;
 $border:#414141 !default;
+$borderWhite:#ced9d9 !default;
 $text:#AFAFAF !default;
 $text-muted:#6e6e75 !default;
 $primary:$blue !default;
@@ -49,3 +50,8 @@ $font-size-medium: 14px !default;
 $font-size-large: 18px !default;
 $breakpoint-mobile: 991px !default;
 $breakpoint-desktop: 992px !default;
+
+// Additional semantic tokens for modal and shared surfaces.
+$modal-text: #263445 !default;
+$modal-muted: #687789 !default;
+$modal-border: #d9e0e8 !default;
