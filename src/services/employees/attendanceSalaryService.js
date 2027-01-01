@@ -21,18 +21,24 @@ export async function listEmployeePayments(id, type) {
 }
 export async function saveEmployeePayment(id, type, year, month, values, actor) {
   const key = monthKey(year, month);
-  const idKey = `${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
-  const payload = { ...values, type, year: Number(year), month: Number(month), monthKey: key, createdAtMs: Date.now(), createdBy: actor?.displayName || actor?.email || "User" };
   const monthRef = ref(db(), employeePaymentPath(id, type, key));
+  const prefix = type === "Advance" ? "Advance" : type === "Bonus" ? "Bonus" : "Salary";
+  const payload = { ...values, type, year: Number(year), month: Number(month), monthKey: key, createdAtMs: Date.now(), createdBy: actor?.displayName || actor?.email || "User" };
+  let createdId = "";
   const result = await runTransaction(monthRef, (current) => {
-    // One Salary / Advance / Bonus record per employee, type and month.
-    if (current && Object.keys(current).length > 0) return;
-    return { [idKey]: payload };
+    const entries = current && typeof current === "object" ? { ...current } : {};
+    // Preserve one payment per employee, payment type and month, including legacy timestamp-keyed records.
+    if (Object.keys(entries).length > 0) return;
+    const sequence = Object.keys(entries).reduce((max, entryKey) => {
+      const match = entryKey.match(new RegExp(`^${prefix}-(\\d+)$`, "i"));
+      return match ? Math.max(max, Number(match[1])) : max;
+    }, 0) + 1;
+    createdId = `${prefix}-${String(sequence).padStart(2, "0")}`;
+    entries[createdId] = payload;
+    return entries;
   }, { applyLocally: false });
-  if (!result.committed) {
-    throw new Error(`${type} has already been Payed for ${key}. Review the existing payment before adding another.`);
-  }
-  return { ...payload, id: idKey };
+  if (!result.committed) throw new Error(`${type} has already been paid for ${key}. Review the existing payment before adding another.`);
+  return { ...payload, id: createdId };
 }
 export async function getEmployeeAttendance(id, year, month) {
   const snap = await get(ref(db(), employeeAttendancePath(id, monthKey(year,month))));

@@ -352,11 +352,7 @@ export default function DevoteesPage() {
           <FormField label="From date">
             <Input
               type="date"
-              min={new Date(
-                new Date().setFullYear(new Date().getFullYear() - 10)
-              )
-                .toISOString()
-                .slice(0, 10)}
+              min="2026-01-01"
               max={new Date().toISOString().slice(0, 10)}
               value={exportRange.from}
               onChange={(e) =>
@@ -368,12 +364,7 @@ export default function DevoteesPage() {
           <FormField label="To date">
             <Input
               type="date"
-              min={
-                exportRange.from ||
-                new Date(new Date().setFullYear(new Date().getFullYear() - 10))
-                  .toISOString()
-                  .slice(0, 10)
-              }
+              min={exportRange.from || "2026-01-01"}
               max={new Date().toISOString().slice(0, 10)}
               value={exportRange.to}
               onChange={(e) =>

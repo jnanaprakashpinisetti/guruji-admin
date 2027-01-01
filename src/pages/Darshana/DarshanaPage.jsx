@@ -90,15 +90,13 @@ export default function DarshanaPage() {
     [records]
   );
   const totalCounts = useMemo(
-    () =>
-      TYPES.map((type) => ({
-        type,
-        count: records
-          .filter((r) => r.visit.darshanaType === type)
-          .reduce((n, r) => n + Number(r.visit.persons || 1), 0),
-      })),
+    () => TYPES.map((type) => ({ type, count: records.filter((r) => r.visit.darshanaType === type).reduce((n, r) => n + Number(r.visit.persons || 1), 0) })),
     [records]
   );
+  const periodTotal = (predicate) => records.filter(predicate).reduce((n, r) => n + Number(r.visit.persons || 1), 0);
+  const dayTotal = periodTotal((r) => new Date(r.createdAtMs).toDateString() === now.toDateString());
+  const monthTotal = periodTotal((r) => new Date(r.createdAtMs).getFullYear() === now.getFullYear() && new Date(r.createdAtMs).getMonth() === now.getMonth());
+  const yearTotal = periodTotal((r) => new Date(r.createdAtMs).getFullYear() === now.getFullYear());
   const filtered = records.filter((r) => {
     const date = new Date(r.createdAtMs),
       q = search.trim().toLowerCase();
@@ -202,6 +200,9 @@ export default function DarshanaPage() {
         title="Darshana"
         subtitle="All Darshana visits are read from the Visits collection inside each devotee profile."
       />
+      <div className="row g-3 mb-3">
+        {[{label:"Today",value:dayTotal,icon:"bi-calendar-day"},{label:"This Month",value:monthTotal,icon:"bi-calendar-month"},{label:"This Year",value:yearTotal,icon:"bi-calendar2-check"},{label:"Overall",value:totalCounts.reduce((n,x)=>n+x.count,0),icon:"bi-graph-up"}].map(card=><div className="col-6 col-xl-3" key={card.label}><div className="card h-100 border-0 shadow-sm p-3"><div className="d-flex align-items-center justify-content-between"><span className="text-muted">{card.label}</span><i className={`bi ${card.icon} fs-4 text-primary`} /></div><strong className="fs-3">{card.value.toLocaleString("en-IN")}</strong></div></div>)}
+      </div>
       <DarshanaStats todayCounts={todayCounts} totalCounts={totalCounts} />
       <Accordion
         items={[

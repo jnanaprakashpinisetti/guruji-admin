@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 
 const pad = (n) => String(n).padStart(2, "0");
 const toIso = (date) => `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}`;
@@ -10,6 +10,16 @@ const display = (value) => {
 };
 export default function DatePicker({ id, value, onChange, min, max, disabled = false, required = false, onInvalid, invalid = false, className = "", ...props }) {
   const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const closeOutside = (event) => { if (!rootRef.current?.contains(event.target)) setOpen(false); };
+    const closeEscape = (event) => { if (event.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", closeOutside);
+    document.addEventListener("touchstart", closeOutside);
+    document.addEventListener("keydown", closeEscape);
+    return () => { document.removeEventListener("mousedown", closeOutside); document.removeEventListener("touchstart", closeOutside); document.removeEventListener("keydown", closeEscape); };
+  }, [open]);
   const [view, setView] = useState("days");
   const [cursor, setCursor] = useState(() => fromIso(value));
   const [decade, setDecade] = useState(() => Math.floor(new Date().getFullYear()/10)*10);
@@ -27,11 +37,12 @@ export default function DatePicker({ id, value, onChange, min, max, disabled = f
       onChange?.({target:{value:iso}}); setOpen(false); setView("days");
     }
   };
-  return <div className={`admin-date-picker ${invalid ? "is-invalid" : ""} ${className}`}>
+  return <div className={`admin-date-picker ${invalid ? "is-invalid" : ""} ${className}`} ref={rootRef}>
     <button id={id} type="button" className="admin-date-picker__input" aria-invalid={invalid || undefined} aria-required={required || undefined} disabled={disabled} onInvalid={onInvalid} onClick={()=>{const selectedDate=fromIso(value);setCursor(selectedDate);setDecade(Math.floor(selectedDate.getFullYear()/10)*10);setOpen(!open);setView("days");}}>
       <span>{display(value)}</span><i className="bi bi-calendar3"/>
     </button>
     {open&&<div className="admin-date-picker__popup">
+      <div className="admin-date-picker__close"><button type="button" aria-label="Close calendar" onClick={() => setOpen(false)}><i className="bi bi-x-lg" /></button></div>
       <div className="admin-date-picker__heading">
         <button type="button" onClick={()=>{if(view==="days")setCursor(new Date(year-1,month,1));else setDecade(value=>value-10);}}><i className="bi bi-chevron-left"/></button>
         <button type="button" className="admin-date-picker__title" onClick={()=>setView(view==="days"?"years":"days")}>{view==="days"?`${cursor.toLocaleString("en-IN",{month:"long"})} ${year}`:`${decade} – ${decade+9}`}</button>

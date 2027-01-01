@@ -212,3 +212,12 @@
 .admin-photo-capture__filename{display:block;margin-top:6px;color:$text-muted}
 
 @include responsive(mobile){.admin-date-picker__popup{max-width:calc(100vw - 32px)}}
+
+/* Global popover layering and dismissal affordances */
+.admin-search-select, .admin-date-picker { position: relative; z-index: 20; }
+.admin-search-select:focus-within, .admin-search-select:has(.admin-search-select__menu), .admin-date-picker:has(.admin-date-picker__popup) { z-index: 10050; }
+.admin-search-select__menu, .admin-date-picker__popup { z-index: 10060 !important; max-height: min(420px, 70vh); overflow: auto; }
+.admin-search-select__menu-heading, .admin-date-picker__close { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:7px; color: $text-muted; font-size:12px; font-weight:600; }
+.admin-search-select__menu-heading button, .admin-date-picker__close button { border:0; background:transparent; color:inherit; padding:4px 7px; border-radius:5px; }
+.admin-search-select__menu-heading button:hover, .admin-date-picker__close button:hover { background:$surface-alt; color:$text; }
+.devotees-filter-panel, .donations-filterbar, .annadana-filterbar, .att-salary-toolbar { overflow: visible !important; }

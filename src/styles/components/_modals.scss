@@ -259,3 +259,11 @@
 .admin-modal-white .admin-date-picker__years button:hover {
   background: #eaf2fb;
 }
+
+/* Keep shared dropdowns and calendars above modal content instead of clipping them. */
+.admin-modal:has(.admin-search-select__menu),
+.admin-modal:has(.admin-date-picker__popup) { overflow: visible; }
+.admin-modal__body:has(.admin-search-select__menu),
+.admin-modal__body:has(.admin-date-picker__popup) { overflow: visible; }
+.admin-modal:has(.admin-search-select__menu) .admin-search-select,
+.admin-modal:has(.admin-date-picker__popup) .admin-date-picker { z-index: 10070; }
