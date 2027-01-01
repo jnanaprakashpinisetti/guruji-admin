@@ -17,7 +17,7 @@ export default function Accordion({
     <div className="admin-accordion mt-2">
       {items.map((item) => (
         <section className="admin-accordion__item" key={item.key}>
-          <h3 className="m-0">
+          <h5 className="m-0">
             <button
               type="button"
               className="admin-accordion__trigger"
@@ -31,7 +31,7 @@ export default function Accordion({
                 }`}
               />
             </button>
-          </h3>
+          </h5>
           {open.includes(item.key) && (
             <div className="admin-accordion__body">{item.content}</div>
           )}

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import "./AnnadanaPage.scss";
 import {
   Accordion,
   Button,
@@ -140,15 +141,7 @@ export default function AnnadanaPage() {
         title="Annadhana"
         subtitle="Daily meal plate estimates based on Darshana visits and registered staying devotees."
       />
-      <div
-        className="annadana-summary-grid"
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 245px), 1fr))",
-          gap: "16px",
-          marginBottom: "24px",
-        }}
-      >
+      <section className="annadana-summary" aria-label="Annadhana plate summaries">
         {[
           {
             context: "Today",
@@ -179,41 +172,29 @@ export default function AnnadanaPage() {
             total: grand,
           },
         ].map((card) => (
-          <section
-            className="annadana-summary-card"
-            key={card.title}
-            style={{
-              background: "var(--card-bg, #252526)",
-              color: "var(--text-color, #f5f7fa)",
-              border: "1px solid var(--border-color, #54525229)",
-              borderRadius: "16px",
-              padding: "20px",
-              minWidth: 0,
-              boxShadow: "0 4px 14px rgba(0,0,0,.12)",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "12px", marginBottom: "18px" }}>
-              <div>
-                <div style={{ color: "var(--muted-color, #aeb8c4)", fontSize: "14px", marginBottom: "4px" }}>{card.context}</div>
-                <h3 style={{ fontSize: "20px", fontWeight: 700, margin: 0 }}>{card.title}</h3>
+          <article className="annadana-summary__card" key={card.title}>
+            <header className="annadana-summary__header">
+              <div className="annadana-summary__heading">
+                <span className="annadana-summary__context">{card.context}</span>
+                <h3>{card.title}</h3>
               </div>
-              <strong style={{ color: "#e8c34a", fontSize: "30px", lineHeight: 1.1 }}>{card.total.toLocaleString("en-IN")}</strong>
-            </div>
-            <div style={{ display: "grid", gap: "9px" }}>
+              <strong className="annadana-summary__total">{card.total.toLocaleString("en-IN")}</strong>
+            </header>
+            <div className="annadana-summary__metrics">
               {[
                 ["Morning Plates", card.morning],
                 ["Evening Plates", card.evening],
                 ["Total Plates", card.total],
               ].map(([label, count]) => (
-                <div key={label} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", padding: "11px 13px", borderRadius: "10px", background: "var(--surface-muted, #78767612)" }}>
-                  <span style={{ color: "var(--muted-color, #c1c9d2)", fontSize: "14px" }}>{label}</span>
-                  <strong style={{ fontSize: "16px" }}>{Number(count).toLocaleString("en-IN")}</strong>
+                <div className="annadana-summary__metric" key={label}>
+                  <span>{label}</span>
+                  <strong>{Number(count).toLocaleString("en-IN")}</strong>
                 </div>
               ))}
             </div>
-          </section>
+          </article>
         ))}
-      </div>
+      </section>
       <Accordion
         items={[
           {

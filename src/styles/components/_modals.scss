@@ -123,12 +123,12 @@
 
 /* Reusable light modal theme: apply className="admin-modal-white" to any Modal. */
 .admin-modal.admin-modal-white {
-  --admin-modal-white-text: #263445;
-  --admin-modal-white-muted: #687789;
-  --admin-modal-white-border: #d9e0e8;
+
+
+
   background: #fff;
-  color: var(--admin-modal-white-text);
-  border: 1px solid var(--admin-modal-white-border);
+  color: $modal-text;
+  border: 1px solid $modal-border;
 }
 .admin-modal.admin-modal-white.admin-modal--lg,
 .admin-modal.admin-modal-white.admin-modal--xl {
@@ -138,8 +138,8 @@
 .admin-modal-white .admin-modal__header,
 .admin-modal-white .admin-modal__footer {
   background: #fff;
-  color: var(--admin-modal-white-text);
-  border-color: var(--admin-modal-white-border);
+  color: $modal-text;
+  border-color: $borderWhite;
 }
 .admin-modal-white .admin-modal__header h2,
 .admin-modal-white .admin-modal__body,
@@ -150,9 +150,9 @@
 .admin-modal-white .admin-modal__body label,
 .admin-modal-white .admin-modal__body .form-label,
 .admin-modal-white .admin-modal__body .admin-label {
-  color: var(--admin-modal-white-text) !important;
+  color: $modal-text !important;
 }
-.admin-modal-white .admin-modal__close { color: var(--admin-modal-white-muted); }
+.admin-modal-white .admin-modal__close { color: $modal-muted; }
 .admin-modal-white input:not([type="checkbox"]):not([type="radio"]),
 .admin-modal-white select,
 .admin-modal-white textarea,
@@ -176,16 +176,16 @@
   outline: 0;
 }
 .admin-modal-white .text-muted,
-.admin-modal-white small { color: var(--admin-modal-white-muted) !important; }
+.admin-modal-white small { color: $modal-muted !important; }
 .admin-modal-white .admin-table-wrap,
-.admin-modal-white .table-responsive { border-color: var(--admin-modal-white-border); }
+.admin-modal-white .table-responsive { border-color: $modal-border; }
 .admin-modal-white .admin-table,
 .admin-modal-white .table {
-  color: var(--admin-modal-white-text) !important;
+  color: $modal-text !important;
   background: #fff !important;
-  --bs-table-bg: #fff;
-  --bs-table-color: #263445;
-  --bs-table-border-color: #e1e6ec;
+
+
+
 }
 .admin-modal-white .admin-table thead th,
 .admin-modal-white .table thead th {

@@ -7,8 +7,7 @@ export default function Avatar({ src, name = "", size = 36, className = "" }) {
     .map((part) => part[0]).join("").toUpperCase() || "?";
   const imageSrc = src && !failed ? src : defaultUserIcon;
   return (
-    <span className={`admin-avatar ${className}`}
-      style={{ width: size, height: size, fontSize: Math.max(11, size * 0.34) }}>
+    <span className={`admin-avatar admin-avatar--${[34, 36, 40, 42, 70].includes(Number(size)) ? Number(size) : "default"} ${className}`}>
       <img src={imageSrc} alt={name ? `${name} profile` : "Default profile"}
         onError={() => setFailed(true)} />
       {!src && failed ? initials : null}

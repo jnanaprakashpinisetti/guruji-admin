@@ -27,7 +27,7 @@ export default function ProgressBar({
       >
         <div
           className={`admin-progress__bar admin-progress__bar--${variant}`}
-          style={{ width: `${pct}%` }}
+          data-progress={Math.round(pct)}
         />
       </div>
     </div>

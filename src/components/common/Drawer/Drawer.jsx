@@ -32,8 +32,7 @@ export default function Drawer({
       }}
     >
       <aside
-        className={`admin-drawer admin-drawer--${side}`}
-        style={{ width: `min(${width}px,100vw)` }}
+        className={`admin-drawer admin-drawer--${side} admin-drawer--width-${width === 480 ? "default" : "wide"}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}

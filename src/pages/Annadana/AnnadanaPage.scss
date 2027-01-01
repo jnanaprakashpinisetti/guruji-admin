@@ -1,0 +1,47 @@
+@use "../../styles/abstracts/variables" as *;
+@use "../../styles/abstracts/mixins" as *;
+
+.annadana-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+
+  &__card {
+    @include surface(1.1rem);
+    min-width: 0;
+    border-radius: 14px;
+    box-shadow: $shadow-sm;
+  }
+
+  &__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-bottom: 1rem;
+  }
+
+  &__heading { min-width: 0; }
+  &__context { @include text-style(.78rem, 500, $text-muted); display: block; margin-bottom: .25rem; }
+  h3 { @include text-style(1.1rem, 700, $white); margin: 0; }
+  &__total { @include text-style(1.8rem, 800, $accent); line-height: 1.1; font-variant-numeric: tabular-nums; }
+
+  &__metrics { display: grid; gap: .55rem; }
+  &__metric {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .65rem .75rem;
+    border: 1px solid rgba($white, .035);
+    border-radius: 9px;
+    background: $surface-alt;
+
+    span { @include text-style(.82rem, 500, $text); }
+    strong { @include text-style(.95rem, 700, $white); font-variant-numeric: tabular-nums; }
+  }
+
+  @include responsive(mobile) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 575px) { grid-template-columns: 1fr; }
+}

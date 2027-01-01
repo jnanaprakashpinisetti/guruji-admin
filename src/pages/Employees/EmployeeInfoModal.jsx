@@ -40,8 +40,7 @@ function DetailSection({ title, data, children, defaultOpen = true }) {
       open={defaultOpen}
     >
       <summary
-        className="d-flex align-items-center justify-content-between gap-3 p-3 fw-bold text-dark bg-light mb-1"
-        style={{ cursor: "pointer", listStyle: "none" }}
+        className="employee-info__accordion-trigger d-flex align-items-center justify-content-between gap-3 p-3 fw-bold text-dark bg-light mb-1"
       >
         <span>{title}</span>
         <i className="bi bi-chevron-down text-muted" aria-hidden="true" />
@@ -317,8 +316,7 @@ export default function EmployeeInfoModal({
         />
       ) : (
         <div
-          className="rounded-circle bg-secondary-subtle text-secondary d-flex align-items-center justify-content-center mx-auto mb-3"
-          style={{ width: 104, height: 104 }}
+          className="employee-info__avatar rounded-circle bg-secondary-subtle text-secondary d-flex align-items-center justify-content-center mx-auto mb-3"
         >
           <i className="bi bi-person-fill fs-1" />
         </div>
@@ -479,12 +477,10 @@ export default function EmployeeInfoModal({
                   "Village / Town": contact.village,
                   State: contact.state,
                   District: contact.district,
+                  Mobile: displayValue(contact.mobile)
                 }}
               >
-                <div className="d-flex align-items-center gap-2 flex-wrap mb-3">
-                  <strong className="me-2">Mobile: {displayValue(contact.mobile)}</strong>
-                  {contact.mobile && <><a className="text-primary" href={`tel:${String(contact.mobile).replace(/\s+/g, "")}`} aria-label="Call"><i className="bi bi-telephone-fill" /></a><a className="text-success" href={`https://wa.me/91${String(contact.mobile).replace(/\D/g, "")}`} target="_blank" rel="noreferrer" aria-label="WhatsApp"><i className="bi bi-whatsapp" /></a></>}
-                </div>
+                
               </DetailSection>
             );
           })}
@@ -516,10 +512,10 @@ export default function EmployeeInfoModal({
       content: (
         <DetailSection title="Attendance">
           <div className="d-flex justify-content-end gap-2 flex-wrap mb-3">
-            <select className="form-select form-select-sm" style={{ maxWidth: 130 }} value={attendanceYear} onChange={(event) => setAttendanceYear(event.target.value)} aria-label="Attendance year">
+            <select className="form-select form-select-sm employee-info__year-select" value={attendanceYear} onChange={(event) => setAttendanceYear(event.target.value)} aria-label="Attendance year">
               <option value="All">All Years</option>{attendanceYears.map((year) => <option key={year} value={year}>{year}</option>)}
             </select>
-            <select className="form-select form-select-sm" style={{ maxWidth: 150 }} value={attendanceMonth} onChange={(event) => setAttendanceMonth(event.target.value)} aria-label="Attendance month">
+            <select className="form-select form-select-sm employee-info__month-select" value={attendanceMonth} onChange={(event) => setAttendanceMonth(event.target.value)} aria-label="Attendance month">
               <option value="All">All Months</option>{["January","February","March","April","May","June","July","August","September","October","November","December"].map((month, index) => <option key={month} value={index}>{month}</option>)}
             </select>
           </div>
