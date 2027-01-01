@@ -1062,16 +1062,16 @@
 .devotee-record-people {
   margin-bottom: 14px;
   padding: 14px;
-  border: 1px solid $border;
+  border: 1px solid $borderWhite;
   border-radius: 12px;
-  background: $surface-alt;
+  // background: $surface-alt;
 
   &__heading {
     display: flex;
     justify-content: space-between;
     gap: 12px;
     margin-bottom: 10px;
-    color: $white;
+    // color: $white;
   }
 
   &__list {
@@ -1086,11 +1086,11 @@
     padding: 8px 10px;
     border-radius: 7px;
     background: rgba(128, 145, 164, .09);
-    color: $text;
+    // color: $text;
     font-size: .9rem;
 
     strong {
-      color: $white;
+      // color: $white;
     }
   }
 }
@@ -1629,9 +1629,10 @@
 .annadana-person-detail-card {
   margin-bottom: 12px;
   padding: 12px;
-  border: 1px solid $border;
+  // border: 1px solid $borderWhite;
   border-radius: 10px;
   background: rgba(120, 140, 160, .04);
+  box-shadow: 0px 0px 10px #d2d8d9;
 
   >header {
     display: flex;
