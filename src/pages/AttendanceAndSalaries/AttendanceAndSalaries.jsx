@@ -7,30 +7,59 @@ import AttendanceCalendar from "./Components/AttendanceCalendar";
 
 const TABS=["Attendance","Salaries","Advances","Leaves"];
 function useCalendarEvents(year, month) {
- const [events,setEvents]=useState([]),[calendarNote,setCalendarNote]=useState("Loading festival calendar…");
+ const [events,setEvents]=useState([]);
+ const [calendarNote,setCalendarNote]=useState("Calendar configuration is required.");
  useEffect(()=>{
-  const apiKey=import.meta.env.VITE_GOOGLE_CALENDAR_API_KEY;
-  const calendarIds=[
-    import.meta.env.VITE_GOOGLE_CALENDAR_ID || "en.indian#holiday@group.v.calendar.google.com",
-    import.meta.env.VITE_HINDU_CALENDAR_ID,
-  ].filter(Boolean);
-  if(!apiKey){setCalendarNote("Google/Hindu festival calendar needs VITE_GOOGLE_CALENDAR_API_KEY. Enable Google Calendar API and configure a public India holiday calendar plus an optional public Hindu festival calendar ID.");setEvents([]);return;}
-  const start=new Date(year,month,1,0,0,0),end=new Date(year,month+1,1,0,0,0);
-  const controller=new AbortController();setCalendarNote("Loading Google and Hindu festival calendars…");
-  const loadCalendar=async(calendarId)=>{
-    const url=`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events?key=${encodeURIComponent(apiKey)}&timeMin=${encodeURIComponent(start.toISOString())}&timeMax=${encodeURIComponent(end.toISOString())}&singleEvents=true&orderBy=startTime&maxResults=250`;
-    const response=await fetch(url,{signal:controller.signal});
-    const body=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(body.error?.message || `Google Calendar API returned ${response.status}`);
-    return body.items||[];
+  const apiKey=String(import.meta.env.VITE_GOOGLE_CALENDAR_API_KEY || "").trim();
+  const isPlaceholder=(value)=>!value || /^(your[_ -]?.*|replace[_ -]?.*|<.*>)$/i.test(value) || /your_google_api_key/i.test(value);
+  if(isPlaceholder(apiKey)){
+   setEvents([]);
+   setCalendarNote("Google/Hindu calendar is not connected. Add a valid VITE_GOOGLE_CALENDAR_API_KEY in the project root .env file, then restart/rebuild the app.");
+   return undefined;
+  }
+
+  const normalizeCalendarId=(value)=>{
+   const id=String(value || "").trim();
+   if(!id || /^(your[_ -]?.*|replace[_ -]?.*|<.*>)$/i.test(id)) return "";
+   // Accept the short alias previously used in the .env file.
+   if(id==="en.indian") return "en.indian#holiday@group.v.calendar.google.com";
+   return id;
   };
-  Promise.allSettled([...new Set(calendarIds)].map(loadCalendar)).then(results=>{
-    if(controller.signal.aborted)return;
-    const loaded=results.filter(x=>x.status==="fulfilled").flatMap(x=>x.value);
-    const unique=[...new Map(loaded.map(item=>[item.id||`${item.summary}-${item.start?.date||item.start?.dateTime}`,item])).values()].sort((a,b)=>String(a.start?.date||a.start?.dateTime||"").localeCompare(String(b.start?.date||b.start?.dateTime||"")));
-    setEvents(unique);
-    const failed=results.filter(x=>x.status==="rejected");
-    setCalendarNote(unique.length?`${unique.length} holiday/festival event(s) loaded${failed.length?`; ${failed.length} calendar source(s) could not be loaded`:""}.`:failed.length?`Calendar could not load: ${failed[0].reason?.message||"Unknown error"}. Check API key restrictions, Calendar API access and public calendar sharing.`:"No events returned. Verify the configured calendar IDs and public sharing.");
+  const configuredIds=[
+  ].filter(Boolean);
+  const calendarIds=[...new Set(configuredIds)];
+  const start=new Date(year,month,1,0,0,0);
+  const end=new Date(year,month+1,1,0,0,0);
+  const controller=new AbortController();
+  setCalendarNote("Loading Google and Hindu festival calendars…");
+
+  const loadCalendar=async(calendarId)=>{
+   const url=`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events?key=${encodeURIComponent(apiKey)}&timeMin=${encodeURIComponent(start.toISOString())}&timeMax=${encodeURIComponent(end.toISOString())}&singleEvents=true&orderBy=startTime&maxResults=250`;
+   const response=await fetch(url,{signal:controller.signal});
+   const body=await response.json().catch(()=>({}));
+   if(!response.ok){
+    const message=body.error?.message || `Google Calendar API returned ${response.status}`;
+    throw new Error(`${calendarId}: ${message}`);
+   }
+   return body.items||[];
+  };
+
+  Promise.allSettled(calendarIds.map(loadCalendar)).then(results=>{
+   if(controller.signal.aborted)return;
+   const loaded=results.filter(result=>result.status==="fulfilled").flatMap(result=>result.value);
+   const unique=[...new Map(loaded.map(item=>[item.id||`${item.summary}-${item.start?.date||item.start?.dateTime}`,item])).values()]
+    .sort((a,b)=>String(a.start?.date||a.start?.dateTime||"").localeCompare(String(b.start?.date||b.start?.dateTime||"")));
+   setEvents(unique);
+   const failed=results.filter(result=>result.status==="rejected");
+   if(unique.length){
+    setCalendarNote(`${unique.length} holiday/festival event(s) loaded${failed.length?`; ${failed.length} calendar source(s) could not be loaded`:""}.`);
+   } else if(failed.length){
+    setCalendarNote(`Calendar could not load: ${failed.map(result=>result.reason?.message||"Unknown error").join("; ")}. Check that Google Calendar API is enabled, the API key is valid, and each calendar is public.`);
+   } else {
+    setCalendarNote("No events returned for this month. Check the calendar IDs and public calendar sharing.");
+   }
+  }).catch(error=>{
+   if(!controller.signal.aborted) setCalendarNote(`Calendar could not load: ${error.message}`);
   });
   return()=>controller.abort();
  },[year,month]);
