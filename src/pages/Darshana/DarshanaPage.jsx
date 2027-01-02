@@ -41,7 +41,7 @@ export default function DarshanaPage() {
   const [devotees, setDevotees] = useState([]),
     [loading, setLoading] = useState(true),
     [selected, setSelected] = useState(null);
-  const [tab, setTab] = useState("Sarva Darshana"),
+  const [tab, setTab] = useState("All"),
     [search, setSearch] = useState("");
   const now = new Date();
   const [year, setYear] = useState("All");
@@ -106,7 +106,7 @@ export default function DarshanaPage() {
     const date = new Date(r.createdAtMs),
       q = search.trim().toLowerCase();
     return (
-      r.visit.darshanaType === tab &&
+      (tab === "All" || r.visit.darshanaType === tab) &&
       (year === "All" || date.getFullYear() === Number(year)) &&
       (month === "All" || date.getMonth() === Number(month)) &&
       (!q ||
@@ -255,7 +255,7 @@ export default function DarshanaPage() {
         ]}
       />
       <Tabs
-        tabs={TYPES.map((type) => ({ key: type, label: type }))}
+        tabs={["All", ...TYPES].map((type) => ({ key: type, label: type }))}
         activeKey={tab}
         onChange={setTab}
       />

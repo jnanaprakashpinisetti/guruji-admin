@@ -1346,7 +1346,7 @@
 }
 
 .employee-form-steps button.is-active {
-  background: rgba(32, 183, 237, .16);
+  background: rgb(77 79 80 / 16%);
   color: $accent;
 }
 
@@ -1802,5 +1802,77 @@
         height: math.percentage(math.div($percent, 100));
       }
     }
+  }
+}
+
+/* Employee filters and centered primary action */
+.employees-page {
+  .employees-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .employees-toolbar__filters {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(150px, 1fr)) auto;
+    gap: .75rem;
+    align-items: center;
+  }
+
+  .employees-add-action {
+    display: flex;
+    justify-content: center;
+    margin: .25rem 0 1.25rem;
+  }
+
+  .employees-add-action .admin-btn,
+  .employees-add-action button {
+    min-width: 190px;
+  }
+}
+
+.att-salary-page {
+  min-width: 0;
+
+  .att-salary-toolbar {
+    display: grid;
+    grid-template-columns: minmax(260px, 1fr) minmax(200px, .7fr) auto;
+    align-items: center;
+  }
+
+  .att-salary-toolbar__period {
+    display: flex;
+    gap: .5rem;
+  }
+
+  .att-salary-toolbar__period .form-select {
+    min-width: 135px;
+  }
+
+  .table tbody tr[role="button"] {
+    cursor: pointer;
+  }
+}
+
+@media (max-width: 991px) {
+  .employees-page .employees-toolbar__filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .att-salary-page .att-salary-toolbar {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 575px) {
+  .employees-page .employees-toolbar__filters {
+    grid-template-columns: 1fr;
+  }
+
+  .att-salary-page .att-salary-toolbar__period {
+    flex-wrap: wrap;
+  }
+  .att-salary-page .att-salary-toolbar__period .form-select {
+    flex: 1 1 130px;
   }
 }
