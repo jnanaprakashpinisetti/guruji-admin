@@ -146,7 +146,11 @@ export default function DonationsWorkspace({ history = false }) {
     [
       ...new Map(records.map((r) => [r.devotee.id, r.devotee])).values(),
     ].forEach((d) => {
-      const statuses = Object.values(d.donations || {}).map((donation) => reminderStatus(donation.reminderDate)).filter(Boolean);
+      const statuses = [...new Set(
+        Object.values(d.donations || {})
+          .map((donation) => reminderStatus(donation.reminderDate))
+          .filter(Boolean)
+      )];
       statuses.forEach((status) => { counts[status]++; });
     });
     return counts;
@@ -340,6 +344,22 @@ export default function DonationsWorkspace({ history = false }) {
             { label: "Yearly Donations", rows: filtered.filter((r) => new Date(r.createdAtMs).getFullYear() === now.getFullYear()) },
             { label: "Overall Donations", rows: baseRecords },
           ].map((item) => <StatCard key={item.label} label={item.label} value={`₹${item.rows.reduce((sum, r) => sum + Number(r.donation.amount || 0), 0).toLocaleString("en-IN")}`} icon={<i className="bi bi-currency-rupee" />} />)}
+        </div>
+      )}
+      {history && (
+        <div className="donation-birthday-cards" aria-label="Donation reminders">
+          {birthdayCards.map((item) => (
+            <button
+              type="button"
+              key={item.key}
+              className={`donation-birthday-card donation-birthday-card--${item.key.toLowerCase()} ${birthday === item.key ? "is-active" : ""}`}
+              onClick={() => setBirthday((current) => current === item.key ? "" : item.key)}
+              aria-pressed={birthday === item.key}
+            >
+              <span>{item.label}</span>
+              <strong>{item.value}</strong>
+            </button>
+          ))}
         </div>
       )}
       {history && (

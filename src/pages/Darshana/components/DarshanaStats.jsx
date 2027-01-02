@@ -1,10 +1,14 @@
 import React from "react";
 
 export default function DarshanaStats({ todayCounts = [], monthCounts = [], yearCounts = [], totalCounts = [] }) {
+  const now = new Date();
+  const dateCaption = now.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+  const monthCaption = now.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+  const yearCaption = String(now.getFullYear());
   const sections = [
-    { label: "Day Wise", caption: "Today", items: todayCounts },
-    { label: "Month Wise", caption: "Current month", items: monthCounts },
-    { label: "Year Wise", caption: "Current year", items: yearCounts },
+    { label: "Day Wise", caption: `Today · ${dateCaption}`, items: todayCounts },
+    { label: "Month Wise", caption: monthCaption, items: monthCounts },
+    { label: "Year Wise", caption: yearCaption, items: yearCounts },
     { label: "Overall", caption: "All records", items: totalCounts },
   ];
   return (

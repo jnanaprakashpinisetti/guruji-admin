@@ -5,9 +5,6 @@ import {
   Button,
   Input,
   Modal,
-  FormField,
-  Select,
-  Textarea,
   Alert,
 } from "../../components/componentRegistry";
 import { useAuth } from "../../hooks/useAuth";
@@ -18,110 +15,11 @@ import {
   clearAttendanceDay,
   subscribeEmployeeAttendance,
   listEmployeePayments,
+  listEmployeeAttendance,
 } from "../../services/employees/attendanceSalaryService";
 import AttendanceCalendar from "./Components/AttendanceCalendar";
 
 const TABS = ["Attendance", "Salaries", "Advances", "Leaves"];
-function useCalendarEvents(year, month) {
-  const [events, setEvents] = useState([]);
-  const [calendarNote, setCalendarNote] = useState(
-    "Calendar configuration is required."
-  );
-  useEffect(() => {
-    const apiKey = String(
-      import.meta.env.VITE_GOOGLE_CALENDAR_API_KEY || ""
-    ).trim();
-    const isPlaceholder = (value) =>
-      !value ||
-      /^(your[_ -]?.*|replace[_ -]?.*|<.*>)$/i.test(value) ||
-      /your_google_api_key/i.test(value);
-    
-
-    const normalizeCalendarId = (value) => {
-      const id = String(value || "").trim();
-      if (!id || /^(your[_ -]?.*|replace[_ -]?.*|<.*>)$/i.test(id)) return "";
-      // Accept the short alias previously used in the .env file.
-      if (id === "en.indian")
-        return "en.indian#holiday@group.v.calendar.google.com";
-      return id;
-    };
-    const configuredIds = [].filter(Boolean);
-    const calendarIds = [...new Set(configuredIds)];
-    const start = new Date(year, month, 1, 0, 0, 0);
-    const end = new Date(year, month + 1, 1, 0, 0, 0);
-    const controller = new AbortController();
-    setCalendarNote("Loading Google and Hindu festival calendars…");
-
-    const loadCalendar = async (calendarId) => {
-      const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(
-        calendarId
-      )}/events?key=${encodeURIComponent(apiKey)}&timeMin=${encodeURIComponent(
-        start.toISOString()
-      )}&timeMax=${encodeURIComponent(
-        end.toISOString()
-      )}&singleEvents=true&orderBy=startTime&maxResults=250`;
-      const response = await fetch(url, { signal: controller.signal });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        const message =
-          body.error?.message ||
-          `Google Calendar API returned ${response.status}`;
-        throw new Error(`${calendarId}: ${message}`);
-      }
-      return body.items || [];
-    };
-
-    Promise.allSettled(calendarIds.map(loadCalendar))
-      .then((results) => {
-        if (controller.signal.aborted) return;
-        const loaded = results
-          .filter((result) => result.status === "fulfilled")
-          .flatMap((result) => result.value);
-        const unique = [
-          ...new Map(
-            loaded.map((item) => [
-              item.id ||
-                `${item.summary}-${item.start?.date || item.start?.dateTime}`,
-              item,
-            ])
-          ).values(),
-        ].sort((a, b) =>
-          String(a.start?.date || a.start?.dateTime || "").localeCompare(
-            String(b.start?.date || b.start?.dateTime || "")
-          )
-        );
-        setEvents(unique);
-        const failed = results.filter((result) => result.status === "rejected");
-        if (unique.length) {
-          setCalendarNote(
-            `${unique.length} holiday/festival event(s) loaded${
-              failed.length
-                ? `; ${failed.length} calendar source(s) could not be loaded`
-                : ""
-            }.`
-          );
-        } else if (failed.length) {
-          setCalendarNote(
-            `Calendar could not load: ${failed
-              .map((result) => result.reason?.message || "Unknown error")
-              .join(
-                "; "
-              )}. Check that Google Calendar API is enabled, the API key is valid, and each calendar is public.`
-          );
-        } else {
-          setCalendarNote(
-            "No events returned for this month. Check the calendar IDs and public calendar sharing."
-          );
-        }
-      })
-      .catch((error) => {
-        if (!controller.signal.aborted)
-          setCalendarNote(`Calendar could not load: ${error.message}`);
-      });
-    return () => controller.abort();
-  }, [year, month]);
-  return { events, calendarNote };
-}
 const MONTHS = [
   "January",
   "February",
@@ -136,78 +34,148 @@ const MONTHS = [
   "November",
   "December",
 ];
+const monthIndex = (key) =>
+  MONTHS.findIndex(
+    (name) =>
+      name.slice(0, 3).toUpperCase() ===
+      String(key || "")
+        .slice(3)
+        .toUpperCase()
+  );
+const periodLabel = (key) => {
+  const index = monthIndex(key);
+  return index < 0
+    ? key
+    : `${MONTHS[index].slice(0, 3)} - ${String(key).slice(0, 2)}`;
+};
+const money = (amount) => `₹${Number(amount || 0).toLocaleString("en-IN")}`;
+const normalizedThrough = (value) => {
+  const text = String(value || "")
+    .toLowerCase()
+    .replace(/[\s_-]/g, "");
+  if (text.includes("upi")) return "upi";
+  if (text.includes("cash")) return "cash";
+  if (
+    ["online", "bank", "bankaccount", "bancacc", "account", "netbanking"].some(
+      (x) => text.includes(x)
+    )
+  )
+    return "online";
+  return "other";
+};
+const employeeName = (employee) =>
+  [employee?.firstName, employee?.lastName].filter(Boolean).join(" ") || "—";
+const actorText = (record) => {
+  const actor = record.createdBy || record.updatedBy || record.givenBy;
+  const name =
+    typeof actor === "string"
+      ? actor
+      : actor?.displayName || actor?.name || actor?.email || "User";
+  const timestamp = record.createdAtMs || record.updatedAtMs;
+  return `${name}${
+    timestamp ? ` · ${new Date(timestamp).toLocaleString("en-IN")}` : ""
+  }`;
+};
+
 export default function AttendanceAndSalaries() {
   const { user } = useAuth();
   const now = new Date();
-  const [tab, setTab] = useState("Attendance"),
-    [employees, setEmployees] = useState([]),
-    [year, setYear] = useState(now.getFullYear()),
-    [month, setMonth] = useState(now.getMonth()),
-    [query, setQuery] = useState(""),
-    [records, setRecords] = useState({}),
-    [selected, setSelected] = useState(null),
-    [detail, setDetail] = useState(null),
-    [attendanceMode, setAttendanceMode] = useState("present"),
-    [error, setError] = useState(""),
-    [payments, setPayments] = useState([]),
-    [page, setPage] = useState(1);
+  const [tab, setTab] = useState("Attendance");
+  const [employees, setEmployees] = useState([]);
+  const [year, setYear] = useState(String(now.getFullYear()));
+  const [month, setMonth] = useState(String(now.getMonth()));
+  const [query, setQuery] = useState("");
+  const [records, setRecords] = useState({});
+  const [selected, setSelected] = useState(null);
+  const [detail, setDetail] = useState(null);
+  const [attendanceMode, setAttendanceMode] = useState("present");
+  const [error, setError] = useState("");
+  const [payments, setPayments] = useState([]);
+  const [attendanceHistory, setAttendanceHistory] = useState([]);
+  const [loadingSummary, setLoadingSummary] = useState(false);
+
   useEffect(
     () => subscribeToEmployees(setEmployees, (e) => setError(e.message)),
     []
   );
-  const filtered = useMemo(
+  const filteredEmployees = useMemo(
     () =>
-      employees.filter((e) =>
-        `${e.employeeId} ${e.firstName} ${e.lastName} ${e.department}`
+      employees.filter((employee) =>
+        `${employee.employeeId} ${employee.firstName} ${employee.lastName} ${employee.department}`
           .toLowerCase()
           .includes(query.toLowerCase())
       ),
     [employees, query]
   );
+
   useEffect(() => {
-    const unsubs = filtered.map((e) =>
+    if (year === "All" || month === "All") {
+      setRecords({});
+      return undefined;
+    }
+    const unsubs = filteredEmployees.map((employee) =>
       subscribeEmployeeAttendance(
-        e.id,
-        attendanceMonthKey(year, month),
-        (data) => setRecords((old) => ({ ...old, [e.id]: data })),
+        employee.id,
+        attendanceMonthKey(Number(year), Number(month)),
+        (data) => setRecords((old) => ({ ...old, [employee.id]: data })),
         (e) => setError(e.message)
       )
     );
-    return () => unsubs.forEach((fn) => fn());
-  }, [filtered, year, month]);
+    return () => unsubs.forEach((unsubscribe) => unsubscribe());
+  }, [filteredEmployees, year, month]);
+
   useEffect(() => {
-    let alive = true;
-    if (tab !== "Attendance") {
-      Promise.all(
-        filtered.map(async (e) => ({
-          employee: e,
-          items: await listEmployeePayments(
-            e.id,
-            tab === "Advances"
-              ? "Advance"
-              : tab === "Leaves"
-              ? "Leave"
-              : "Salary"
-          ),
-        }))
-      )
+    let active = true;
+    if (tab === "Salaries" || tab === "Advances" || tab === "Leaves") {
+      setLoadingSummary(true);
+      const load =
+        tab === "Leaves"
+          ? Promise.all(
+              filteredEmployees.map(async (employee) => ({
+                employee,
+                items: await listEmployeeAttendance(employee.id),
+              }))
+            )
+          : Promise.all(
+              filteredEmployees.map(async (employee) => ({
+                employee,
+                items: await listEmployeePayments(
+                  employee.id,
+                  tab === "Advances" ? "Advance" : "Salary"
+                ),
+              }))
+            );
+      load
         .then((rows) => {
-          if (alive)
+          if (!active) return;
+          if (tab === "Leaves")
+            setAttendanceHistory(
+              rows.flatMap((row) =>
+                row.items.map((item) => ({ ...item, employee: row.employee }))
+              )
+            );
+          else
             setPayments(
-              rows.flatMap((r) =>
-                r.items.map((x) => ({ ...x, employee: r.employee }))
+              rows.flatMap((row) =>
+                row.items.map((item) => ({ ...item, employee: row.employee }))
               )
             );
         })
-        .catch((e) => setError(e.message));
+        .catch((e) => {
+          if (active) setError(e.message || "Unable to load employee records.");
+        })
+        .finally(() => {
+          if (active) setLoadingSummary(false);
+        });
     }
     return () => {
-      alive = false;
+      active = false;
     };
-  }, [tab, filtered]);
+  }, [tab, filteredEmployees]);
+
   const mark = async (employee, day, status) => {
     try {
-      const key = attendanceMonthKey(year, month);
+      const key = attendanceMonthKey(Number(year), Number(month));
       if (status === "clear") {
         await clearAttendanceDay(employee.id, key, day);
         setRecords((old) => {
@@ -229,95 +197,178 @@ export default function AttendanceAndSalaries() {
       setError(e.message);
     }
   };
-  const firstYear = Math.min(
-    now.getFullYear() - 5,
-    ...employees.map((e) =>
-      new Date(e.joiningDate || e.createdAtMs || Date.now()).getFullYear()
-    )
+
+  const periodMatches = (key) => {
+    const keyYear = Number(`20${String(key || "").slice(0, 2)}`);
+    const keyMonth = monthIndex(key);
+    return (
+      (year === "All" || keyYear === Number(year)) &&
+      (month === "All" || keyMonth === Number(month))
+    );
+  };
+  const availableYears = useMemo(
+    () =>
+      [
+        ...new Set([
+          String(now.getFullYear()),
+          ...employees.map((employee) =>
+            new Date(employee.joiningDate || employee.createdAtMs || Date.now())
+              .getFullYear()
+              .toString()
+          ),
+          ...payments
+            .map((item) => `20${String(item.monthKey || "").slice(0, 2)}`)
+            .filter((value) => value.length === 4),
+          ...attendanceHistory
+            .map((item) => `20${String(item.monthKey || "").slice(0, 2)}`)
+            .filter((value) => value.length === 4),
+        ]),
+      ].sort((a, b) => Number(b) - Number(a)),
+    [employees, payments, attendanceHistory]
   );
-  const years = Array.from(
-    { length: Math.max(1, now.getFullYear() - firstYear + 1) },
-    (_, i) => firstYear + i
+  const selectedPayments = payments.filter((item) =>
+    periodMatches(item.monthKey)
   );
-  const { events: calendarEvents, calendarNote } = useCalendarEvents(
-    year,
-    month
+  const paymentGroups = useMemo(() => {
+    const groups = new Map();
+    selectedPayments.forEach((item) => {
+      const key = item.monthKey;
+      if (!groups.has(key))
+        groups.set(key, {
+          monthKey: key,
+          items: [],
+          employees: new Set(),
+          upi: 0,
+          cash: 0,
+          online: 0,
+          total: 0,
+        });
+      const group = groups.get(key);
+      group.items.push(item);
+      group.employees.add(item.employee?.id || item.employee?.employeeId);
+      const amount = Number(item.amount || 0);
+      group.total += amount;
+      const method = normalizedThrough(
+        item.through || item.paymentMode || item.mode
+      );
+      if (method === "upi") group.upi += amount;
+      else if (method === "cash") group.cash += amount;
+      else if (method === "online") group.online += amount;
+    });
+    return [...groups.values()].sort((a, b) =>
+      b.monthKey.localeCompare(a.monthKey)
+    );
+  }, [selectedPayments]);
+  const selectedAttendance = attendanceHistory.filter((item) =>
+    periodMatches(item.monthKey)
   );
+  const leaveGroups = useMemo(() => {
+    const groups = new Map();
+    selectedAttendance.forEach((item) => {
+      const key = item.monthKey;
+      if (!groups.has(key))
+        groups.set(key, {
+          monthKey: key,
+          items: [],
+          employeeStats: new Map(),
+          leaves: 0,
+          absents: 0,
+        });
+      const group = groups.get(key);
+      group.items.push(item);
+      const employeeId = item.employee?.id || item.employee?.employeeId;
+      const status = String(item.status).toLowerCase();
+      if (status === "leave" || status === "absent") {
+        if (!group.employeeStats.has(employeeId))
+          group.employeeStats.set(employeeId, {
+            employee: item.employee,
+            leaves: 0,
+            absents: 0,
+          });
+        const stats = group.employeeStats.get(employeeId);
+        if (status === "leave") {
+          group.leaves += 1;
+          stats.leaves += 1;
+        }
+        if (status === "absent") {
+          group.absents += 1;
+          stats.absents += 1;
+        }
+      }
+    });
+    return [...groups.values()].sort((a, b) =>
+      b.monthKey.localeCompare(a.monthKey)
+    );
+  }, [selectedAttendance]);
+
   return (
-    <PageContainer>
+    <PageContainer className="att-salary-page">
       <PageHeader
         title="Attendance & Salaries"
         subtitle="Manage employee attendance, salaries, advances and leave records."
       />
       <div className="att-salary-toolbar">
         <div className="admin-tabs">
-          {TABS.map((x) => (
+          {TABS.map((item) => (
             <button
-              className={`admin-tab ${tab === x ? "is-active" : ""}`}
-              key={x}
+              type="button"
+              className={`admin-tab ${tab === item ? "is-active" : ""}`}
+              key={item}
               onClick={() => {
-                setTab(x);
-                setPage(1);
+                setTab(item);
+                setDetail(null);
               }}
             >
-              {x}
+              {item}
             </button>
           ))}
         </div>
-        <div className="d-flex" style = {{ minWidth: '33.3%' }}>
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search employee..."
-            
-          />
-        </div>
-        <div className="d-flex gap-2 flex-wrap">
+        <Input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search employee..."
+        />
+        <div className="att-salary-toolbar__period">
           <select
             className="form-select"
             value={year}
-            onChange={(e) => setYear(Number(e.target.value))}
+            onChange={(event) => setYear(event.target.value)}
           >
-            {years.map((y) => (
-              <option key={y}>{y}</option>
+            <option value="All">All Years</option>
+            {availableYears.map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
             ))}
           </select>
           <select
             className="form-select"
             value={month}
-            onChange={(e) => setMonth(Number(e.target.value))}
+            onChange={(event) => setMonth(event.target.value)}
           >
-            {MONTHS.map((m, i) => (
-              <option value={i} key={m}>
-                {m}
+            <option value="All">All Months</option>
+            {MONTHS.map((value, index) => (
+              <option key={value} value={String(index)}>
+                {value}
               </option>
             ))}
           </select>
         </div>
       </div>
       {error && <Alert variant="danger">{error}</Alert>}
-      {tab === "Attendance" ? (
+
+      {tab === "Attendance" && (
         <>
           <p className="text-muted small">
             Choose an action (Present, Absent, Leave or Clear), then click a
-            date. Month key: {attendanceMonthKey(year, month)}.
+            date.{" "}
+            {year === "All" || month === "All"
+              ? "Select a specific year and month to mark attendance."
+              : `Month key: ${attendanceMonthKey(
+                  Number(year),
+                  Number(month)
+                )}.`}
           </p>
-          
-          {calendarEvents.length > 0 && (
-            <div className="border rounded-3 p-3 mb-3 bg-white">
-              <strong className="d-block mb-2">
-                Google Calendar · Hindu festivals & holidays
-              </strong>
-              <div className="d-flex flex-wrap gap-2">
-                {calendarEvents.map((event) => (
-                  <span className="badge text-bg-warning" key={event.id}>
-                    {event.start?.date || event.start?.dateTime?.slice(0, 10)} ·{" "}
-                    {event.summary}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
           <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
             <div className="d-flex align-items-center gap-2 flex-wrap">
               <span className="small text-muted">Mark selected employee:</span>
@@ -334,103 +385,256 @@ export default function AttendanceAndSalaries() {
                   label: "Clear",
                   cls: "btn-outline-secondary",
                 },
-              ].map((x) => (
+              ].map((item) => (
                 <button
-                  key={x.value}
+                  key={item.value}
                   type="button"
-                  className={`btn btn-sm ${x.cls} ${
-                    attendanceMode === x.value ? "active" : ""
+                  className={`btn btn-sm ${item.cls} ${
+                    attendanceMode === item.value ? "active" : ""
                   }`}
-                  onClick={() => setAttendanceMode(x.value)}
+                  onClick={() => setAttendanceMode(item.value)}
                 >
-                  {x.label}
+                  {item.label}
                 </button>
               ))}
             </div>
-            {selected && (
-              <button
-                type="button"
-                className="btn btn-sm btn-outline-primary"
+            {/* TODO Enable this burton */}
+            {/* {selected && (
+              <Button
+                size="sm"
+                variant="secondary"
                 onClick={() =>
                   setDetail({ kind: "attendance", employee: selected })
                 }
               >
                 View Attendance Report
-              </button>
-            )}
+              </Button>
+            )} */}
           </div>
-          <AttendanceCalendar
-            employees={filtered}
-            selectedEmployee={selected}
-            records={records}
-            year={year}
-            month={month}
-            attendanceMode={attendanceMode}
-            onMark={mark}
-            onEmployee={setSelected}
-          />
+          {year === "All" || month === "All" ? (
+            <div className="alert alert-info">
+              Select a specific year and month to view or mark the attendance
+              calendar. All-period selection is available for Salaries, Advances
+              and Leaves reports.
+            </div>
+          ) : (
+            <AttendanceCalendar
+              employees={filteredEmployees}
+              selectedEmployee={selected}
+              records={records}
+              year={Number(year)}
+              month={Number(month)}
+              attendanceMode={attendanceMode}
+              onMark={mark}
+              onEmployee={setSelected}
+            />
+          )}
         </>
-      ) : (
+      )}
+
+      {(tab === "Salaries" || tab === "Advances") && (
         <div className="table-responsive">
-          <table className="table table-hover align-middle">
+          <table className="table admin-table table-hover align-middle">
             <thead>
               <tr>
-                <th>Employee</th>
-                <th>Month</th>
-                <th>Type</th>
-                <th>Amount / Details</th>
-                <th>Date</th>
+                <th>Year & Month</th>
+                <th>Total Emp</th>
+                <th>Through UPI</th>
+                <th>Through Cash</th>
+                <th>Through Online</th>
+                <th>Total Paid</th>
               </tr>
             </thead>
             <tbody>
-              {payments.slice((page - 1) * 10, page * 10).map((x) => (
-                <tr key={x.id} role="button" onClick={() => setDetail(x)}>
+              {paymentGroups.map((group) => (
+                <tr
+                  key={group.monthKey}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() =>
+                    setDetail({
+                      kind: "payment-group",
+                      group,
+                      paymentType: tab,
+                    })
+                  }
+                  onKeyDown={(event) =>
+                    event.key === "Enter" &&
+                    setDetail({
+                      kind: "payment-group",
+                      group,
+                      paymentType: tab,
+                    })
+                  }
+                >
+                  <td>{periodLabel(group.monthKey)}</td>
+                  <td>{group.employees.size}</td>
+                  <td>{money(group.upi)}</td>
+                  <td>{money(group.cash)}</td>
+                  <td>{money(group.online)}</td>
                   <td>
-                    {x.employee?.employeeId} · {x.employee?.firstName}{" "}
-                    {x.employee?.lastName}
-                  </td>
-                  <td>{x.monthKey}</td>
-                  <td>{x.type}</td>
-                  <td>{x.amount ? `₹${x.amount}` : x.remarks || "—"}</td>
-                  <td>
-                    {x.createdAtMs
-                      ? new Date(x.createdAtMs).toLocaleDateString("en-IN")
-                      : "—"}
+                    <strong>{money(group.total)}</strong>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {payments.length === 0 && (
-            <div className="text-center text-muted p-5">
-              No {tab.toLowerCase()} records found.
+          {!loadingSummary && paymentGroups.length === 0 && (
+            <div className="text-center text-muted p-4">
+              No {tab.toLowerCase()} records found for the selected period.
             </div>
           )}
-          <div className="d-flex justify-content-end gap-2">
-            <Button
-              variant="secondary"
-              disabled={page === 1}
-              onClick={() => setPage((p) => p - 1)}
-            >
-              Previous
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={page * 10 >= payments.length}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Next
-            </Button>
-          </div>
         </div>
       )}
+
+      {tab === "Leaves" && (
+        <div className="table-responsive">
+          <table className="table admin-table table-hover align-middle">
+            <thead>
+              <tr>
+                <th>Year & Month</th>
+                <th>Total Emp</th>
+                <th>Total Leaves</th>
+                <th>Total Absents</th>
+              </tr>
+            </thead>
+            <tbody>
+              {leaveGroups.map((group) => (
+                <tr
+                  key={group.monthKey}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setDetail({ kind: "leave-group", group })}
+                  onKeyDown={(event) =>
+                    event.key === "Enter" &&
+                    setDetail({ kind: "leave-group", group })
+                  }
+                >
+                  <td>{periodLabel(group.monthKey)}</td>
+                  <td>{group.employeeStats.size}</td>
+                  <td>{group.leaves}</td>
+                  <td>{group.absents}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!loadingSummary && leaveGroups.length === 0 && (
+            <div className="text-center text-muted p-4">
+              No leave or absent records found for the selected period.
+            </div>
+          )}
+        </div>
+      )}
+
       <Modal
+        open={detail?.kind === "payment-group"}
+        onClose={() => setDetail(null)}
+        title={`${detail?.paymentType || "Payment"} · ${
+          detail ? periodLabel(detail.group.monthKey) : ""
+        }`}
+        size="xl"
         className="admin-modal-white"
+      >
+        {detail?.kind === "payment-group" && (
+          <div className="table-responsive">
+            <table className="table table-hover align-middle">
+              <thead>
+                <tr>
+                  <th>Photo</th>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Amount</th>
+                  <th>Through</th>
+                  <th>Given By</th>
+                </tr>
+              </thead>
+              <tbody>
+                {detail.group.items.map((item) => (
+                  <tr key={`${item.employee?.id}-${item.id}`}>
+                    <td>
+                      {item.employee?.photo?.url || item.employee?.photoUrl ? (
+                        <img
+                          className="employee-table-photo"
+                          src={
+                            item.employee.photo?.url || item.employee.photoUrl
+                          }
+                          alt=""
+                        />
+                      ) : (
+                        <span className="employee-table-photo employee-table-photo--empty">
+                          <i className="bi bi-person" />
+                        </span>
+                      )}
+                    </td>
+                    <td>{item.employee?.employeeId || "—"}</td>
+                    <td>{employeeName(item.employee)}</td>
+                    <td>{money(item.amount)}</td>
+                    <td>{item.through || item.paymentMode || "—"}</td>
+                    <td>{actorText(item)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Modal>
+      <Modal
+        open={detail?.kind === "leave-group"}
+        onClose={() => setDetail(null)}
+        title={`Leaves & Absents · ${
+          detail ? periodLabel(detail.group.monthKey) : ""
+        }`}
+        size="lg"
+        className="admin-modal-white"
+      >
+        {detail?.kind === "leave-group" && (
+          <div className="table-responsive">
+            <table className="table table-hover align-middle">
+              <thead>
+                <tr>
+                  <th>Photo</th>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Leaves</th>
+                  <th>Absents</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...detail.group.employeeStats.values()].map((item) => (
+                  <tr key={item.employee?.id || item.employee?.employeeId}>
+                    <td>
+                      {item.employee?.photo?.url || item.employee?.photoUrl ? (
+                        <img
+                          className="employee-table-photo"
+                          src={
+                            item.employee.photo?.url || item.employee.photoUrl
+                          }
+                          alt=""
+                        />
+                      ) : (
+                        <span className="employee-table-photo employee-table-photo--empty">
+                          <i className="bi bi-person" />
+                        </span>
+                      )}
+                    </td>
+                    <td>{item.employee?.employeeId || "—"}</td>
+                    <td>{employeeName(item.employee)}</td>
+                    <td>{item.leaves}</td>
+                    <td>{item.absents}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Modal>
+      <Modal
         open={detail?.kind === "attendance"}
         onClose={() => setDetail(null)}
         title={`${
           detail?.employee?.employeeId || "Employee"
         } · Attendance Report`}
+        className="admin-modal-white"
       >
         <div className="table-responsive">
           <table className="table table-sm">
@@ -447,59 +651,14 @@ export default function AttendanceAndSalaries() {
                 .map(([day, row]) => (
                   <tr key={day}>
                     <td>{`${String(day).padStart(2, "0")} ${
-                      MONTHS[month]
+                      MONTHS[Number(month)]
                     } ${year}`}</td>
-                    <td>
-                      <span
-                        className={`badge ${
-                          row.status === "present"
-                            ? "bg-success"
-                            : row.status === "leave"
-                            ? "bg-warning text-dark"
-                            : "bg-danger"
-                        }`}
-                      >
-                        {row.status}
-                      </span>
-                    </td>
+                    <td>{row.status}</td>
                     <td>{row.updatedBy || "—"}</td>
                   </tr>
                 ))}
             </tbody>
           </table>
-          {!Object.keys(records[detail?.employee?.id] || {}).length && (
-            <p className="text-muted mb-0">
-              No attendance has been marked for this month.
-            </p>
-          )}
-        </div>
-      </Modal>
-      <Modal
-        open={Boolean(detail) && detail?.kind !== "attendance"}
-        onClose={() => setDetail(null)}
-        title="Payment Details"
-      >
-        <div className="row g-3">
-          {detail &&
-            Object.entries({
-              Employee: `${detail.employee?.employeeId || ""} ${
-                detail.employee?.firstName || ""
-              } ${detail.employee?.lastName || ""}`,
-              Month: detail.monthKey,
-              Type: detail.type,
-              Amount: detail.amount ? `₹${detail.amount}` : "—",
-              Remarks: detail.remarks,
-              Through: detail.through,
-              Date: detail.createdAtMs
-                ? new Date(detail.createdAtMs).toLocaleString("en-IN")
-                : "—",
-              "Created By": detail.createdBy,
-            }).map(([k, v]) => (
-              <div className="col-md-6" key={k}>
-                <small className="text-muted d-block">{k}</small>
-                <strong>{v || "—"}</strong>
-              </div>
-            ))}
         </div>
       </Modal>
     </PageContainer>
